@@ -1,0 +1,88 @@
+-- ============================================================================
+-- SUPABASE SCHEMA: QUẢN LÝ & TỰ ĐỘNG TÌM KIẾM MẢNH THUẬT - HỌC VIỆN NINJA
+-- Chạy toàn bộ file này trong Supabase -> SQL Editor
+-- ============================================================================
+
+create extension if not exists pgcrypto;
+
+-- 1. Danh mục toàn bộ mảnh thuật trong game (import từ manh_thuat.json)
+create table if not exists public.fragment_catalog (
+    id bigint primary key,
+    name text not null,
+    drop_chapters jsonb not null default '[]'::jsonb,
+    story_chapters jsonb not null default '[]'::jsonb,
+    quality int not null default 1,
+    merge_equip_id bigint not null default 0,
+    forge_amount int not null default 1,
+    created_at timestamptz not null default now()
+);
+
+-- 2. Danh sách tài khoản game
+create table if not exists public.game_accounts (
+    id uuid primary key default gen_random_uuid(),
+    label text not null,
+    game_user text not null,
+    game_pass text not null,
+    server_id int not null check (server_id >= 1 and server_id <= 10),
+    is_active boolean not null default true,
+    created_at timestamptz not null default now()
+);
+
+-- 3. Danh sách mục tiêu mảnh thuật theo từng tài khoản
+create table if not exists public.hunt_targets (
+    id uuid primary key default gen_random_uuid(),
+    account_id uuid not null references public.game_accounts(id) on delete cascade,
+    fragment_id bigint not null references public.fragment_catalog(id) on delete cascade,
+    target_qty int not null check (target_qty > 0),
+    current_qty int not null default 0 check (current_qty >= 0),
+    updated_at timestamptz not null default now(),
+    unique (account_id, fragment_id)
+);
+
+-- 4. Lịch sử hoạt động của các phiên Auto Stamina
+create table if not exists public.run_logs (
+    id uuid primary key default gen_random_uuid(),
+    account_id uuid references public.game_accounts(id) on delete set null,
+    account_label text not null default '',
+    server_id int,
+    started_at timestamptz not null default now(),
+    finished_at timestamptz,
+    sp_before int,
+    sp_after int,
+    collected jsonb not null default '[]'::jsonb,
+    status text not null default 'running',
+    summary text not null default ''
+);
+
+-- Cấp quyền thao tác bảng cho role authenticated (RLS vẫn bảo vệ dữ liệu)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.fragment_catalog to authenticated;
+grant select, insert, update, delete on public.game_accounts to authenticated;
+grant select, insert, update, delete on public.hunt_targets to authenticated;
+grant select, insert, update, delete on public.run_logs to authenticated;
+
+-- Bật Row Level Security (chỉ tài khoản đã đăng nhập Supabase Auth mới được truy cập từ Web)
+alter table public.fragment_catalog enable row level security;
+alter table public.game_accounts enable row level security;
+alter table public.hunt_targets enable row level security;
+alter table public.run_logs enable row level security;
+
+drop policy if exists "authenticated_all_fragment_catalog" on public.fragment_catalog;
+create policy "authenticated_all_fragment_catalog"
+    on public.fragment_catalog for all to authenticated
+    using (true) with check (true);
+
+drop policy if exists "authenticated_all_game_accounts" on public.game_accounts;
+create policy "authenticated_all_game_accounts"
+    on public.game_accounts for all to authenticated
+    using (true) with check (true);
+
+drop policy if exists "authenticated_all_hunt_targets" on public.hunt_targets;
+create policy "authenticated_all_hunt_targets"
+    on public.hunt_targets for all to authenticated
+    using (true) with check (true);
+
+drop policy if exists "authenticated_all_run_logs" on public.run_logs;
+create policy "authenticated_all_run_logs"
+    on public.run_logs for all to authenticated
+    using (true) with check (true);

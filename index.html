@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Học Viện Ninja — Quản Lý Mảnh Thuật</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <!-- MÀN HÌNH ĐĂNG NHẬP -->
+    <div id="auth-view" class="auth-wrapper">
+        <div class="auth-card">
+            <div class="brand-badge">HỌC VIỆN NINJA • AUTO STAMINA</div>
+            <h1>Đăng nhập hệ thống</h1>
+            <p class="muted">Kết nối Supabase cá nhân để quản lý tài khoản &amp; mục tiêu săn mảnh.</p>
+
+            <form id="login-form" class="stack">
+                <div class="field">
+                    <label for="login-email">Email Supabase</label>
+                    <input id="login-email" type="email" required placeholder="you@example.com" />
+                </div>
+                <div class="field">
+                    <label for="login-password">Mật khẩu</label>
+                    <input id="login-password" type="password" required placeholder="••••••••" />
+                </div>
+
+                <div id="auth-error" class="alert hidden"></div>
+                <button type="submit" class="btn btn-primary btn-full">Đăng nhập</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- GIAO DIỆN CHÍNH -->
+    <div id="app-view" class="app-shell hidden">
+        <header class="topbar">
+            <div class="topbar-left">
+                <span class="logo-dot"></span>
+                <div>
+                    <div class="topbar-title">Quản Lý Mảnh Thuật</div>
+                    <div class="topbar-sub" id="user-email-label">Đang kết nối...</div>
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                <div class="account-switcher">
+                    <label for="active-account-select">Tài khoản:</label>
+                    <select id="active-account-select"></select>
+                </div>
+                <button id="btn-import-catalog" class="btn btn-outline hidden" title="Nạp 100 mảnh thuật vào Supabase">
+                    Nạp 100 mảnh vào DB
+                </button>
+                <button id="btn-refresh" class="btn btn-outline">Làm mới</button>
+                <button id="btn-logout" class="btn btn-danger-outline">Đăng xuất</button>
+            </div>
+        </header>
+
+        <nav class="tab-bar">
+            <button class="tab-btn active" data-tab="targets">Mục tiêu &amp; Tiến độ</button>
+            <button class="tab-btn" data-tab="catalog">Danh mục Mảnh (100)</button>
+            <button class="tab-btn" data-tab="accounts">Tài khoản Game</button>
+            <button class="tab-btn" data-tab="logs">Lịch sử Hoạt động</button>
+        </nav>
+
+        <main class="container">
+            <div id="toast" class="toast hidden"></div>
+
+            <!-- TAB 1: MỤC TIÊU & TIẾN ĐỘ -->
+            <section id="tab-targets" class="tab-panel active">
+                <div class="stats-grid" id="target-stats">
+                    <div class="stat-card">
+                        <div class="stat-label">Tổng mục tiêu</div>
+                        <div class="stat-value" id="stat-total-targets">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Đã hoàn thành</div>
+                        <div class="stat-value text-success" id="stat-done-targets">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Đang săn</div>
+                        <div class="stat-value text-warning" id="stat-pending-targets">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Tổng mảnh còn thiếu</div>
+                        <div class="stat-value text-info" id="stat-missing-qty">0</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Thêm mục tiêu mảnh thuật</h2>
+                        <span class="muted" id="target-account-hint">Chưa chọn tài khoản</span>
+                    </div>
+                    <form id="add-target-form" class="inline-form">
+                        <div class="field grow">
+                            <label for="target-fragment-select">Chọn mảnh thuật</label>
+                            <select id="target-fragment-select" required></select>
+                        </div>
+                        <div class="field" style="width: 150px;">
+                            <label for="target-qty-input">Số lượng mục tiêu</label>
+                            <input id="target-qty-input" type="number" min="1" value="10" required />
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="align-self: flex-end;">Lưu mục tiêu</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Tiến độ tìm kiếm mảnh thuật</h2>
+                        <span class="muted">Dữ liệu hiện có do GitHub Actions đồng bộ từ túi đồ</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Tên mảnh thuật</th>
+                                    <th>Hiện có</th>
+                                    <th>Mục tiêu</th>
+                                    <th>Còn thiếu</th>
+                                    <th>Tiến độ</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="targets-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: DANH MỤC MẢNH THUẬT -->
+            <section id="tab-catalog" class="tab-panel">
+                <div class="card catalog-action-bar">
+                    <div class="action-bar-top">
+                        <div>
+                            <strong>Đã chọn: <span id="catalog-selected-count" class="text-info">0</span> mảnh</strong>
+                            <div class="muted" id="catalog-target-hint">Chạm vào mảnh bên dưới để chọn nhiều mảnh cùng lúc</div>
+                        </div>
+                        <div class="action-bar-controls">
+                            <input id="catalog-bulk-qty" type="number" min="1" value="10" title="Số lượng mục tiêu" />
+                            <button id="btn-bulk-add-targets" class="btn btn-primary" disabled>+ Thêm mục tiêu</button>
+                            <button id="btn-clear-selected" class="btn btn-outline hidden">Bỏ chọn</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header wrap">
+                        <h2>Danh mục toàn bộ mảnh thuật</h2>
+                        <div class="filter-row">
+                            <input id="catalog-search" type="search" placeholder="Tìm theo tên mảnh..." />
+                            <select id="catalog-quality-filter">
+                                <option value="all">Tất cả phẩm chất</option>
+                                <option value="1">Trắng (1)</option>
+                                <option value="2">Lục (2)</option>
+                                <option value="3">Lam (3)</option>
+                                <option value="4">Tím (4)</option>
+                                <option value="5">Vàng (5)</option>
+                                <option value="6">Đỏ (6)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Mảnh thuật</th>
+                                </tr>
+                            </thead>
+                            <tbody id="catalog-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: QUẢN LÝ TÀI KHOẢN GAME -->
+            <section id="tab-accounts" class="tab-panel">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 id="account-form-title">Thêm tài khoản game mới</h2>
+                    </div>
+                    <form id="account-form" class="grid-form">
+                        <input type="hidden" id="acc-id" />
+                        <div class="field">
+                            <label for="acc-label">Tên gợi nhớ</label>
+                            <input id="acc-label" type="text" required placeholder="VD: Acc chính S3" />
+                        </div>
+                        <div class="field">
+                            <label for="acc-user">Tài khoản đăng nhập</label>
+                            <input id="acc-user" type="text" required placeholder="Username game" />
+                        </div>
+                        <div class="field">
+                            <label for="acc-pass">Mật khẩu</label>
+                            <input id="acc-pass" type="password" required placeholder="Password game" />
+                        </div>
+                        <div class="field">
+                            <label for="acc-server">Server (1 - 10)</label>
+                            <select id="acc-server" required>
+                                <option value="1">Server 1</option>
+                                <option value="2">Server 2</option>
+                                <option value="3" selected>Server 3</option>
+                                <option value="4">Server 4</option>
+                                <option value="5">Server 5</option>
+                                <option value="6">Server 6</option>
+                                <option value="7">Server 7</option>
+                                <option value="8">Server 8</option>
+                                <option value="9">Server 9</option>
+                                <option value="10">Server 10</option>
+                            </select>
+                        </div>
+                        <div class="field checkbox-field">
+                            <label>
+                                <input id="acc-active" type="checkbox" checked />
+                                Bật chạy Auto Stamina cho tài khoản này
+                            </label>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary" id="acc-submit-btn">Lưu tài khoản</button>
+                            <button type="button" class="btn btn-outline hidden" id="acc-cancel-btn">Hủy sửa</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Danh sách tài khoản game</h2>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Tên gợi nhớ</th>
+                                    <th>Username</th>
+                                    <th>Server</th>
+                                    <th>Trạng thái Auto</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="accounts-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: LỊCH SỬ HOẠT ĐỘNG -->
+            <section id="tab-logs" class="tab-panel">
+                <div class="card">
+                    <div class="card-header wrap">
+                        <h2>Lịch sử phiên chạy Auto Stamina</h2>
+                        <select id="logs-account-filter">
+                            <option value="all">Tất cả tài khoản</option>
+                        </select>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Thời gian</th>
+                                    <th>Tài khoản</th>
+                                    <th>Server</th>
+                                    <th>Thể lực (SP)</th>
+                                    <th>Mảnh thu thập được</th>
+                                    <th>Trạng thái</th>
+                                    <th>Ghi chú</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logs-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="data/manh_thuat.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
