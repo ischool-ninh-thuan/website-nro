@@ -126,6 +126,34 @@
                         </table>
                     </div>
                 </div>
+
+                <div class="card">
+                    <div class="card-header wrap">
+                        <div>
+                            <h2>Mảnh mặc định (dự phòng)</h2>
+                            <span class="muted">Tự động quét lần lượt từ trên xuống dưới khi hết mục tiêu hoặc hết lượt</span>
+                        </div>
+                    </div>
+                    <form id="add-default-form" class="inline-form" style="margin-bottom: 14px;">
+                        <div class="field grow">
+                            <label for="default-fragment-select">Chọn mảnh mặc định</label>
+                            <select id="default-fragment-select" required></select>
+                        </div>
+                        <button type="submit" class="btn btn-outline" style="align-self: flex-end;">+ Thêm mặc định</button>
+                    </form>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Thứ tự</th>
+                                    <th>Tên mảnh thuật</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="defaults-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
             </section>
 
             <!-- TAB 2: DANH MỤC MẢNH THUẬT -->
@@ -139,6 +167,7 @@
                         <div class="action-bar-controls">
                             <input id="catalog-bulk-qty" type="number" min="1" value="10" title="Số lượng mục tiêu" />
                             <button id="btn-bulk-add-targets" class="btn btn-primary" disabled>+ Thêm mục tiêu</button>
+                            <button id="btn-bulk-add-defaults" class="btn btn-outline" disabled>+ Đặt mặc định</button>
                             <button id="btn-clear-selected" class="btn btn-outline hidden">Bỏ chọn</button>
                         </div>
                     </div>

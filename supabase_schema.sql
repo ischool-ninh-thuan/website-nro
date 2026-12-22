@@ -39,7 +39,17 @@ create table if not exists public.hunt_targets (
     unique (account_id, fragment_id)
 );
 
--- 4. Lịch sử hoạt động của các phiên Auto Stamina
+-- 4. Danh sách mảnh mặc định theo từng tài khoản (săn dự phòng từ trên xuống dưới khi hết mục tiêu / hết lượt)
+create table if not exists public.default_fragments (
+    id uuid primary key default gen_random_uuid(),
+    account_id uuid not null references public.game_accounts(id) on delete cascade,
+    fragment_id bigint not null references public.fragment_catalog(id) on delete cascade,
+    sort_order int not null default 0,
+    created_at timestamptz not null default now(),
+    unique (account_id, fragment_id)
+);
+
+-- 5. Lịch sử hoạt động của các phiên Auto Stamina
 create table if not exists public.run_logs (
     id uuid primary key default gen_random_uuid(),
     account_id uuid references public.game_accounts(id) on delete set null,
@@ -54,17 +64,19 @@ create table if not exists public.run_logs (
     summary text not null default ''
 );
 
--- Cấp quyền thao tác bảng cho role authenticated (RLS vẫn bảo vệ dữ liệu)
-grant usage on schema public to anon, authenticated;
-grant select, insert, update, delete on public.fragment_catalog to authenticated;
-grant select, insert, update, delete on public.game_accounts to authenticated;
-grant select, insert, update, delete on public.hunt_targets to authenticated;
-grant select, insert, update, delete on public.run_logs to authenticated;
+-- Cấp quyền thao tác bảng cho role authenticated và service_role (RLS vẫn bảo vệ dữ liệu)
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on public.fragment_catalog to authenticated, service_role;
+grant select, insert, update, delete on public.game_accounts to authenticated, service_role;
+grant select, insert, update, delete on public.hunt_targets to authenticated, service_role;
+grant select, insert, update, delete on public.default_fragments to authenticated, service_role;
+grant select, insert, update, delete on public.run_logs to authenticated, service_role;
 
 -- Bật Row Level Security (chỉ tài khoản đã đăng nhập Supabase Auth mới được truy cập từ Web)
 alter table public.fragment_catalog enable row level security;
 alter table public.game_accounts enable row level security;
 alter table public.hunt_targets enable row level security;
+alter table public.default_fragments enable row level security;
 alter table public.run_logs enable row level security;
 
 drop policy if exists "authenticated_all_fragment_catalog" on public.fragment_catalog;
@@ -80,6 +92,11 @@ create policy "authenticated_all_game_accounts"
 drop policy if exists "authenticated_all_hunt_targets" on public.hunt_targets;
 create policy "authenticated_all_hunt_targets"
     on public.hunt_targets for all to authenticated
+    using (true) with check (true);
+
+drop policy if exists "authenticated_all_default_fragments" on public.default_fragments;
+create policy "authenticated_all_default_fragments"
+    on public.default_fragments for all to authenticated
     using (true) with check (true);
 
 drop policy if exists "authenticated_all_run_logs" on public.run_logs;

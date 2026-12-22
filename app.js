@@ -17,6 +17,7 @@
         accounts: [],
         activeAccountId: "",
         targets: [],
+        defaults: [],
         logs: []
     };
 
@@ -149,7 +150,7 @@
     // =========================================================
     async function loadAllData() {
         await Promise.all([loadCatalog(), loadAccounts()]);
-        await Promise.all([loadTargets(), loadLogs()]);
+        await Promise.all([loadTargets(), loadDefaults(), loadLogs()]);
     }
 
     async function loadCatalog() {
@@ -219,6 +220,29 @@
 
         state.targets = data || [];
         renderTargetsTable();
+    }
+
+    async function loadDefaults() {
+        if (!state.activeAccountId) {
+            state.defaults = [];
+            renderDefaultsTable();
+            return;
+        }
+
+        const { data, error } = await state.sb
+            .from("default_fragments")
+            .select("*")
+            .eq("account_id", state.activeAccountId)
+            .order("sort_order", { ascending: true })
+            .order("created_at", { ascending: true });
+
+        if (error) {
+            showToast(`Lỗi tải mảnh mặc định: ${error.message}`, true);
+            return;
+        }
+
+        state.defaults = data || [];
+        renderDefaultsTable();
     }
 
     async function loadLogs() {
@@ -316,21 +340,21 @@
     $("active-account-select").addEventListener("change", async (e) => {
         state.activeAccountId = e.target.value;
         renderAccountSelectors();
-        await loadTargets();
+        await Promise.all([loadTargets(), loadDefaults()]);
     });
 
     $("logs-account-filter").addEventListener("change", loadLogs);
     $("btn-refresh").addEventListener("click", loadAllData);
 
     function renderCatalogSelect() {
-        const sel = $("target-fragment-select");
-        if (state.catalog.length === 0) {
-            sel.innerHTML = `<option value="">-- Chưa nạp danh mục mảnh --</option>`;
-            return;
-        }
-        sel.innerHTML = state.catalog
-            .map((c) => `<option value="${c.id}">${escapeHtml(formatFragmentLabel(c))}</option>`)
-            .join("");
+        const optsHtml = state.catalog.length === 0
+            ? `<option value="">-- Chưa nạp danh mục mảnh --</option>`
+            : state.catalog
+                .map((c) => `<option value="${c.id}">${escapeHtml(formatFragmentLabel(c))}</option>`)
+                .join("");
+
+        $("target-fragment-select").innerHTML = optsHtml;
+        $("default-fragment-select").innerHTML = optsHtml;
     }
 
     function renderTargetsTable() {
@@ -425,11 +449,37 @@
         const count = Object.keys(state.selectedCatalogIds).filter((k) => state.selectedCatalogIds[k]).length;
         $("catalog-selected-count").textContent = count;
         $("btn-bulk-add-targets").disabled = count === 0;
+        $("btn-bulk-add-defaults").disabled = count === 0;
         if (count > 0) {
             $("btn-clear-selected").classList.remove("hidden");
         } else {
             $("btn-clear-selected").classList.add("hidden");
         }
+    }
+
+    function renderDefaultsTable() {
+        const tbody = $("defaults-tbody");
+        if (state.defaults.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="3" class="muted" style="text-align:center;">Chưa có mảnh mặc định nào cho tài khoản này.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = state.defaults.map((d, idx) => {
+            const frag = state.catalogMap[d.fragment_id];
+            const label = frag ? formatFragmentLabel(frag) : `Mảnh #${d.fragment_id}`;
+            const qClass = frag ? `q-${frag.quality}` : "";
+            return `
+                <tr>
+                    <td data-label="Thứ tự"><strong>#${idx + 1}</strong></td>
+                    <td data-label="Tên mảnh thuật" class="${qClass}"><strong>${escapeHtml(label)}</strong></td>
+                    <td data-label="Thao tác" class="actions-cell">
+                        <button class="btn btn-outline btn-sm" data-move-default="${d.id}" data-dir="-1" ${idx === 0 ? "disabled" : ""}>↑</button>
+                        <button class="btn btn-outline btn-sm" data-move-default="${d.id}" data-dir="1" ${idx === state.defaults.length - 1 ? "disabled" : ""}>↓</button>
+                        <button class="btn btn-danger-outline btn-sm" data-del-default="${d.id}">Xóa</button>
+                    </td>
+                </tr>
+            `;
+        }).join("");
     }
 
     $("catalog-search").addEventListener("input", renderCatalogTable);
@@ -608,6 +658,109 @@
         }
     });
 
+    $("btn-bulk-add-defaults").addEventListener("click", async () => {
+        if (!state.activeAccountId) {
+            showToast("Vui lòng tạo và chọn 1 tài khoản game trước!", true);
+            return;
+        }
+        const ids = Object.keys(state.selectedCatalogIds)
+            .filter((k) => state.selectedCatalogIds[k])
+            .map(Number);
+        if (ids.length === 0) return;
+
+        let maxOrder = state.defaults.reduce((m, d) => Math.max(m, Number(d.sort_order) || 0), 0);
+        const existingMap = Object.create(null);
+        for (const d of state.defaults) existingMap[d.fragment_id] = d;
+
+        const payload = ids.map((fragment_id) => ({
+            account_id: state.activeAccountId,
+            fragment_id,
+            sort_order: existingMap[fragment_id] ? existingMap[fragment_id].sort_order : ++maxOrder
+        }));
+
+        const btn = $("btn-bulk-add-defaults");
+        btn.disabled = true;
+        btn.textContent = "Đang lưu...";
+        try {
+            const { error } = await state.sb
+                .from("default_fragments")
+                .upsert(payload, { onConflict: "account_id,fragment_id" });
+            if (error) throw error;
+
+            state.selectedCatalogIds = Object.create(null);
+            renderCatalogTable();
+            await loadDefaults();
+            showToast(`Đã thêm ${ids.length} mảnh vào danh sách Mặc định!`);
+        } catch (err) {
+            showToast(`Lỗi thêm mảnh mặc định: ${err.message}`, true);
+        } finally {
+            btn.textContent = "+ Đặt mặc định";
+            updateCatalogActionBar();
+        }
+    });
+
+    $("add-default-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!state.activeAccountId) {
+            showToast("Vui lòng tạo và chọn 1 tài khoản game trước!", true);
+            return;
+        }
+        const fragment_id = Number($("default-fragment-select").value);
+        const existing = state.defaults.find((d) => Number(d.fragment_id) === fragment_id);
+        const maxOrder = state.defaults.reduce((m, d) => Math.max(m, Number(d.sort_order) || 0), 0);
+
+        const { error } = await state.sb
+            .from("default_fragments")
+            .upsert({
+                account_id: state.activeAccountId,
+                fragment_id,
+                sort_order: existing ? existing.sort_order : maxOrder + 1
+            }, { onConflict: "account_id,fragment_id" });
+
+        if (error) {
+            showToast(`Lỗi thêm mảnh mặc định: ${error.message}`, true);
+            return;
+        }
+        showToast("Đã thêm mảnh mặc định!");
+        await loadDefaults();
+    });
+
+    $("defaults-tbody").addEventListener("click", async (e) => {
+        const moveId = e.target.dataset.moveDefault;
+        const delId = e.target.dataset.delDefault;
+
+        if (moveId) {
+            const dir = Number(e.target.dataset.dir);
+            const idx = state.defaults.findIndex((d) => d.id === moveId);
+            const swapIdx = idx + dir;
+            if (idx < 0 || swapIdx < 0 || swapIdx >= state.defaults.length) return;
+
+            const cur = state.defaults[idx];
+            const other = state.defaults[swapIdx];
+            const curOrder = idx + 1;
+            const otherOrder = swapIdx + 1;
+
+            const [r1, r2] = await Promise.all([
+                state.sb.from("default_fragments").update({ sort_order: otherOrder }).eq("id", cur.id),
+                state.sb.from("default_fragments").update({ sort_order: curOrder }).eq("id", other.id)
+            ]);
+            if (r1.error || r2.error) {
+                showToast(`Lỗi đổi thứ tự: ${(r1.error || r2.error).message}`, true);
+            } else {
+                await loadDefaults();
+            }
+        }
+
+        if (delId) {
+            const { error } = await state.sb.from("default_fragments").delete().eq("id", delId);
+            if (error) showToast(`Lỗi xóa mảnh mặc định: ${error.message}`, true);
+            else {
+                showToast("Đã xóa khỏi danh sách mặc định.");
+                await loadDefaults();
+            }
+        }
+    });
+
     // =========================================================
     // CRUD ACCOUNTS
     // =========================================================
@@ -647,7 +800,7 @@
         showToast(id ? "Đã cập nhật tài khoản!" : "Đã thêm tài khoản mới!");
         resetAccountForm();
         await loadAccounts();
-        await loadTargets();
+        await Promise.all([loadTargets(), loadDefaults()]);
     });
 
     $("accounts-tbody").addEventListener("click", async (e) => {
