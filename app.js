@@ -1750,7 +1750,7 @@
         btn.disabled = true;
         try {
             await triggerGithubWorkflow({
-                mode: "normal",
+                mode: forcePlunder ? "normal" : "hunt_only",
                 target_account_id: (onlyActive || calc.actualCount > 0) ? acc.id : "",
                 buy_sp_count: String(calc.actualCount),
                 force_plunder: Boolean(forcePlunder)
