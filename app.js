@@ -1889,6 +1889,59 @@
     // =========================================================
     // TAB PHÚC LỢI NGÀY (NHẬN THƯỞNG DAILY)
     // =========================================================
+    const REWARD_ICON_MAP = {
+        "vàng": "assets/zones/gold.webp",
+        "kc": "assets/zones/kc.webp",
+        "sp": "assets/zones/sp.webp",
+        "thẻ càn quét": "assets/zones/sweep_ticket.webp",
+        "kẹo": "assets/items/keo.webp",
+        "tem": "assets/items/tem.webp",
+        "búp bê": "assets/items/bup_be.webp",
+        "huân chương": "assets/items/huan_chuong.webp",
+        "xương thú lớn": "assets/items/xuong_thu_lon.webp",
+        "xương thần": "assets/items/xuong_than.webp",
+        "thâm ý nhẫn thuật": "assets/fragments/30104.webp",
+        "bí kíp ninja": "assets/fragments/30105.webp"
+    };
+
+    function formatCompactQty(qtyStr) {
+        const clean = String(qtyStr || "").replace(/[.,\s]/g, "");
+        const num = Number(clean);
+        if (!Number.isFinite(num) || num <= 0) return qtyStr;
+        if (num >= 1000000 && num % 1000000 === 0) return `${num / 1000000}M`;
+        if (num >= 10000 && num % 1000 === 0) return `${num / 1000}K`;
+        return num.toLocaleString("vi-VN");
+    }
+
+    function renderRewardPillHtml(rawLabel) {
+        const text = String(rawLabel || "").trim();
+        let name = "";
+        let qty = "";
+
+        const mMul = text.match(/^(.+?)\s*[×x]\s*([\d.,]+)$/i);
+        if (mMul) {
+            name = mMul[1].trim();
+            qty = mMul[2].trim();
+        } else {
+            const mCur = text.match(/^([\d.,]+)\s+(.+)$/);
+            if (mCur) {
+                qty = mCur[1].trim();
+                name = mCur[2].trim();
+            }
+        }
+
+        const iconSrc = name ? REWARD_ICON_MAP[name.toLowerCase()] : "";
+        if (iconSrc && qty) {
+            return `
+                <span class="reward-pill" title="${escapeHtml(text)}">
+                    <img src="${iconSrc}" alt="${escapeHtml(name)}" class="reward-pill-icon" loading="lazy" />
+                    <span>×${escapeHtml(formatCompactQty(qty))}</span>
+                </span>
+            `;
+        }
+        return `<span class="reward-pill no-icon">${escapeHtml(text)}</span>`;
+    }
+
     function getDailyGroupVisual(group) {
         const kind = Number(group && group.kind) || 0;
         const title = String((group && group.title) || "").toLowerCase();
@@ -1988,11 +2041,86 @@
         });
     }
 
+    const FREE_SP_SLOT_DEFS = [
+        { key: "12", short: "12h–14h", label: "12:00 – 14:00", sp: 120, startHour: 12, endHour: 14 },
+        { key: "18", short: "18h–20h", label: "18:00 – 20:00", sp: 60, startHour: 18, endHour: 20 },
+        { key: "21", short: "21h–24h", label: "21:00 – 24:00", sp: 60, startHour: 21, endHour: 24 }
+    ];
+
+    function getVnHourNow() {
+        const vn = new Date(Date.now() + 7 * 60 * 60 * 1000);
+        return vn.getUTCHours();
+    }
+
+    function getFreeSpSlotsForAccount(acc) {
+        const todayVn = getTodayVnDateKey();
+        const vnHour = getVnHourNow();
+        const dw = getActiveDailyWelfareData(acc);
+        const freeSp = dw && dw.free_sp && dw.free_sp.date_vn === todayVn ? dw.free_sp : null;
+        const claimedMap = Object.create(null);
+        if (freeSp && Array.isArray(freeSp.slots)) {
+            for (const s of freeSp.slots) {
+                if (s && s.key) claimedMap[String(s.key)] = Boolean(s.claimed);
+            }
+        }
+        return FREE_SP_SLOT_DEFS.map((def) => {
+            const claimed = Boolean(claimedMap[def.key]);
+            const isOpen = vnHour >= def.startHour && vnHour < def.endHour;
+            const isPast = vnHour >= def.endHour;
+            const canClaim = isOpen && !claimed;
+            let stateText = "Chưa tới giờ";
+            let cls = "";
+            if (claimed) {
+                stateText = "✓ Đã nhận";
+                cls = "is-claimed";
+            } else if (isOpen) {
+                stateText = "Đang mở!";
+                cls = "is-open";
+            } else if (isPast) {
+                stateText = "Đã qua";
+                cls = "is-past";
+            }
+            return { ...def, claimed, isOpen, isPast, canClaim, stateText, cls };
+        });
+    }
+
+    function renderFreeSpWidgets(acc) {
+        const slots = getFreeSpSlotsForAccount(acc);
+        const openSlot = slots.find((s) => s.canClaim) || null;
+        const slotsHtml = slots.map((s) => `
+            <div class="free-sp-slot ${s.cls}">
+                <span class="free-sp-slot-time">${s.short}</span>
+                <span class="free-sp-slot-val">+${s.sp} SP</span>
+                <span class="free-sp-slot-state">${s.stateText}</span>
+            </div>
+        `).join("");
+
+        const heroSlots = $("free-sp-hero-slots");
+        const dailySlots = $("free-sp-daily-slots");
+        if (heroSlots) heroSlots.innerHTML = slotsHtml;
+        if (dailySlots) dailySlots.innerHTML = slotsHtml;
+
+        const btnHero = $("btn-claim-free-sp-hero");
+        const btnDaily = $("btn-claim-free-sp-daily");
+        const label = openSlot ? `Nhận +${openSlot.sp} SP` : "Nhận SP";
+        if (btnHero) {
+            btnHero.disabled = !acc || !openSlot;
+            btnHero.textContent = label;
+            btnHero.className = openSlot ? "btn btn-primary btn-sm" : "btn btn-tinted btn-sm";
+        }
+        if (btnDaily) {
+            btnDaily.disabled = !acc || !openSlot;
+            btnDaily.textContent = openSlot ? `Nhận +${openSlot.sp} SP ngay` : "Ngoài khung giờ";
+        }
+        return openSlot;
+    }
+
     function renderDailyWelfare(acc) {
         const listEl = $("daily-welfare-list");
         const badgeEl = $("daily-claimable-badge");
         const dotEl = $("tab-daily-dot");
         const hintEl = $("daily-account-hint");
+        const openFreeSp = renderFreeSpWidgets(acc);
         if (!listEl) return;
 
         const dw = getActiveDailyWelfareData(acc);
@@ -2001,7 +2129,7 @@
                 badgeEl.className = "badge badge-off";
                 badgeEl.textContent = "Chưa đồng bộ";
             }
-            if (dotEl) dotEl.classList.add("hidden");
+            if (dotEl) dotEl.classList.toggle("hidden", !openFreeSp);
             listEl.innerHTML = `
                 <div class="card">
                     <div class="empty-state">
@@ -2031,7 +2159,7 @@
             }
         }
         if (dotEl) {
-            dotEl.classList.toggle("hidden", claimableCount <= 0);
+            dotEl.classList.toggle("hidden", claimableCount <= 0 && !openFreeSp);
         }
 
         if (!dw.groups || dw.groups.length === 0) {
@@ -2085,7 +2213,7 @@
                     : (isClaimed ? "daily-item-row claimed" : "daily-item-row locked");
 
                 const rewardsHtml = (Array.isArray(item.rewards) ? item.rewards : [])
-                    .map((r) => `<span class="reward-pill">${escapeHtml(r)}</span>`)
+                    .map((r) => renderRewardPillHtml(r))
                     .join("");
 
                 let sideHtml = "";
@@ -2279,6 +2407,73 @@
     $("btn-claim-all-daily").addEventListener("click", async () => {
         await dispatchClaimDaily("", "Nhận tất cả Phúc Lợi Ngày có thể nhận");
     });
+
+    async function dispatchClaimFreeSp() {
+        const acc = getActiveAccount();
+        if (!acc) {
+            showToast("Vui lòng chọn 1 tài khoản game trước!", true);
+            return;
+        }
+        const slots = getFreeSpSlotsForAccount(acc);
+        const openSlot = slots.find((s) => s.canClaim);
+        if (!openSlot) {
+            showToast("Hiện chưa tới khung giờ nhận SP miễn phí (12h–14h, 18h–20h, 21h–24h) hoặc bạn đã nhận rồi!", true);
+            return;
+        }
+
+        const btnHero = $("btn-claim-free-sp-hero");
+        const btnDaily = $("btn-claim-free-sp-daily");
+        const note1 = $("action-progress-note");
+        const note2 = $("daily-status-note");
+        const prevCheckedAt = acc.last_checked_at || "";
+
+        if (btnHero) { btnHero.disabled = true; btnHero.textContent = "Đang nhận..."; }
+        if (btnDaily) { btnDaily.disabled = true; btnDaily.textContent = "Đang nhận..."; }
+        const msg = `Đang gọi GitHub Actions nhận +${openSlot.sp} SP miễn phí (${openSlot.label}) cho [${acc.label}]...`;
+        if (note1) { note1.textContent = msg; note1.classList.remove("hidden"); }
+        if (note2) { note2.textContent = msg; note2.classList.remove("hidden"); }
+
+        try {
+            await triggerGithubWorkflow({
+                mode: "claim_free_sp",
+                target_account_id: acc.id,
+                buy_sp_count: "0",
+                force_plunder: false
+            });
+            showToast(`Đã gửi lệnh nhận +${openSlot.sp} SP miễn phí (${openSlot.label})!`);
+            setTimeout(fetchLatestGithubRunStatus, 3000);
+
+            clearInterval(state.checkingPollTimer);
+            let tries = 0;
+            state.checkingPollTimer = setInterval(async () => {
+                tries++;
+                fetchLatestGithubRunStatus();
+                const { data } = await state.sb.from("game_accounts").select("*").eq("id", acc.id).single();
+                if (data && data.last_checked_at && data.last_checked_at !== prevCheckedAt) {
+                    clearInterval(state.checkingPollTimer);
+                    await Promise.all([loadAccounts(), loadLogs()]);
+                    if (note1) note1.classList.add("hidden");
+                    if (note2) note2.classList.add("hidden");
+                    showToast(`Đã nhận SP miễn phí xong! Hiện có ${data.last_sp} SP.`);
+                    return;
+                }
+                if (tries >= 24) {
+                    clearInterval(state.checkingPollTimer);
+                    renderFreeSpWidgets(getActiveAccount());
+                    if (note1) note1.textContent = "Hết thời gian chờ tự động — bấm Làm mới sau vài giây.";
+                    if (note2) note2.textContent = "Hết thời gian chờ tự động — bấm Làm mới sau vài giây.";
+                }
+            }, 3000);
+        } catch (err) {
+            showToast(err.message, true);
+            renderFreeSpWidgets(getActiveAccount());
+            if (note1) note1.classList.add("hidden");
+            if (note2) note2.classList.add("hidden");
+        }
+    }
+
+    $("btn-claim-free-sp-hero").addEventListener("click", dispatchClaimFreeSp);
+    $("btn-claim-free-sp-daily").addEventListener("click", dispatchClaimFreeSp);
 
     initMobilePortraitLock();
     bootstrap();

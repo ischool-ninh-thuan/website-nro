@@ -980,6 +980,106 @@ select:focus {
     margin: 10px 2px 0;
 }
 
+.free-sp-quick-box {
+    margin-top: 12px;
+    background: linear-gradient(135deg, #f8f2fc 0%, var(--surface-elevated) 100%);
+    border: 1px solid rgba(137, 68, 171, 0.18);
+    border-radius: 16px;
+    padding: 11px 12px;
+}
+
+.free-sp-daily-card {
+    background: linear-gradient(135deg, #f8f2fc 0%, var(--surface) 100%);
+    border: 1px solid rgba(137, 68, 171, 0.2);
+}
+
+.free-sp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.free-sp-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.free-sp-title {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--ios-purple);
+}
+
+.free-sp-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+.free-sp-slots {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.free-sp-slot {
+    background: var(--surface);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 2px;
+}
+
+.free-sp-slot-time {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.free-sp-slot-val {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--ios-purple);
+}
+
+.free-sp-slot-state {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-tertiary);
+}
+
+.free-sp-slot.is-open {
+    background: var(--ios-green-soft);
+    border-color: rgba(3, 161, 14, 0.35);
+    box-shadow: 0 0 0 2px rgba(3, 161, 14, 0.1);
+}
+
+.free-sp-slot.is-open .free-sp-slot-state {
+    color: var(--ios-green);
+}
+
+.free-sp-slot.is-claimed {
+    opacity: 0.68;
+}
+
+.free-sp-slot.is-claimed .free-sp-slot-state {
+    color: var(--ios-blue);
+}
+
 .arena-tracker-box {
     margin-top: 12px;
     background: var(--surface-elevated);
@@ -2207,13 +2307,30 @@ details[open] .settings-summary .chevron {
 .reward-pill {
     display: inline-flex;
     align-items: center;
-    padding: 3px 8px;
+    gap: 5px;
+    padding: 3px 9px 3px 4px;
     border-radius: 999px;
     background: var(--surface);
     border: 1px solid var(--glass-border);
-    font-size: 0.73rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.reward-pill.no-icon {
+    padding: 3px 9px;
     font-weight: 600;
     color: var(--text-alt);
+}
+
+.reward-pill-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+    display: block;
 }
 
 .daily-item-side {

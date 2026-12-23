@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=13" />
+    <link rel="stylesheet" href="styles.css?v=14" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -188,6 +188,18 @@
                         <button id="btn-check-sp" class="btn btn-tinted">Kiểm tra</button>
                     </div>
                     <div class="sp-status-line" id="sp-status-summary">Chưa chọn tài khoản</div>
+
+                    <!-- Nhận Thể Lực Miễn Phí (Nhiệm Vụ Ngày: 12h / 18h / 21h) -->
+                    <div class="free-sp-quick-box" id="free-sp-quick-box">
+                        <div class="free-sp-head">
+                            <div class="free-sp-brand">
+                                <img src="assets/zones/sp.webp" alt="SP" class="free-sp-icon" />
+                                <span>Nhận Thể Lực miễn phí</span>
+                            </div>
+                            <button type="button" id="btn-claim-free-sp-hero" class="btn btn-tinted btn-sm">Nhận SP</button>
+                        </div>
+                        <div class="free-sp-slots" id="free-sp-hero-slots"></div>
+                    </div>
 
                     <!-- Theo dõi số lượt Đấu Trường hôm nay (mốc 20 trận mỗi đấu trường) -->
                     <div class="arena-tracker-box" id="arena-stats-box">
@@ -554,6 +566,20 @@
                     <span id="daily-claimable-badge" class="badge badge-off">Chưa đồng bộ</span>
                 </div>
 
+                <div class="card free-sp-daily-card" id="free-sp-daily-card">
+                    <div class="free-sp-head">
+                        <div class="free-sp-brand">
+                            <img src="assets/zones/sp.webp" alt="SP" class="free-sp-icon" />
+                            <div>
+                                <div class="free-sp-title">Nhiệm Vụ Ngày — Nhận Thể Lực</div>
+                                <div class="muted">12:00–14:00 (+120 SP) • 18:00–20:00 (+60 SP) • 21:00–24:00 (+60 SP)</div>
+                            </div>
+                        </div>
+                        <button type="button" id="btn-claim-free-sp-daily" class="btn btn-primary btn-sm">Nhận SP</button>
+                    </div>
+                    <div class="free-sp-slots" id="free-sp-daily-slots"></div>
+                </div>
+
                 <div class="card daily-hero-card">
                     <div class="daily-head-row">
                         <div class="muted" id="daily-account-hint">Chỉ hiển thị mục Phúc Lợi Ngày trong Hoạt Động • Tự cập nhật mỗi khi chạy tool</div>
@@ -766,6 +792,6 @@
 
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
-    <script src="app.js?v=13"></script>
+    <script src="app.js?v=14"></script>
 </body>
 </html>
