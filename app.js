@@ -39,6 +39,7 @@
         catalog: [],
         catalogMap: Object.create(null),
         selectedCatalogIds: Object.create(null),
+        selectedDailyIds: new Set(),
         accounts: [],
         activeAccountId: "",
         targets: [],
@@ -480,6 +481,12 @@
         $("sweep-account-hint").textContent = curAcc
             ? `Tài khoản đang chọn: ${curAcc.label} (Server ${curAcc.server_id}) • Dùng trực tiếp Sweep của game`
             : "Hãy thêm tài khoản game ở tab Tài khoản Game";
+        const dailyHintEl = $("daily-account-hint");
+        if (dailyHintEl) {
+            dailyHintEl.textContent = curAcc
+                ? `Tài khoản: ${curAcc.label} (Server ${curAcc.server_id}) • Chỉ hiển thị mục Phúc Lợi Ngày`
+                : "Hãy thêm tài khoản game ở tab Tài khoản Game";
+        }
 
         logSel.innerHTML = `<option value="all">Tất cả tài khoản</option>` + state.accounts
             .map((a) => `<option value="${a.id}">${escapeHtml(a.label)} (S${a.server_id})</option>`)
@@ -489,6 +496,7 @@
 
     $("active-account-select").addEventListener("change", async (e) => {
         state.activeAccountId = e.target.value;
+        state.selectedDailyIds.clear();
         renderAccountSelectors();
         renderActionCenter();
         await Promise.all([loadTargets(), loadDefaults()]);
@@ -1213,14 +1221,18 @@
         const statusEl = $("sp-status-summary");
         const heroSpEl = $("hero-sp-val");
         const heroKcEl = $("hero-kc-val");
+        const heroGoldEl = $("hero-gold-val");
         if (!acc) {
             statusEl.textContent = "Chưa có tài khoản game — hãy thêm tài khoản trước.";
             if (heroSpEl) heroSpEl.textContent = "-- SP";
             if (heroKcEl) heroKcEl.textContent = "-- KC";
+            if (heroGoldEl) heroGoldEl.textContent = "-- Vàng";
             $("btn-check-sp").disabled = true;
             $("btn-run-action").disabled = true;
             renderArenaStats(null);
             updateSpCalculator();
+            updateGoldBuyPreview();
+            renderDailyWelfare(null);
             return;
         }
 
@@ -1230,6 +1242,7 @@
 
         const spInfo = getRealtimeAccountSp(acc);
         const stone = Number(acc.last_stone) || 0;
+        const gold = Number(acc.last_gold) || 0;
         const bought = Number(acc.last_sp_bought) || 0;
         const maxBuy = Number(acc.last_sp_max_buy) || 5;
 
@@ -1238,6 +1251,9 @@
         }
         if (heroKcEl) {
             heroKcEl.textContent = `${stone.toLocaleString("vi-VN")} KC`;
+        }
+        if (heroGoldEl) {
+            heroGoldEl.textContent = `${gold.toLocaleString("vi-VN")} Vàng`;
         }
 
         const regenNote = spInfo.elapsedMin > 0
@@ -1256,7 +1272,73 @@
         if (Number(inp.value) > remainSlots) inp.value = String(remainSlots);
         if (Number(inp.value) < 0) inp.value = "0";
 
+        // Giới hạn lượt Mua Vàng
+        const goldBought = Number(acc.last_gold_bought) || 0;
+        const goldMaxBuy = Number(acc.last_gold_max_buy) || 5;
+        const goldRemain = Math.max(0, goldMaxBuy - goldBought);
+        const goldInp = $("buy-gold-count");
+        if (goldInp) {
+            goldInp.max = String(goldRemain);
+            if (Number(goldInp.value) > goldRemain) goldInp.value = String(goldRemain);
+            if (Number(goldInp.value) < 0) goldInp.value = "0";
+        }
+
         updateSpCalculator();
+        updateGoldBuyPreview();
+        renderDailyWelfare(acc);
+    }
+
+    // Công thức chuẩn goods2 id=2001 trong ConfigData.json: lần n tốn min(2000, n*10) KC -> nhận tối thiểu price*1000 Vàng
+    function computeBuyGoldPreview(acc, buyCount) {
+        const curStone = acc ? (Number(acc.last_stone) || 0) : 0;
+        const bought = acc ? (Number(acc.last_gold_bought) || 0) : 0;
+        const maxBuy = acc ? (Number(acc.last_gold_max_buy) || 5) : 5;
+        const remainSlots = Math.max(0, maxBuy - bought);
+        const actualCount = Math.min(Math.max(0, buyCount), remainSlots);
+
+        let kcCost = 0;
+        let baseGold = 0;
+        for (let i = 1; i <= actualCount; i++) {
+            const turnNo = bought + i;
+            const price = Math.min(2000, turnNo * 10);
+            kcCost += price;
+            baseGold += price * 1000;
+        }
+        return { actualCount, bought, maxBuy, remainSlots, kcCost, baseGold, curStone };
+    }
+
+    function updateGoldBuyPreview() {
+        const acc = getActiveAccount();
+        const inp = $("buy-gold-count");
+        const limitPill = $("gold-buy-limit-pill");
+        const kcEl = $("gold-calc-kc");
+        const gainEl = $("gold-calc-gain");
+        const buyBtn = $("btn-buy-gold");
+        if (!inp || !limitPill || !kcEl || !gainEl || !buyBtn) return;
+
+        if (!acc) {
+            limitPill.textContent = "0/5 lượt";
+            kcEl.textContent = "0 KC";
+            gainEl.textContent = "+0 Vàng";
+            buyBtn.disabled = true;
+            return;
+        }
+
+        const reqCount = Math.max(0, Number(inp.value) || 0);
+        const calc = computeBuyGoldPreview(acc, reqCount);
+        limitPill.textContent = `${calc.bought}/${calc.maxBuy} lượt`;
+        limitPill.className = calc.remainSlots === 0 ? "badge badge-done" : "badge badge-off";
+
+        kcEl.textContent = `${calc.kcCost.toLocaleString("vi-VN")} KC`;
+        if (acc.last_checked_at && calc.kcCost > calc.curStone) {
+            kcEl.style.color = "var(--ios-red)";
+            kcEl.textContent += " (Thiếu KC)";
+        } else {
+            kcEl.style.color = "";
+        }
+        gainEl.textContent = `+${calc.baseGold.toLocaleString("vi-VN")} Vàng`;
+        buyBtn.disabled = calc.actualCount <= 0;
+        buyBtn.textContent = calc.actualCount > 0 ? `Mua ${calc.actualCount} lần Vàng` : "Hết lượt mua";
     }
 
     function computeBuySpPreview(acc, buyCount, spPerFrag) {
@@ -1380,6 +1462,87 @@
     $("buy-sp-count").addEventListener("input", updateSpCalculator);
     $("sp-per-frag-input").addEventListener("input", updateSpCalculator);
 
+    $("btn-gold-dec").addEventListener("click", () => {
+        const inp = $("buy-gold-count");
+        inp.value = String(Math.max(0, (Number(inp.value) || 0) - 1));
+        updateGoldBuyPreview();
+    });
+
+    $("btn-gold-inc").addEventListener("click", () => {
+        const inp = $("buy-gold-count");
+        const maxVal = Number(inp.max);
+        const nextVal = (Number(inp.value) || 0) + 1;
+        inp.value = String(Number.isFinite(maxVal) && maxVal >= 0 ? Math.min(maxVal, nextVal) : nextVal);
+        updateGoldBuyPreview();
+    });
+
+    $("buy-gold-count").addEventListener("input", updateGoldBuyPreview);
+
+    $("btn-buy-gold").addEventListener("click", async () => {
+        const acc = getActiveAccount();
+        if (!acc) {
+            showToast("Vui lòng chọn 1 tài khoản game trước!", true);
+            return;
+        }
+        const reqCount = Math.max(0, Number($("buy-gold-count").value) || 0);
+        const calc = computeBuyGoldPreview(acc, reqCount);
+        if (calc.actualCount <= 0) {
+            showToast("Số lượt mua vàng không hợp lệ hoặc đã hết lượt hôm nay!", true);
+            return;
+        }
+
+        const ok = confirm(
+            `Xác nhận mua ${calc.actualCount} lần Vàng cho [${acc.label}]?\n` +
+            `• Tốn khoảng ${calc.kcCost.toLocaleString("vi-VN")} KC\n` +
+            `• Nhận tối thiểu +${calc.baseGold.toLocaleString("vi-VN")} Vàng (chưa tính bạo kích)`
+        );
+        if (!ok) return;
+
+        const btn = $("btn-buy-gold");
+        const note = $("action-progress-note");
+        const prevCheckedAt = acc.last_checked_at || "";
+
+        btn.disabled = true;
+        btn.textContent = "Đang mua...";
+        note.textContent = `Đã gửi lệnh Mua ${calc.actualCount} lần Vàng cho [${acc.label}] — đang đợi cập nhật số Vàng & Phúc Lợi Ngày...`;
+        note.classList.remove("hidden");
+
+        try {
+            await triggerGithubWorkflow({
+                mode: "buy_gold",
+                target_account_id: acc.id,
+                buy_sp_count: "0",
+                buy_gold_count: String(calc.actualCount),
+                force_plunder: false
+            });
+            showToast(`Đã gửi lệnh Mua ${calc.actualCount} lần Vàng!`);
+
+            clearInterval(state.checkingPollTimer);
+            let tries = 0;
+            state.checkingPollTimer = setInterval(async () => {
+                tries++;
+                fetchLatestGithubRunStatus();
+                const { data } = await state.sb.from("game_accounts").select("*").eq("id", acc.id).single();
+                if (data && data.last_checked_at && data.last_checked_at !== prevCheckedAt) {
+                    clearInterval(state.checkingPollTimer);
+                    await Promise.all([loadAccounts(), loadLogs()]);
+                    note.classList.add("hidden");
+                    showToast(`Đã mua Vàng xong! Hiện có ${(Number(data.last_gold) || 0).toLocaleString("vi-VN")} Vàng.`);
+                    return;
+                }
+                if (tries >= 24) {
+                    clearInterval(state.checkingPollTimer);
+                    updateGoldBuyPreview();
+                    note.textContent = "Hết thời gian chờ tự động — bấm Làm mới sau vài giây để cập nhật.";
+                }
+            }, 3000);
+        } catch (err) {
+            showToast(err.message, true);
+            updateGoldBuyPreview();
+            note.classList.add("hidden");
+        }
+    });
+
     $("gh-settings-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const now = new Date().toISOString();
@@ -1499,7 +1662,12 @@
                     const arenaNote = st && st.normal
                         ? ` • Thường (${st.normal.total}/20), GH (${st.limited.total}/20), Kage (${st.kage.total}/20)`
                         : "";
-                    showToast(`Đã cập nhật: ${data.last_sp} SP • ${data.last_sp_bought}/${data.last_sp_max_buy} lượt mua${arenaNote}!`);
+                    const dw = data.last_daily_events;
+                    const dailyNote = dw && Number(dw.claimable_count) > 0
+                        ? ` • ${dw.claimable_count} Phúc Lợi chờ nhận`
+                        : "";
+                    const goldStr = (Number(data.last_gold) || 0).toLocaleString("vi-VN");
+                    showToast(`Đã cập nhật: ${data.last_sp} SP • ${goldStr} Vàng${arenaNote}${dailyNote}!`);
                     return;
                 }
                 if (tries >= 24) {
@@ -1714,6 +1882,291 @@
             mode: "sweep_all",
             labelDesc: "Càn Quét Tất Cả (Rừng + Thí Luyện + Vĩ Thú + Tranh Bá)"
         });
+    });
+
+    // =========================================================
+    // TAB PHÚC LỢI NGÀY (NHẬN THƯỞNG DAILY)
+    // =========================================================
+    function getActiveDailyWelfareData(acc) {
+        if (!acc || !acc.last_daily_events || typeof acc.last_daily_events !== "object") {
+            return null;
+        }
+        const dw = acc.last_daily_events;
+        if (!Array.isArray(dw.groups)) return null;
+        return dw;
+    }
+
+    function syncDailySelectionUI(acc) {
+        const dw = getActiveDailyWelfareData(acc);
+        const claimableIds = new Set();
+        if (dw) {
+            for (const g of dw.groups) {
+                for (const item of (g.items || [])) {
+                    if (item.canClaim ?? item.can_claim) claimableIds.add(Number(item.id));
+                }
+            }
+        }
+        // Dọn các ID không còn ở trạng thái nhận được
+        for (const id of Array.from(state.selectedDailyIds)) {
+            if (!claimableIds.has(id)) state.selectedDailyIds.delete(id);
+        }
+
+        const selCount = state.selectedDailyIds.size;
+        const countEl = $("daily-selected-count");
+        if (countEl) countEl.textContent = String(selCount);
+
+        const claimSelBtn = $("btn-claim-selected-daily");
+        if (claimSelBtn) {
+            claimSelBtn.disabled = selCount === 0;
+            claimSelBtn.textContent = selCount > 0 ? `Nhận đã chọn (${selCount})` : "Nhận đã chọn";
+        }
+
+        const claimAllBtn = $("btn-claim-all-daily");
+        if (claimAllBtn) {
+            const totalClaimable = claimableIds.size;
+            claimAllBtn.textContent = totalClaimable > 0 ? `Nhận tất cả (${totalClaimable})` : "Nhận tất cả";
+        }
+
+        const clearBtn = $("btn-clear-daily-selected");
+        if (clearBtn) {
+            clearBtn.classList.toggle("hidden", selCount === 0);
+        }
+
+        document.querySelectorAll("[data-daily-event-id]").forEach((row) => {
+            const eid = Number(row.dataset.dailyEventId);
+            const isSel = state.selectedDailyIds.has(eid);
+            row.classList.toggle("selected", isSel);
+            const circle = row.querySelector(".daily-select-circle");
+            if (circle) circle.textContent = isSel ? "✓" : "";
+        });
+    }
+
+    function renderDailyWelfare(acc) {
+        const listEl = $("daily-welfare-list");
+        const badgeEl = $("daily-claimable-badge");
+        const dotEl = $("tab-daily-dot");
+        const hintEl = $("daily-account-hint");
+        if (!listEl) return;
+
+        const dw = getActiveDailyWelfareData(acc);
+        if (!acc || !dw) {
+            if (badgeEl) {
+                badgeEl.className = "badge badge-off";
+                badgeEl.textContent = "Chưa đồng bộ";
+            }
+            if (dotEl) dotEl.classList.add("hidden");
+            listEl.innerHTML = `
+                <div class="card">
+                    <div class="empty-state">
+                        Chưa có dữ liệu Phúc Lợi Ngày. Hãy bấm <strong>Cập nhật</strong> hoặc <strong>Kiểm tra</strong> để lấy danh sách từ game.
+                    </div>
+                </div>
+            `;
+            syncDailySelectionUI(null);
+            return;
+        }
+
+        const claimableCount = Number(dw.claimable_count) || 0;
+        const totalCount = Number(dw.total_count) || 0;
+        const updatedText = dw.updated_at ? `Cập nhật lúc ${formatDate(dw.updated_at)}` : "";
+
+        if (hintEl) {
+            hintEl.textContent = `${acc.label} (Server ${acc.server_id}) • ${updatedText || "Chỉ hiển thị mục Phúc Lợi Ngày"}`;
+        }
+
+        if (badgeEl) {
+            if (claimableCount > 0) {
+                badgeEl.className = "badge badge-done";
+                badgeEl.textContent = `${claimableCount} có thể nhận`;
+            } else {
+                badgeEl.className = "badge badge-off";
+                badgeEl.textContent = totalCount > 0 ? "Đã nhận hết" : "Không có mục";
+            }
+        }
+        if (dotEl) {
+            dotEl.classList.toggle("hidden", claimableCount <= 0);
+        }
+
+        if (!dw.groups || dw.groups.length === 0) {
+            listEl.innerHTML = `
+                <div class="card">
+                    <div class="empty-state">Hiện không có hoạt động Phúc Lợi Ngày nào đang mở.</div>
+                </div>
+            `;
+            syncDailySelectionUI(acc);
+            return;
+        }
+
+        listEl.innerHTML = dw.groups.map((g) => {
+            const items = Array.isArray(g.items) ? g.items : [];
+            const gClaimable = items.filter((x) => Boolean(x.canClaim ?? x.can_claim)).length;
+            const gClaimed = items.filter((x) => Boolean(x.hasReceived ?? x.has_received)).length;
+            const groupBadge = gClaimable > 0
+                ? `<span class="badge badge-done">${gClaimable} chờ nhận</span>`
+                : `<span class="badge badge-off">${gClaimed}/${items.length}</span>`;
+
+            const rowsHtml = items.map((item) => {
+                const eid = Number(item.id);
+                const proc = Number(item.process) || 0;
+                const target = Math.max(1, Number(item.target) || 1);
+                const pct = Math.min(100, Math.round((proc / target) * 100));
+                const isClaimable = Boolean(item.canClaim ?? item.can_claim);
+                const isClaimed = Boolean(item.hasReceived ?? item.has_received);
+                const isSel = isClaimable && state.selectedDailyIds.has(eid);
+
+                const rowCls = isClaimable
+                    ? `daily-item-row claimable${isSel ? " selected" : ""}`
+                    : (isClaimed ? "daily-item-row claimed" : "daily-item-row locked");
+
+                const rewardsHtml = (Array.isArray(item.rewards) ? item.rewards : [])
+                    .map((r) => `<span class="reward-pill">${escapeHtml(r)}</span>`)
+                    .join("");
+
+                let sideHtml = "";
+                if (isClaimable) {
+                    sideHtml = `
+                        <span class="daily-select-circle">${isSel ? "✓" : ""}</span>
+                        <span class="badge badge-done">Nhận</span>
+                    `;
+                } else if (isClaimed) {
+                    sideHtml = `<span class="badge badge-off">Đã nhận</span>`;
+                } else {
+                    sideHtml = `<span class="badge badge-pending">Chưa đạt</span>`;
+                }
+
+                return `
+                    <div class="${rowCls}" ${isClaimable ? `data-daily-event-id="${eid}"` : ""}>
+                        <div class="daily-item-main">
+                            <div class="daily-item-intro">${escapeHtml(item.intro || `Mốc #${eid}`)}</div>
+                            <div class="daily-item-progress-line">
+                                <div class="daily-mini-bar">
+                                    <div class="daily-mini-bar-fill ${pct >= 100 ? "done" : ""}" style="width:${pct}%"></div>
+                                </div>
+                                <span>${proc.toLocaleString("vi-VN")} / ${target.toLocaleString("vi-VN")}</span>
+                            </div>
+                            ${rewardsHtml ? `<div class="daily-rewards-row">${rewardsHtml}</div>` : ""}
+                        </div>
+                        <div class="daily-item-side">${sideHtml}</div>
+                    </div>
+                `;
+            }).join("");
+
+            return `
+                <div class="daily-group-card">
+                    <div class="daily-group-head">
+                        <h2 class="daily-group-title">${escapeHtml(g.title || `Nhóm #${g.kind}`)}</h2>
+                        ${groupBadge}
+                    </div>
+                    <div class="daily-items-list">${rowsHtml}</div>
+                </div>
+            `;
+        }).join("");
+
+        syncDailySelectionUI(acc);
+    }
+
+    $("daily-welfare-list").addEventListener("click", (e) => {
+        const row = e.target.closest("[data-daily-event-id]");
+        if (!row) return;
+        const eid = Number(row.dataset.dailyEventId);
+        if (!eid) return;
+        if (state.selectedDailyIds.has(eid)) {
+            state.selectedDailyIds.delete(eid);
+        } else {
+            state.selectedDailyIds.add(eid);
+        }
+        syncDailySelectionUI(getActiveAccount());
+    });
+
+    $("btn-clear-daily-selected").addEventListener("click", () => {
+        state.selectedDailyIds.clear();
+        syncDailySelectionUI(getActiveAccount());
+    });
+
+    $("btn-refresh-daily-game").addEventListener("click", () => {
+        const checkBtn = $("btn-check-sp");
+        if (checkBtn && !checkBtn.disabled) {
+            checkBtn.click();
+            const note = $("daily-status-note");
+            if (note) {
+                note.textContent = "Đang gọi GitHub Actions cập nhật Phúc Lợi Ngày mới nhất (~15-25 giây)...";
+                note.classList.remove("hidden");
+                setTimeout(() => note.classList.add("hidden"), 25000);
+            }
+        }
+    });
+
+    async function dispatchClaimDaily(eventIdsCsv, labelDesc) {
+        const onlyActive = $("chk-daily-only-active").checked;
+        const acc = getActiveAccount();
+
+        if (onlyActive && !acc) {
+            showToast("Vui lòng chọn 1 tài khoản game trước!", true);
+            return;
+        }
+
+        const targetDesc = onlyActive ? `[${acc.label}]` : "tất cả tài khoản đang bật";
+        if (!confirm(`Kích hoạt "${labelDesc}" cho ${targetDesc}?`)) return;
+
+        const btnSel = $("btn-claim-selected-daily");
+        const btnAll = $("btn-claim-all-daily");
+        const note = $("daily-status-note");
+        const prevCheckedAt = acc ? (acc.last_checked_at || "") : "";
+
+        btnSel.disabled = true;
+        btnAll.disabled = true;
+        note.textContent = `Đã gửi lệnh "${labelDesc}" cho ${targetDesc} — đang đợi đồng bộ kết quả...`;
+        note.classList.remove("hidden");
+
+        try {
+            await triggerGithubWorkflow({
+                mode: "claim_daily",
+                target_account_id: onlyActive ? acc.id : "",
+                buy_sp_count: "0",
+                daily_event_ids: eventIdsCsv,
+                force_plunder: false
+            });
+            state.selectedDailyIds.clear();
+            showToast(`Đã kích hoạt: ${labelDesc}!`);
+            setTimeout(fetchLatestGithubRunStatus, 3000);
+
+            if (onlyActive && acc) {
+                clearInterval(state.checkingPollTimer);
+                let tries = 0;
+                state.checkingPollTimer = setInterval(async () => {
+                    tries++;
+                    fetchLatestGithubRunStatus();
+                    const { data } = await state.sb.from("game_accounts").select("*").eq("id", acc.id).single();
+                    if (data && data.last_checked_at && data.last_checked_at !== prevCheckedAt) {
+                        clearInterval(state.checkingPollTimer);
+                        await Promise.all([loadAccounts(), loadLogs()]);
+                        note.classList.add("hidden");
+                        showToast("Đã nhận thưởng Phúc Lợi Ngày và cập nhật lại trạng thái!");
+                        return;
+                    }
+                    if (tries >= 24) {
+                        clearInterval(state.checkingPollTimer);
+                        note.textContent = "Hết thời gian chờ tự động — bấm Làm mới sau vài giây để xem kết quả.";
+                    }
+                }, 3000);
+            }
+        } catch (err) {
+            showToast(err.message, true);
+            note.classList.add("hidden");
+        } finally {
+            btnAll.disabled = false;
+            syncDailySelectionUI(getActiveAccount());
+        }
+    }
+
+    $("btn-claim-selected-daily").addEventListener("click", async () => {
+        const ids = Array.from(state.selectedDailyIds);
+        if (ids.length === 0) return;
+        await dispatchClaimDaily(ids.join(","), `Nhận ${ids.length} mốc Phúc Lợi Ngày đã chọn`);
+    });
+
+    $("btn-claim-all-daily").addEventListener("click", async () => {
+        await dispatchClaimDaily("", "Nhận tất cả Phúc Lợi Ngày có thể nhận");
     });
 
     initMobilePortraitLock();

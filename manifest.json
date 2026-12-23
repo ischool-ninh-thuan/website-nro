@@ -8,8 +8,8 @@
   "theme_color": "#F5F5F7",
   "icons": [
     {
-      "src": "assets/zones/sp.webp",
-      "sizes": "96x96",
+      "src": "assets/app-icon.webp",
+      "sizes": "any",
       "type": "image/webp"
     }
   ]

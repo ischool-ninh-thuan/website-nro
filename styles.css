@@ -457,7 +457,7 @@ body.phone-portrait-locked .container {
     max-width: 1040px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     min-height: var(--tabbar-h);
 }
 
@@ -471,7 +471,7 @@ body.phone-portrait-locked .container {
     align-items: center;
     justify-content: center;
     gap: 3px;
-    padding: 7px 4px 6px;
+    padding: 7px 2px 6px;
     cursor: pointer;
     font-family: inherit;
     transition: color 0.18s ease, transform 0.15s var(--spring);
@@ -482,22 +482,34 @@ body.phone-portrait-locked .container {
 }
 
 .tab-btn .tab-icon {
-    width: 23px;
-    height: 23px;
+    position: relative;
+    width: 22px;
+    height: 22px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
 }
 
 .tab-btn .tab-icon svg {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
+}
+
+.tab-dot {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ios-red);
+    box-shadow: 0 0 0 2px var(--surface-secondary);
 }
 
 .tab-btn .tab-label {
-    font-size: 0.67rem;
+    font-size: 0.62rem;
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     white-space: nowrap;
 }
 
@@ -881,6 +893,86 @@ select:focus {
 
 .sp-chip .metric-val { color: #7c3aed; }
 .kc-chip .metric-val { color: var(--ios-blue); }
+.gold-chip {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #fffef6 0%, var(--surface-elevated) 100%);
+    border-color: rgba(245, 99, 0, 0.18);
+}
+.gold-chip .metric-val { color: var(--ios-orange); }
+
+.btn-gold {
+    background: var(--ios-orange-soft);
+    color: var(--ios-orange);
+    border: 1px solid rgba(245, 99, 0, 0.24);
+}
+
+.btn-gold:hover:not(:disabled) {
+    background: rgba(245, 99, 0, 0.14);
+}
+
+.gold-buy-panel {
+    margin-top: 12px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    padding: 12px;
+}
+
+.gold-buy-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.gold-buy-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.gold-buy-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    object-fit: cover;
+}
+
+.gold-buy-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.gold-buy-preview {
+    flex: 1;
+    min-width: 110px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.gold-preview-cost {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--ios-orange);
+}
+
+.gold-preview-gain {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ios-green);
+}
+
+.gold-buy-body .btn-gold {
+    flex: 1 1 100%;
+}
 
 .sp-status-line {
     font-size: 0.79rem;
@@ -1868,6 +1960,171 @@ details[open] .settings-summary .chevron {
 }
 
 /* =========================================================
+   TAB 3: PHÚC LỢI NGÀY (DAILY WELFARE)
+   ========================================================= */
+.daily-head-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.daily-groups-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.daily-group-card {
+    background: var(--surface);
+    border-radius: var(--radius-xl);
+    padding: 15px;
+    box-shadow: var(--shadow-card);
+}
+
+.daily-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.daily-group-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text);
+}
+
+.daily-items-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.daily-item-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 15px;
+    background: var(--surface-elevated);
+    border: 1.5px solid var(--glass-border);
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s var(--spring);
+}
+
+.daily-item-row.claimable {
+    cursor: pointer;
+    background: var(--ios-green-soft);
+    border-color: rgba(3, 161, 14, 0.28);
+}
+
+.daily-item-row.claimable:active {
+    transform: scale(0.985);
+}
+
+.daily-item-row.selected {
+    background: rgba(0, 113, 227, 0.08);
+    border-color: var(--ios-blue);
+    box-shadow: 0 0 0 2px rgba(0, 113, 227, 0.14);
+}
+
+.daily-item-row.claimed {
+    opacity: 0.68;
+}
+
+.daily-item-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.daily-item-intro {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.35;
+}
+
+.daily-item-progress-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+}
+
+.daily-mini-bar {
+    flex: 1;
+    max-width: 140px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--surface-tertiary);
+    overflow: hidden;
+}
+
+.daily-mini-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--ios-blue);
+    transition: width 0.25s ease;
+}
+
+.daily-mini-bar-fill.done {
+    background: var(--ios-green-fill);
+}
+
+.daily-rewards-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.reward-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--glass-border);
+    font-size: 0.73rem;
+    font-weight: 600;
+    color: var(--text-alt);
+}
+
+.daily-item-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.daily-select-circle {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--ios-green-fill);
+    background: var(--surface);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.daily-item-row.selected .daily-select-circle {
+    border-color: var(--ios-blue);
+    background: var(--ios-blue);
+}
+
+/* =========================================================
    TOAST (iOS FLOATING PILL) & ALERTS
    ========================================================= */
 .toast {
@@ -1975,6 +2232,15 @@ details[open] .settings-summary .chevron {
 
     body:not(.phone-portrait-locked) .hero-metrics {
         flex: 1;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    body:not(.phone-portrait-locked) .gold-chip {
+        grid-column: auto;
+    }
+
+    body:not(.phone-portrait-locked) .gold-buy-body .btn-gold {
+        flex: 0 0 auto;
     }
 
     body:not(.phone-portrait-locked) .hero-top #btn-check-sp {

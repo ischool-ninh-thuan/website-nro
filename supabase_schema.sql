@@ -27,10 +27,14 @@ create table if not exists public.game_accounts (
     is_active boolean not null default true,
     last_sp int not null default 0,
     last_stone int not null default 0,
+    last_gold bigint not null default 0,
     last_vip_lv int not null default 0,
     last_sp_bought int not null default 0,
     last_sp_max_buy int not null default 5,
+    last_gold_bought int not null default 0,
+    last_gold_max_buy int not null default 5,
     last_arena_stats jsonb not null default '{}'::jsonb,
+    last_daily_events jsonb not null default '{}'::jsonb,
     last_checked_at timestamptz,
     created_at timestamptz not null default now()
 );

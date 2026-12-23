@@ -8,9 +8,9 @@
     <meta name="theme-color" content="#F5F5F7" />
     <title>Học Viện Ninja — Auto Control</title>
     <link rel="manifest" href="manifest.json" />
-    <link rel="icon" type="image/webp" href="assets/zones/sp.webp" />
-    <link rel="apple-touch-icon" href="assets/zones/sp.webp" />
-    <link rel="stylesheet" href="styles.css?v=11" />
+    <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
+    <link rel="apple-touch-icon" href="assets/app-icon.webp" />
+    <link rel="stylesheet" href="styles.css?v=12" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -19,7 +19,7 @@
     <div id="auth-view" class="auth-wrapper">
         <div class="auth-card glass-panel">
             <div class="auth-app-icon">
-                <img src="assets/zones/sp.webp" alt="Ninja Auto" />
+                <img src="assets/app-icon.webp" alt="Ninja Auto" />
             </div>
             <div class="brand-pill">HỌC VIỆN NINJA • AUTO SUITE</div>
             <h1>Đăng nhập</h1>
@@ -49,7 +49,7 @@
         <header class="ios-navbar">
             <div class="navbar-inner">
                 <div class="navbar-brand">
-                    <img src="assets/zones/sp.webp" alt="Logo" class="navbar-app-icon" />
+                    <img src="assets/app-icon.webp" alt="Logo" class="navbar-app-icon" />
                     <div class="navbar-brand-text">
                         <div class="navbar-title">Ninja Auto</div>
                         <div class="navbar-sub" id="user-email-label">Đang kết nối...</div>
@@ -100,6 +100,19 @@
                         </svg>
                     </span>
                     <span class="tab-label">Càn Quét</span>
+                </button>
+                <button class="tab-btn" data-tab="daily">
+                    <span class="tab-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 12 20 22 4 22 4 12" />
+                            <rect x="2" y="7" width="20" height="5" rx="1" />
+                            <line x1="12" y1="22" x2="12" y2="7" />
+                            <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+                            <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+                        </svg>
+                        <span id="tab-daily-dot" class="tab-dot hidden"></span>
+                    </span>
+                    <span class="tab-label">Phúc Lợi</span>
                 </button>
                 <button class="tab-btn" data-tab="catalog">
                     <span class="tab-icon">
@@ -162,6 +175,13 @@
                                 <div>
                                     <div class="metric-label">Kim Cương</div>
                                     <div class="metric-val" id="hero-kc-val">-- KC</div>
+                                </div>
+                            </div>
+                            <div class="metric-chip gold-chip">
+                                <img src="assets/zones/gold.webp" alt="Vàng" class="metric-icon" />
+                                <div>
+                                    <div class="metric-label">Vàng hiện có</div>
+                                    <div class="metric-val" id="hero-gold-val">-- Vàng</div>
                                 </div>
                             </div>
                         </div>
@@ -236,6 +256,29 @@
                     <div id="sp-forecast-box" class="forecast-box hidden">
                         <div class="forecast-title">Phân bổ dự kiến theo thứ tự ưu tiên</div>
                         <div id="sp-forecast-list" class="forecast-list"></div>
+                    </div>
+
+                    <!-- Bộ Mua Vàng (ShopGold) -->
+                    <div class="gold-buy-panel">
+                        <div class="gold-buy-head">
+                            <div class="gold-buy-brand">
+                                <img src="assets/zones/gold.webp" alt="Vàng" class="gold-buy-icon" />
+                                <span>Mua Vàng</span>
+                            </div>
+                            <span class="badge badge-off" id="gold-buy-limit-pill">0/5 lượt</span>
+                        </div>
+                        <div class="gold-buy-body">
+                            <div class="ios-stepper">
+                                <button type="button" id="btn-gold-dec" class="stepper-btn" aria-label="Giảm lượt mua vàng">−</button>
+                                <input id="buy-gold-count" type="number" min="0" max="5" value="1" />
+                                <button type="button" id="btn-gold-inc" class="stepper-btn" aria-label="Tăng lượt mua vàng">+</button>
+                            </div>
+                            <div class="gold-buy-preview" id="gold-buy-preview">
+                                <div class="gold-preview-cost" id="gold-calc-kc">10 KC</div>
+                                <div class="gold-preview-gain" id="gold-calc-gain">+10.000 Vàng</div>
+                            </div>
+                            <button type="button" id="btn-buy-gold" class="btn btn-gold">Mua Vàng</button>
+                        </div>
                     </div>
 
                     <!-- iOS Toggle Rows -->
@@ -503,7 +546,53 @@
             </section>
 
             <!-- ===================================================
-                 TAB 3: DANH MỤC MẢNH THUẬT (KHO MẢNH)
+                 TAB 3: PHÚC LỢI NGÀY (NHẬN THƯỞNG DAILY)
+                 =================================================== -->
+            <section id="tab-daily" class="tab-panel">
+                <div class="ios-page-head">
+                    <h1>Phúc Lợi Ngày</h1>
+                    <span id="daily-claimable-badge" class="badge badge-off">Chưa đồng bộ</span>
+                </div>
+
+                <div class="card daily-hero-card">
+                    <div class="daily-head-row">
+                        <div class="muted" id="daily-account-hint">Chỉ hiển thị mục Phúc Lợi Ngày trong Hoạt Động • Tự cập nhật mỗi khi chạy tool</div>
+                        <button type="button" id="btn-refresh-daily-game" class="btn btn-outline btn-sm">Cập nhật</button>
+                    </div>
+
+                    <div class="ios-toggle-group single">
+                        <label class="ios-toggle-row">
+                            <span>Chỉ chạy tài khoản đang chọn</span>
+                            <input type="checkbox" id="chk-daily-only-active" class="ios-switch" checked />
+                        </label>
+                    </div>
+
+                    <div class="sweep-action-bar">
+                        <div class="sweep-action-summary">
+                            <strong>Đã chọn <span id="daily-selected-count" class="text-info">0</span> mốc thưởng</strong>
+                            <span class="muted">Chạm các mốc đã đạt bên dưới để chọn nhận riêng</span>
+                        </div>
+                        <div class="sweep-action-btns">
+                            <button type="button" id="btn-claim-selected-daily" class="btn btn-primary" disabled>
+                                Nhận đã chọn
+                            </button>
+                            <button type="button" id="btn-claim-all-daily" class="btn btn-tinted">
+                                Nhận tất cả
+                            </button>
+                            <button type="button" id="btn-clear-daily-selected" class="btn btn-ghost hidden">
+                                Bỏ chọn
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="daily-status-note" class="status-banner hidden"></div>
+                </div>
+
+                <div id="daily-welfare-list" class="daily-groups-stack"></div>
+            </section>
+
+            <!-- ===================================================
+                 TAB 4: DANH MỤC MẢNH THUẬT (KHO MẢNH)
                  =================================================== -->
             <section id="tab-catalog" class="tab-panel">
                 <div class="ios-page-head">
@@ -674,6 +763,6 @@
 
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
-    <script src="app.js?v=11"></script>
+    <script src="app.js?v=12"></script>
 </body>
 </html>
