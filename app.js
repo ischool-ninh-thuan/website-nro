@@ -44,13 +44,15 @@
         targets: [],
         defaults: [],
         logs: [],
+        latestSpLogByAccount: Object.create(null),
         ghSettings: {
             owner: "hien-huynh",
             repo: "auto-stamina",
             workflow: "stamina.yml",
             pat: ""
         },
-        checkingPollTimer: null
+        checkingPollTimer: null,
+        spTickTimer: null
     };
 
     const $ = (id) => document.getElementById(id);
@@ -320,7 +322,21 @@
         }
 
         state.logs = data || [];
+        for (const log of state.logs) {
+            if (!log || !log.account_id || log.sp_after === null || log.sp_after === undefined) continue;
+            const logIso = log.finished_at || log.started_at;
+            const logMs = logIso ? new Date(logIso).getTime() : 0;
+            const prev = state.latestSpLogByAccount[log.account_id];
+            if (!prev || logMs > prev.ms) {
+                state.latestSpLogByAccount[log.account_id] = {
+                    sp: Number(log.sp_after) || 0,
+                    iso: logIso,
+                    ms: logMs
+                };
+            }
+        }
         renderLogsTable();
+        renderActionCenter();
     }
 
     // =========================================================
@@ -396,6 +412,7 @@
     $("active-account-select").addEventListener("change", async (e) => {
         state.activeAccountId = e.target.value;
         renderAccountSelectors();
+        renderActionCenter();
         await Promise.all([loadTargets(), loadDefaults()]);
     });
 
@@ -968,6 +985,42 @@
         return state.accounts.find((a) => a.id === state.activeAccountId) || null;
     }
 
+    // Lấy mốc SP mới nhất giữa snapshot trong game_accounts và log chạy gần nhất trong run_logs,
+    // sau đó cộng tự động +1 SP cho mỗi phút đã trôi qua.
+    function getRealtimeAccountSp(acc) {
+        if (!acc) return { baseSp: 0, elapsedMin: 0, currentSp: 0, baseTimeIso: null, sourceLabel: "" };
+
+        let baseSp = Number(acc.last_sp) || 0;
+        let baseTimeIso = acc.last_checked_at || null;
+        let baseTimeMs = baseTimeIso ? new Date(baseTimeIso).getTime() : 0;
+        let sourceLabel = baseTimeIso ? "kiểm tra" : "";
+
+        // Đối chiếu thêm với phiên run_logs gần nhất của tài khoản này (có sp_after)
+        const latestLog = state.latestSpLogByAccount[acc.id];
+        if (latestLog && latestLog.ms > baseTimeMs) {
+            baseSp = latestLog.sp;
+            baseTimeIso = latestLog.iso;
+            baseTimeMs = latestLog.ms;
+            sourceLabel = "log chạy";
+        }
+
+        const elapsedMin = baseTimeMs > 0
+            ? Math.max(0, Math.floor((Date.now() - baseTimeMs) / 60000))
+            : 0;
+        const currentSp = baseSp + elapsedMin;
+
+        return { baseSp, elapsedMin, currentSp, baseTimeIso, sourceLabel };
+    }
+
+    function ensureSpRealtimeTicker() {
+        if (state.spTickTimer) return;
+        state.spTickTimer = setInterval(() => {
+            if (state.user && state.activeAccountId) {
+                renderActionCenter();
+            }
+        }, 15000);
+    }
+
     function renderActionCenter() {
         const acc = getActiveAccount();
         const statusEl = $("sp-status-summary");
@@ -981,13 +1034,21 @@
 
         $("btn-check-sp").disabled = false;
         $("btn-run-action").disabled = false;
+        ensureSpRealtimeTicker();
 
-        const sp = Number(acc.last_sp) || 0;
+        const spInfo = getRealtimeAccountSp(acc);
         const stone = Number(acc.last_stone) || 0;
         const bought = Number(acc.last_sp_bought) || 0;
         const maxBuy = Number(acc.last_sp_max_buy) || 5;
-        const checkedStr = acc.last_checked_at ? ` • Cập nhật ${formatDate(acc.last_checked_at)}` : " • Chưa kiểm tra trực tiếp";
-        statusEl.textContent = `${sp} SP • ${bought}/${maxBuy} lượt mua • ${stone.toLocaleString("vi-VN")} KC${checkedStr}`;
+
+        const spDisplay = spInfo.elapsedMin > 0
+            ? `~${spInfo.currentSp} SP (gốc ${spInfo.baseSp} +${spInfo.elapsedMin}p)`
+            : `${spInfo.currentSp} SP`;
+        const sourceStr = spInfo.baseTimeIso
+            ? ` • ${spInfo.sourceLabel} lúc ${formatDate(spInfo.baseTimeIso)}`
+            : " • Chưa có dữ liệu SP";
+
+        statusEl.textContent = `${spDisplay} • ${bought}/${maxBuy} lượt mua • ${stone.toLocaleString("vi-VN")} KC${sourceStr}`;
 
         const remainSlots = Math.max(0, maxBuy - bought);
         const inp = $("buy-sp-count");
@@ -999,7 +1060,8 @@
     }
 
     function computeBuySpPreview(acc, buyCount, spPerFrag) {
-        const curSp = acc ? (Number(acc.last_sp) || 0) : 0;
+        const spInfo = getRealtimeAccountSp(acc);
+        const curSp = spInfo.currentSp;
         const curStone = acc ? (Number(acc.last_stone) || 0) : 0;
         const bought = acc ? (Number(acc.last_sp_bought) || 0) : 0;
         const maxBuy = acc ? (Number(acc.last_sp_max_buy) || 5) : 5;
