@@ -1153,6 +1153,66 @@
         }, 15000);
     }
 
+    function getTodayVnDateKey() {
+        const vn = new Date(Date.now() + 7 * 60 * 60 * 1000);
+        const y = vn.getUTCFullYear();
+        const m = String(vn.getUTCMonth() + 1).padStart(2, "0");
+        const d = String(vn.getUTCDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+    }
+
+    function renderArenaStats(acc) {
+        const totalBadge = $("arena-total-badge");
+        const elNorm = $("arena-normal-stat");
+        const elLim = $("arena-limited-stat");
+        const elKage = $("arena-kage-stat");
+        const swNorm = $("sweep-stat-normal");
+        const swLim = $("sweep-stat-limited");
+        const swKage = $("sweep-stat-kage");
+
+        const stats = acc && acc.last_arena_stats && typeof acc.last_arena_stats === "object"
+            ? acc.last_arena_stats
+            : null;
+        const hasData = Boolean(stats && stats.updated_at);
+
+        if (!hasData) {
+            if (totalBadge) {
+                totalBadge.className = "badge badge-off";
+                totalBadge.textContent = "Bấm Kiểm tra";
+            }
+            if (elNorm) elNorm.textContent = "--";
+            if (elLim) elLim.textContent = "--";
+            if (elKage) elKage.textContent = "--";
+            if (swNorm) swNorm.textContent = "";
+            if (swLim) swLim.textContent = "";
+            if (swKage) swKage.textContent = "";
+            return;
+        }
+
+        const isToday = stats.date_vn === getTodayVnDateKey();
+        const n = stats.normal || { total: 0, remain: 0 };
+        const l = stats.limited || { total: 0, remain: 0 };
+        const k = stats.kage || { total: 0, remain: 0 };
+        const totalAll = Number(stats.total_all) || (Number(n.total || 0) + Number(l.total || 0) + Number(k.total || 0));
+
+        if (totalBadge) {
+            totalBadge.className = !isToday
+                ? "badge badge-off"
+                : (totalAll >= 20 ? "badge badge-done" : "badge badge-info");
+            totalBadge.textContent = isToday ? `${totalAll} / 20 trận` : `${totalAll}/20 (hôm qua)`;
+        }
+
+        const fmtMini = (o) => `${Number(o.total) || 0} (còn ${Number(o.remain) || 0})`;
+        if (elNorm) elNorm.textContent = fmtMini(n);
+        if (elLim) elLim.textContent = fmtMini(l);
+        if (elKage) elKage.textContent = fmtMini(k);
+
+        const fmtTile = (o) => `Đã đánh ${Number(o.total) || 0} • Còn ${Number(o.remain) || 0}`;
+        if (swNorm) swNorm.textContent = isToday ? fmtTile(n) : "";
+        if (swLim) swLim.textContent = isToday ? fmtTile(l) : "";
+        if (swKage) swKage.textContent = isToday ? fmtTile(k) : "";
+    }
+
     function renderActionCenter() {
         const acc = getActiveAccount();
         const statusEl = $("sp-status-summary");
@@ -1164,6 +1224,7 @@
             if (heroKcEl) heroKcEl.textContent = "-- KC";
             $("btn-check-sp").disabled = true;
             $("btn-run-action").disabled = true;
+            renderArenaStats(null);
             updateSpCalculator();
             return;
         }
@@ -1192,6 +1253,7 @@
             : "Chưa có dữ liệu SP";
 
         statusEl.textContent = `${regenNote}${bought}/${maxBuy} lượt mua SP • ${sourceStr}`;
+        renderArenaStats(acc);
 
         const remainSlots = Math.max(0, maxBuy - bought);
         const inp = $("buy-sp-count");
@@ -1438,7 +1500,10 @@
                     btn.disabled = false;
                     btn.textContent = "Kiểm tra";
                     note.classList.add("hidden");
-                    showToast(`Đã cập nhật: ${data.last_sp} SP • ${data.last_sp_bought}/${data.last_sp_max_buy} lượt mua!`);
+                    const arenaTotal = data.last_arena_stats && data.last_arena_stats.total_all !== undefined
+                        ? ` • ĐT: ${data.last_arena_stats.total_all}/20`
+                        : "";
+                    showToast(`Đã cập nhật: ${data.last_sp} SP • ${data.last_sp_bought}/${data.last_sp_max_buy} lượt mua${arenaTotal}!`);
                     return;
                 }
                 if (tries >= 24) {
@@ -1530,15 +1595,17 @@
     });
 
     // =========================================================
-    // TAB CÀN QUÉT HÀNG NGÀY (MULTI-SELECT + CHẠY ĐÃ CHỌN / TẤT CẢ)
+    // TAB CÀN QUÉT HÀNG NGÀY (MULTI-SELECT + CHẠY / CHẠY TẤT CẢ)
     // =========================================================
-    const SWEEP_TASK_ORDER = ["san_bat", "thi_luyen", "vi_thu", "tranh_ba", "arena"];
+    const SWEEP_TASK_ORDER = ["san_bat", "thi_luyen", "vi_thu", "tranh_ba", "arena_normal", "arena_limited", "arena_kage"];
     const SWEEP_TASK_NAMES = {
         san_bat: "Rừng Săn Bắt",
         thi_luyen: "Thí Luyện",
         vi_thu: "Vĩ Thú",
         tranh_ba: "Tranh Bá",
-        arena: "3 Đấu Trường"
+        arena_normal: "Đấu Trường Thường",
+        arena_limited: "Đấu Trường Giới Hạn",
+        arena_kage: "Lôi Đài Kage"
     };
     const selectedSweepSet = new Set();
 
@@ -1548,7 +1615,7 @@
 
         const runBtn = $("btn-run-selected-sweeps");
         runBtn.disabled = count === 0;
-        runBtn.textContent = `▶ Chạy mục đã chọn (${count})`;
+        runBtn.textContent = count > 0 ? `Chạy (${count})` : "Chạy";
 
         const clearBtn = $("btn-clear-sweep-selected");
         if (count > 0) {

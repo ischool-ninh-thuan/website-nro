@@ -888,6 +888,61 @@ select:focus {
     margin: 10px 2px 0;
 }
 
+.arena-tracker-box {
+    margin-top: 12px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--glass-border);
+    border-radius: 15px;
+    padding: 10px 12px;
+}
+
+.arena-tracker-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.arena-tracker-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-alt);
+}
+
+.arena-tracker-pills {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.arena-pill {
+    background: var(--surface);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    border-radius: 10px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.arena-pill span {
+    font-size: 0.68rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.arena-pill strong {
+    font-size: 0.8rem;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .sp-calc-panel {
     margin-top: 14px;
     background: var(--surface-elevated);
@@ -1347,7 +1402,27 @@ select:focus {
 
 .sweep-action-btns .btn {
     flex: 1;
-    min-width: 135px;
+    min-width: 0;
+    padding: 10px 12px;
+}
+
+.sweep-tile-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+}
+
+.sweep-tile-foot .sweep-check-pill {
+    margin-top: 0;
+}
+
+.sweep-live-stat {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--ios-blue);
 }
 
 .sweep-grid {

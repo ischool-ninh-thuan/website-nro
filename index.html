@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/zones/sp.webp" />
     <link rel="apple-touch-icon" href="assets/zones/sp.webp" />
-    <link rel="stylesheet" href="styles.css?v=9" />
+    <link rel="stylesheet" href="styles.css?v=10" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -168,6 +168,28 @@
                         <button id="btn-check-sp" class="btn btn-tinted">Kiểm tra</button>
                     </div>
                     <div class="sp-status-line" id="sp-status-summary">Chưa chọn tài khoản</div>
+
+                    <!-- Theo dõi số lượt Đấu Trường hôm nay (mốc sự kiện 20 trận) -->
+                    <div class="arena-tracker-box" id="arena-stats-box">
+                        <div class="arena-tracker-head">
+                            <span class="arena-tracker-title">Đấu Trường hôm nay</span>
+                            <span class="badge badge-info" id="arena-total-badge">-- / 20</span>
+                        </div>
+                        <div class="arena-tracker-pills">
+                            <div class="arena-pill">
+                                <span>Thường</span>
+                                <strong id="arena-normal-stat">--</strong>
+                            </div>
+                            <div class="arena-pill">
+                                <span>Giới hạn</span>
+                                <strong id="arena-limited-stat">--</strong>
+                            </div>
+                            <div class="arena-pill">
+                                <span>Kage</span>
+                                <strong id="arena-kage-stat">--</strong>
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- Bộ tính toán mua Thể Lực -->
                     <div class="sp-calc-panel">
@@ -351,10 +373,10 @@
                         </div>
                         <div class="sweep-action-btns">
                             <button type="button" id="btn-run-selected-sweeps" class="btn btn-primary" disabled>
-                                ▶ Chạy mục đã chọn (0)
+                                Chạy
                             </button>
                             <button type="button" id="btn-run-sweep-all" class="btn btn-tinted">
-                                ⚡ Càn Quét Tất Cả
+                                Chạy tất cả
                             </button>
                             <button type="button" id="btn-clear-sweep-selected" class="btn btn-ghost hidden">
                                 Bỏ chọn
@@ -419,17 +441,54 @@
                             </div>
                         </button>
 
-                        <button type="button" class="sweep-tile sweep-tile-wide theme-arena" data-sweep-task="arena">
-                            <div class="sweep-art-wrap wide-art">
-                                <img src="assets/zones/arena.webp" alt="Đấu Trường" class="sweep-art" />
+                        <button type="button" class="sweep-tile theme-arena" data-sweep-task="arena_normal">
+                            <div class="sweep-art-wrap">
+                                <img src="assets/zones/arena.webp" alt="Đấu Trường Thường" class="sweep-art" />
                             </div>
                             <div class="sweep-tile-body">
                                 <div class="sweep-tile-head">
-                                    <span class="sweep-tile-title">Đánh 3 Đấu Trường</span>
+                                    <span class="sweep-tile-title">Đấu Trường Thường</span>
                                     <span class="sweep-check-circle" aria-hidden="true"></span>
                                 </div>
-                                <div class="sweep-tile-desc">Đấu Trường Thường + Giới Hạn + Lôi Đài Kage (ưu tiên đội hình Thủ)</div>
-                                <div class="sweep-check-pill">Chạm để chọn</div>
+                                <div class="sweep-tile-desc">Đánh riêng 1 lượt • Ưu tiên đội hình Thủ</div>
+                                <div class="sweep-tile-foot">
+                                    <span class="sweep-check-pill">Chạm để chọn</span>
+                                    <span class="sweep-live-stat" id="sweep-stat-normal"></span>
+                                </div>
+                            </div>
+                        </button>
+
+                        <button type="button" class="sweep-tile theme-arena" data-sweep-task="arena_limited">
+                            <div class="sweep-art-wrap">
+                                <img src="assets/zones/arena_badge.webp" alt="Đấu Trường Giới Hạn" class="sweep-art" />
+                            </div>
+                            <div class="sweep-tile-body">
+                                <div class="sweep-tile-head">
+                                    <span class="sweep-tile-title">Đấu Trường Giới Hạn</span>
+                                    <span class="sweep-check-circle" aria-hidden="true"></span>
+                                </div>
+                                <div class="sweep-tile-desc">Đánh riêng 1 lượt • Lọc tướng cấm &amp; ưu tiên Thủ</div>
+                                <div class="sweep-tile-foot">
+                                    <span class="sweep-check-pill">Chạm để chọn</span>
+                                    <span class="sweep-live-stat" id="sweep-stat-limited"></span>
+                                </div>
+                            </div>
+                        </button>
+
+                        <button type="button" class="sweep-tile sweep-tile-wide theme-arena" data-sweep-task="arena_kage">
+                            <div class="sweep-art-wrap">
+                                <img src="assets/zones/arena.webp" alt="Lôi Đài Kage" class="sweep-art" />
+                            </div>
+                            <div class="sweep-tile-body">
+                                <div class="sweep-tile-head">
+                                    <span class="sweep-tile-title">Lôi Đài Kage</span>
+                                    <span class="sweep-check-circle" aria-hidden="true"></span>
+                                </div>
+                                <div class="sweep-tile-desc">Đánh riêng 1 lượt • Giữ đúng 3 đội hình Thủ Kage</div>
+                                <div class="sweep-tile-foot">
+                                    <span class="sweep-check-pill">Chạm để chọn</span>
+                                    <span class="sweep-live-stat" id="sweep-stat-kage"></span>
+                                </div>
                             </div>
                         </button>
                     </div>
@@ -610,6 +669,6 @@
 
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
-    <script src="app.js?v=9"></script>
+    <script src="app.js?v=10"></script>
 </body>
 </html>
