@@ -1162,7 +1162,7 @@
     }
 
     function renderArenaStats(acc) {
-        const totalBadge = $("arena-total-badge");
+        const dateNote = $("arena-date-note");
         const elNorm = $("arena-normal-stat");
         const elLim = $("arena-limited-stat");
         const elKage = $("arena-kage-stat");
@@ -1176,13 +1176,10 @@
         const hasData = Boolean(stats && stats.updated_at);
 
         if (!hasData) {
-            if (totalBadge) {
-                totalBadge.className = "badge badge-off";
-                totalBadge.textContent = "Bấm Kiểm tra";
-            }
-            if (elNorm) elNorm.textContent = "--";
-            if (elLim) elLim.textContent = "--";
-            if (elKage) elKage.textContent = "--";
+            if (dateNote) dateNote.textContent = "Bấm Kiểm tra";
+            if (elNorm) { elNorm.textContent = "(--/20)"; elNorm.classList.remove("arena-done"); }
+            if (elLim) { elLim.textContent = "(--/20)"; elLim.classList.remove("arena-done"); }
+            if (elKage) { elKage.textContent = "(--/20)"; elKage.classList.remove("arena-done"); }
             if (swNorm) swNorm.textContent = "";
             if (swLim) swLim.textContent = "";
             if (swKage) swKage.textContent = "";
@@ -1190,27 +1187,25 @@
         }
 
         const isToday = stats.date_vn === getTodayVnDateKey();
-        const n = stats.normal || { total: 0, remain: 0 };
-        const l = stats.limited || { total: 0, remain: 0 };
-        const k = stats.kage || { total: 0, remain: 0 };
-        const totalAll = Number(stats.total_all) || (Number(n.total || 0) + Number(l.total || 0) + Number(k.total || 0));
+        const n = stats.normal || { total: 0 };
+        const l = stats.limited || { total: 0 };
+        const k = stats.kage || { total: 0 };
 
-        if (totalBadge) {
-            totalBadge.className = !isToday
-                ? "badge badge-off"
-                : (totalAll >= 20 ? "badge badge-done" : "badge badge-info");
-            totalBadge.textContent = isToday ? `${totalAll} / 20 trận` : `${totalAll}/20 (hôm qua)`;
-        }
+        if (dateNote) dateNote.textContent = isToday ? "" : "(hôm qua)";
 
-        const fmtMini = (o) => `${Number(o.total) || 0} (còn ${Number(o.remain) || 0})`;
-        if (elNorm) elNorm.textContent = fmtMini(n);
-        if (elLim) elLim.textContent = fmtMini(l);
-        if (elKage) elKage.textContent = fmtMini(k);
+        const applyPill = (el, obj) => {
+            if (!el) return;
+            const cnt = Number(obj.total) || 0;
+            el.textContent = `(${cnt}/20)`;
+            el.classList.toggle("arena-done", isToday && cnt >= 20);
+        };
+        applyPill(elNorm, n);
+        applyPill(elLim, l);
+        applyPill(elKage, k);
 
-        const fmtTile = (o) => `Đã đánh ${Number(o.total) || 0} • Còn ${Number(o.remain) || 0}`;
-        if (swNorm) swNorm.textContent = isToday ? fmtTile(n) : "";
-        if (swLim) swLim.textContent = isToday ? fmtTile(l) : "";
-        if (swKage) swKage.textContent = isToday ? fmtTile(k) : "";
+        if (swNorm) swNorm.textContent = isToday ? `(${Number(n.total) || 0}/20)` : "";
+        if (swLim) swLim.textContent = isToday ? `(${Number(l.total) || 0}/20)` : "";
+        if (swKage) swKage.textContent = isToday ? `(${Number(k.total) || 0}/20)` : "";
     }
 
     function renderActionCenter() {
@@ -1500,10 +1495,11 @@
                     btn.disabled = false;
                     btn.textContent = "Kiểm tra";
                     note.classList.add("hidden");
-                    const arenaTotal = data.last_arena_stats && data.last_arena_stats.total_all !== undefined
-                        ? ` • ĐT: ${data.last_arena_stats.total_all}/20`
+                    const st = data.last_arena_stats;
+                    const arenaNote = st && st.normal
+                        ? ` • Thường (${st.normal.total}/20), GH (${st.limited.total}/20), Kage (${st.kage.total}/20)`
                         : "";
-                    showToast(`Đã cập nhật: ${data.last_sp} SP • ${data.last_sp_bought}/${data.last_sp_max_buy} lượt mua${arenaTotal}!`);
+                    showToast(`Đã cập nhật: ${data.last_sp} SP • ${data.last_sp_bought}/${data.last_sp_max_buy} lượt mua${arenaNote}!`);
                     return;
                 }
                 if (tries >= 24) {

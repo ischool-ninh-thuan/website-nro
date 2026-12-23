@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/zones/sp.webp" />
     <link rel="apple-touch-icon" href="assets/zones/sp.webp" />
-    <link rel="stylesheet" href="styles.css?v=10" />
+    <link rel="stylesheet" href="styles.css?v=11" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -169,24 +169,29 @@
                     </div>
                     <div class="sp-status-line" id="sp-status-summary">Chưa chọn tài khoản</div>
 
-                    <!-- Theo dõi số lượt Đấu Trường hôm nay (mốc sự kiện 20 trận) -->
+                    <!-- Theo dõi số lượt Đấu Trường hôm nay (mốc 20 trận mỗi đấu trường) -->
                     <div class="arena-tracker-box" id="arena-stats-box">
                         <div class="arena-tracker-head">
-                            <span class="arena-tracker-title">Đấu Trường hôm nay</span>
-                            <span class="badge badge-info" id="arena-total-badge">-- / 20</span>
+                            <div class="arena-tracker-brand">
+                                <span class="arena-tracker-icon">
+                                    <img src="assets/zones/arena.webp" alt="Đấu Trường" />
+                                </span>
+                                <span class="arena-tracker-title">Đấu Trường hôm nay</span>
+                            </div>
+                            <span class="arena-tracker-date muted" id="arena-date-note"></span>
                         </div>
                         <div class="arena-tracker-pills">
                             <div class="arena-pill">
                                 <span>Thường</span>
-                                <strong id="arena-normal-stat">--</strong>
+                                <strong id="arena-normal-stat">(--/20)</strong>
                             </div>
                             <div class="arena-pill">
                                 <span>Giới hạn</span>
-                                <strong id="arena-limited-stat">--</strong>
+                                <strong id="arena-limited-stat">(--/20)</strong>
                             </div>
                             <div class="arena-pill">
                                 <span>Kage</span>
-                                <strong id="arena-kage-stat">--</strong>
+                                <strong id="arena-kage-stat">(--/20)</strong>
                             </div>
                         </div>
                     </div>
@@ -460,7 +465,7 @@
 
                         <button type="button" class="sweep-tile theme-arena" data-sweep-task="arena_limited">
                             <div class="sweep-art-wrap">
-                                <img src="assets/zones/arena_badge.webp" alt="Đấu Trường Giới Hạn" class="sweep-art" />
+                                <img src="assets/zones/arena.webp" alt="Đấu Trường Giới Hạn" class="sweep-art" />
                             </div>
                             <div class="sweep-tile-body">
                                 <div class="sweep-tile-head">
@@ -477,7 +482,7 @@
 
                         <button type="button" class="sweep-tile sweep-tile-wide theme-arena" data-sweep-task="arena_kage">
                             <div class="sweep-art-wrap">
-                                <img src="assets/zones/arena.webp" alt="Lôi Đài Kage" class="sweep-art" />
+                                <img src="assets/zones/kage.webp" alt="Lôi Đài Kage" class="sweep-art" />
                             </div>
                             <div class="sweep-tile-body">
                                 <div class="sweep-tile-head">
@@ -669,6 +674,6 @@
 
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
-    <script src="app.js?v=10"></script>
+    <script src="app.js?v=11"></script>
 </body>
 </html>
