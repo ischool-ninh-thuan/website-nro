@@ -40,6 +40,7 @@
         catalogMap: Object.create(null),
         selectedCatalogIds: Object.create(null),
         selectedDailyIds: new Set(),
+        dailyOpenState: Object.create(null),
         accounts: [],
         activeAccountId: "",
         targets: [],
@@ -497,6 +498,7 @@
     $("active-account-select").addEventListener("change", async (e) => {
         state.activeAccountId = e.target.value;
         state.selectedDailyIds.clear();
+        state.dailyOpenState = Object.create(null);
         renderAccountSelectors();
         renderActionCenter();
         await Promise.all([loadTargets(), loadDefaults()]);
@@ -1887,6 +1889,51 @@
     // =========================================================
     // TAB PHÚC LỢI NGÀY (NHẬN THƯỞNG DAILY)
     // =========================================================
+    function getDailyGroupVisual(group) {
+        const kind = Number(group && group.kind) || 0;
+        const title = String((group && group.title) || "").toLowerCase();
+
+        if (kind === 1080 || kind === 3035 || /7d|login|đăng nhập|điểm danh/.test(title)) {
+            return { icon: "assets/zones/sign_in.webp", theme: "theme-signin" };
+        }
+        if (kind === 1070 || kind === 1030 || /vàng|gold/.test(title)) {
+            return { icon: "assets/zones/gold.webp", theme: "theme-gold" };
+        }
+        if (kind === 1060 || /kim cương|\bkc\b/.test(title)) {
+            return { icon: "assets/zones/kc.webp", theme: "theme-kc" };
+        }
+        if (kind === 1020 || /thể lực|\bsp\b/.test(title)) {
+            return { icon: "assets/zones/sp.webp", theme: "theme-sp" };
+        }
+        if (kind === 1040 || /lôi đài|kage/.test(title)) {
+            return { icon: "assets/zones/kage.webp", theme: "theme-kage" };
+        }
+        if (kind === 1000 || /giới hạn/.test(title)) {
+            return { icon: "assets/zones/arena.webp", theme: "theme-limited" };
+        }
+        if (kind === 1050 || /đấu trường/.test(title)) {
+            return { icon: "assets/zones/arena.webp", theme: "theme-arena" };
+        }
+        if (kind === 1010 || /học viện/.test(title)) {
+            return { icon: "assets/zones/school.webp", theme: "theme-school" };
+        }
+        return { icon: "assets/zones/activity.webp", theme: "theme-default" };
+    }
+
+    function syncToggleAllDailyBtn() {
+        const btn = $("btn-toggle-all-daily-groups");
+        if (!btn) return;
+        const cards = Array.from(document.querySelectorAll(".daily-group-card"));
+        if (cards.length === 0) {
+            btn.disabled = true;
+            btn.textContent = "Mở tất cả";
+            return;
+        }
+        btn.disabled = false;
+        const allOpen = cards.every((c) => c.classList.contains("is-open"));
+        btn.textContent = allOpen ? "Thu gọn" : "Mở tất cả";
+    }
+
     function getActiveDailyWelfareData(acc) {
         if (!acc || !acc.last_daily_events || typeof acc.last_daily_events !== "object") {
             return null;
@@ -1997,13 +2044,32 @@
             return;
         }
 
-        listEl.innerHTML = dw.groups.map((g) => {
+        const sortedGroups = dw.groups.slice().sort((a, b) => {
+            const ac = (Number(a.claimable) || 0) > 0 ? 1 : 0;
+            const bc = (Number(b.claimable) || 0) > 0 ? 1 : 0;
+            if (bc !== ac) return bc - ac;
+            return (Number(b.sort) || 0) - (Number(a.sort) || 0);
+        });
+
+        listEl.innerHTML = sortedGroups.map((g) => {
             const items = Array.isArray(g.items) ? g.items : [];
             const gClaimable = items.filter((x) => Boolean(x.canClaim ?? x.can_claim)).length;
             const gClaimed = items.filter((x) => Boolean(x.hasReceived ?? x.has_received)).length;
+            const visual = getDailyGroupVisual(g);
+            const gKey = String(g.kind);
+            if (!(gKey in state.dailyOpenState)) {
+                state.dailyOpenState[gKey] = gClaimable > 0;
+            }
+            const isOpen = Boolean(state.dailyOpenState[gKey]);
+
             const groupBadge = gClaimable > 0
                 ? `<span class="badge badge-done">${gClaimable} chờ nhận</span>`
-                : `<span class="badge badge-off">${gClaimed}/${items.length}</span>`;
+                : (gClaimed === items.length && items.length > 0
+                    ? `<span class="badge badge-off">Xong ${gClaimed}/${items.length}</span>`
+                    : `<span class="badge badge-off">${gClaimed}/${items.length}</span>`);
+            const subText = gClaimable > 0
+                ? `${gClaimable} mốc sẵn sàng nhận • ${gClaimed}/${items.length} đã nhận`
+                : `${gClaimed}/${items.length} mốc đã nhận`;
 
             const rowsHtml = items.map((item) => {
                 const eid = Number(item.id);
@@ -2037,7 +2103,10 @@
                 return `
                     <div class="${rowCls}" ${isClaimable ? `data-daily-event-id="${eid}"` : ""}>
                         <div class="daily-item-main">
-                            <div class="daily-item-intro">${escapeHtml(item.intro || `Mốc #${eid}`)}</div>
+                            <div class="daily-item-head-line">
+                                <span class="daily-milestone-tag">Mốc ${target.toLocaleString("vi-VN")}</span>
+                                <span class="daily-item-intro">${escapeHtml(item.intro || `Mốc #${eid}`)}</span>
+                            </div>
                             <div class="daily-item-progress-line">
                                 <div class="daily-mini-bar">
                                     <div class="daily-mini-bar-fill ${pct >= 100 ? "done" : ""}" style="width:${pct}%"></div>
@@ -2052,20 +2121,48 @@
             }).join("");
 
             return `
-                <div class="daily-group-card">
-                    <div class="daily-group-head">
-                        <h2 class="daily-group-title">${escapeHtml(g.title || `Nhóm #${g.kind}`)}</h2>
-                        ${groupBadge}
+                <div class="daily-group-card ${visual.theme}${isOpen ? " is-open" : ""}" data-daily-group-kind="${escapeHtml(gKey)}">
+                    <button type="button" class="daily-group-toggle" data-toggle-daily-kind="${escapeHtml(gKey)}" aria-expanded="${isOpen}">
+                        <div class="daily-group-left">
+                            <span class="daily-group-art">
+                                <img src="${visual.icon}" alt="" loading="lazy" />
+                            </span>
+                            <div class="daily-group-titles">
+                                <h2 class="daily-group-title">${escapeHtml(g.title || `Nhóm #${g.kind}`)}</h2>
+                                <span class="daily-group-sub">${subText}</span>
+                            </div>
+                        </div>
+                        <div class="daily-group-right">
+                            ${groupBadge}
+                            <span class="daily-chevron" aria-hidden="true">›</span>
+                        </div>
+                    </button>
+                    <div class="daily-group-body">
+                        <div class="daily-items-list">${rowsHtml}</div>
                     </div>
-                    <div class="daily-items-list">${rowsHtml}</div>
                 </div>
             `;
         }).join("");
 
         syncDailySelectionUI(acc);
+        syncToggleAllDailyBtn();
     }
 
     $("daily-welfare-list").addEventListener("click", (e) => {
+        const toggleBtn = e.target.closest("[data-toggle-daily-kind]");
+        if (toggleBtn) {
+            const gKey = toggleBtn.dataset.toggleDailyKind;
+            const card = toggleBtn.closest(".daily-group-card");
+            if (card && gKey) {
+                const nextOpen = !card.classList.contains("is-open");
+                card.classList.toggle("is-open", nextOpen);
+                toggleBtn.setAttribute("aria-expanded", String(nextOpen));
+                state.dailyOpenState[gKey] = nextOpen;
+                syncToggleAllDailyBtn();
+            }
+            return;
+        }
+
         const row = e.target.closest("[data-daily-event-id]");
         if (!row) return;
         const eid = Number(row.dataset.dailyEventId);
@@ -2076,6 +2173,20 @@
             state.selectedDailyIds.add(eid);
         }
         syncDailySelectionUI(getActiveAccount());
+    });
+
+    $("btn-toggle-all-daily-groups").addEventListener("click", () => {
+        const cards = Array.from(document.querySelectorAll(".daily-group-card"));
+        if (cards.length === 0) return;
+        const shouldOpen = !cards.every((c) => c.classList.contains("is-open"));
+        for (const card of cards) {
+            const gKey = card.dataset.dailyGroupKind;
+            card.classList.toggle("is-open", shouldOpen);
+            const btn = card.querySelector("[data-toggle-daily-kind]");
+            if (btn) btn.setAttribute("aria-expanded", String(shouldOpen));
+            if (gKey) state.dailyOpenState[gKey] = shouldOpen;
+        }
+        syncToggleAllDailyBtn();
     });
 
     $("btn-clear-daily-selected").addEventListener("click", () => {

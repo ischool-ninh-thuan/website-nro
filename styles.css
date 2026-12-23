@@ -1978,30 +1978,149 @@ details[open] .settings-summary .chevron {
 .daily-group-card {
     background: var(--surface);
     border-radius: var(--radius-xl);
-    padding: 15px;
+    overflow: hidden;
     box-shadow: var(--shadow-card);
+    border: 1px solid var(--daily-border, var(--glass-border));
 }
 
-.daily-group-head {
+.daily-group-card.theme-signin  { --daily-bg: #fff4f6; --daily-border: rgba(215, 0, 21, 0.16);   --daily-accent: #c9182b; }
+.daily-group-card.theme-gold    { --daily-bg: #fff9ef; --daily-border: rgba(245, 99, 0, 0.2);    --daily-accent: #b64400; }
+.daily-group-card.theme-kc      { --daily-bg: #f0f7ff; --daily-border: rgba(0, 113, 227, 0.18);  --daily-accent: #0071e3; }
+.daily-group-card.theme-sp      { --daily-bg: #f8f2fc; --daily-border: rgba(137, 68, 171, 0.18); --daily-accent: #8944ab; }
+.daily-group-card.theme-arena   { --daily-bg: #f2fbf3; --daily-border: rgba(0, 128, 9, 0.18);    --daily-accent: #008009; }
+.daily-group-card.theme-limited { --daily-bg: #f2f4ff; --daily-border: rgba(59, 91, 219, 0.18);  --daily-accent: #3b5bdb; }
+.daily-group-card.theme-kage    { --daily-bg: #fff5f0; --daily-border: rgba(201, 56, 0, 0.2);    --daily-accent: #c93800; }
+.daily-group-card.theme-school  { --daily-bg: #effafd; --daily-border: rgba(0, 122, 153, 0.18);  --daily-accent: #007a99; }
+.daily-group-card.theme-default { --daily-bg: #f5f5f7; --daily-border: var(--glass-border);      --daily-accent: #1d1d1f; }
+
+.daily-group-toggle {
+    appearance: none;
+    border: none;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    background: linear-gradient(135deg, var(--daily-bg, #f5f5f7) 0%, #ffffff 100%);
+    padding: 13px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 12px;
+    cursor: pointer;
+    transition: background 0.16s ease;
+}
+
+.daily-group-toggle:active {
+    opacity: 0.88;
+}
+
+.daily-group-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    flex: 1;
+}
+
+.daily-group-art {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background: #ffffff;
+    border: 1px solid var(--daily-border, rgba(0, 0, 0, 0.08));
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.daily-group-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.daily-group-titles {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .daily-group-title {
     margin: 0;
-    font-size: 1rem;
+    font-size: 0.98rem;
     font-weight: 700;
     letter-spacing: -0.015em;
-    color: var(--text);
+    color: var(--daily-accent, var(--text));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.daily-group-sub {
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+}
+
+.daily-group-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.daily-chevron {
+    font-size: 1.35rem;
+    line-height: 1;
+    color: var(--text-tertiary);
+    transition: transform 0.2s var(--spring);
+    display: inline-block;
+}
+
+.daily-group-card.is-open .daily-chevron {
+    transform: rotate(90deg);
+    color: var(--daily-accent, var(--text));
+}
+
+.daily-group-body {
+    display: none;
+    padding: 12px 13px 14px;
+    border-top: 1px solid var(--daily-border, var(--separator));
+    background: var(--surface);
+}
+
+.daily-group-card.is-open .daily-group-body {
+    display: block;
 }
 
 .daily-items-list {
     display: flex;
     flex-direction: column;
     gap: 9px;
+}
+
+.daily-item-head-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.daily-milestone-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 7px;
+    background: var(--daily-bg, var(--surface-tertiary));
+    color: var(--daily-accent, var(--text));
+    border: 1px solid var(--daily-border, transparent);
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
 .daily-item-row {
