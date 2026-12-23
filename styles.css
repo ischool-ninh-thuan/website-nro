@@ -980,6 +980,53 @@ select:focus {
     margin: 10px 2px 0;
 }
 
+.hero-level-row {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 13px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--glass-border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.hero-lv-badge {
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #ffffff;
+    background: linear-gradient(135deg, #0071e3 0%, #0058b3 100%);
+    padding: 3px 9px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    letter-spacing: -0.01em;
+}
+
+.hero-exp-track {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--surface-tertiary);
+    overflow: hidden;
+    min-width: 60px;
+}
+
+.hero-exp-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0071e3 0%, #34c759 100%);
+    transition: width 0.3s var(--spring);
+}
+
+.hero-exp-text {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
 .free-sp-quick-box {
     margin-top: 12px;
     background: linear-gradient(135deg, #f8f2fc 0%, var(--surface-elevated) 100%);

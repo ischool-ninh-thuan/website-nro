@@ -1128,11 +1128,12 @@
     }
 
     // Lấy mốc SP mới nhất giữa snapshot trong game_accounts và log chạy gần nhất trong run_logs,
-    // sau đó cộng tự động +1 SP cho mỗi phút đã trôi qua.
+    // cộng +1 SP mỗi phút khi dưới giới hạn maxSp, và DỪNG hồi khi >= maxSp.
     function getRealtimeAccountSp(acc) {
-        if (!acc) return { baseSp: 0, elapsedMin: 0, currentSp: 0, baseTimeIso: null, sourceLabel: "" };
+        if (!acc) return { baseSp: 0, maxSp: 0, elapsedMin: 0, gainedRegen: 0, currentSp: 0, baseTimeIso: null, sourceLabel: "" };
 
         let baseSp = Number(acc.last_sp) || 0;
+        const maxSp = Number(acc.last_sp_max) || 0;
         let baseTimeIso = acc.last_checked_at || null;
         let baseTimeMs = baseTimeIso ? new Date(baseTimeIso).getTime() : 0;
         let sourceLabel = baseTimeIso ? "kiểm tra" : "";
@@ -1146,12 +1147,27 @@
             sourceLabel = "log chạy";
         }
 
-        const elapsedMin = baseTimeMs > 0
+        const rawElapsedMin = baseTimeMs > 0
             ? Math.max(0, Math.floor((Date.now() - baseTimeMs) / 60000))
             : 0;
-        const currentSp = baseSp + elapsedMin;
 
-        return { baseSp, elapsedMin, currentSp, baseTimeIso, sourceLabel };
+        let currentSp = baseSp;
+        let gainedRegen = 0;
+        if (maxSp > 0) {
+            if (baseSp >= maxSp) {
+                // Đã đạt hoặc vượt mốc tối đa (do mua/nhận SP) -> không cộng hồi ước tính nữa
+                currentSp = baseSp;
+                gainedRegen = 0;
+            } else {
+                currentSp = Math.min(maxSp, baseSp + rawElapsedMin);
+                gainedRegen = currentSp - baseSp;
+            }
+        } else {
+            currentSp = baseSp + rawElapsedMin;
+            gainedRegen = rawElapsedMin;
+        }
+
+        return { baseSp, maxSp, elapsedMin: rawElapsedMin, gainedRegen, currentSp, baseTimeIso, sourceLabel };
     }
 
     function ensureSpRealtimeTicker() {
@@ -1224,11 +1240,13 @@
         const heroSpEl = $("hero-sp-val");
         const heroKcEl = $("hero-kc-val");
         const heroGoldEl = $("hero-gold-val");
+        const heroLvRow = $("hero-level-row");
         if (!acc) {
             statusEl.textContent = "Chưa có tài khoản game — hãy thêm tài khoản trước.";
             if (heroSpEl) heroSpEl.textContent = "-- SP";
             if (heroKcEl) heroKcEl.textContent = "-- KC";
             if (heroGoldEl) heroGoldEl.textContent = "-- Vàng";
+            if (heroLvRow) heroLvRow.classList.add("hidden");
             $("btn-check-sp").disabled = true;
             $("btn-run-action").disabled = true;
             renderArenaStats(null);
@@ -1249,7 +1267,10 @@
         const maxBuy = Number(acc.last_sp_max_buy) || 5;
 
         if (heroSpEl) {
-            heroSpEl.textContent = spInfo.elapsedMin > 0 ? `~${spInfo.currentSp} SP` : `${spInfo.currentSp} SP`;
+            const tilde = spInfo.gainedRegen > 0 ? "~" : "";
+            heroSpEl.textContent = spInfo.maxSp > 0
+                ? `${tilde}${spInfo.currentSp}/${spInfo.maxSp} SP`
+                : `${tilde}${spInfo.currentSp} SP`;
         }
         if (heroKcEl) {
             heroKcEl.textContent = `${stone.toLocaleString("vi-VN")} KC`;
@@ -1258,14 +1279,34 @@
             heroGoldEl.textContent = `${gold.toLocaleString("vi-VN")} Vàng`;
         }
 
-        const regenNote = spInfo.elapsedMin > 0
-            ? `Gốc ${spInfo.baseSp} (+${spInfo.elapsedMin}p hồi) • `
-            : "";
+        // Hiển thị Level & EXP tài khoản
+        const teamLv = Number(acc.last_team_lv) || 0;
+        const teamExp = Number(acc.last_team_exp) || 0;
+        const teamMaxExp = Number(acc.last_team_max_exp) || 0;
+        if (heroLvRow) {
+            if (teamLv > 0) {
+                heroLvRow.classList.remove("hidden");
+                const lvEl = $("hero-lv-val");
+                const expFill = $("hero-exp-fill");
+                const expTxt = $("hero-exp-text");
+                if (lvEl) lvEl.textContent = `Lv.${teamLv}`;
+                const pct = teamMaxExp > 0 ? Math.min(100, Math.round((teamExp / teamMaxExp) * 100)) : 100;
+                if (expFill) expFill.style.width = `${pct}%`;
+                if (expTxt) {
+                    expTxt.textContent = teamMaxExp > 0
+                        ? `${teamExp.toLocaleString("vi-VN")} / ${teamMaxExp.toLocaleString("vi-VN")} EXP`
+                        : `${teamExp.toLocaleString("vi-VN")} EXP`;
+                }
+            } else {
+                heroLvRow.classList.add("hidden");
+            }
+        }
+
         const sourceStr = spInfo.baseTimeIso
             ? `${spInfo.sourceLabel} lúc ${formatDate(spInfo.baseTimeIso)}`
             : "Chưa có dữ liệu SP";
 
-        statusEl.textContent = `${regenNote}${bought}/${maxBuy} lượt mua SP • ${sourceStr}`;
+        statusEl.textContent = `${bought}/${maxBuy} lượt mua SP • ${sourceStr}`;
         renderArenaStats(acc);
 
         const remainSlots = Math.max(0, maxBuy - bought);
