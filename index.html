@@ -2,134 +2,245 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Học Viện Ninja — Quản Lý Mảnh Thuật</title>
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#F5F5F7" />
+    <title>Học Viện Ninja — Auto Control</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/webp" href="assets/zones/sp.webp" />
+    <link rel="apple-touch-icon" href="assets/zones/sp.webp" />
+    <link rel="stylesheet" href="styles.css?v=8" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-    <!-- MÀN HÌNH ĐĂNG NHẬP -->
+    <div id="portrait-lock-root">
+    <!-- MÀN HÌNH ĐĂNG NHẬP (iOS Style) -->
     <div id="auth-view" class="auth-wrapper">
-        <div class="auth-card">
-            <div class="brand-badge">HỌC VIỆN NINJA • AUTO STAMINA</div>
-            <h1>Đăng nhập hệ thống</h1>
-            <p class="muted">Kết nối Supabase cá nhân để quản lý tài khoản &amp; mục tiêu săn mảnh.</p>
+        <div class="auth-card glass-panel">
+            <div class="auth-app-icon">
+                <img src="assets/zones/sp.webp" alt="Ninja Auto" />
+            </div>
+            <div class="brand-pill">HỌC VIỆN NINJA • AUTO SUITE</div>
+            <h1>Đăng nhập</h1>
+            <p class="muted auth-sub">Quản lý mảnh thuật, thể lực &amp; càn quét tự động qua Supabase cá nhân.</p>
 
-            <form id="login-form" class="stack">
-                <div class="field">
-                    <label for="login-email">Email Supabase</label>
-                    <input id="login-email" type="email" required placeholder="you@example.com" />
-                </div>
-                <div class="field">
-                    <label for="login-password">Mật khẩu</label>
-                    <input id="login-password" type="password" required placeholder="••••••••" />
+            <form id="login-form" class="ios-form-stack">
+                <div class="ios-inset-group">
+                    <div class="ios-input-row">
+                        <label for="login-email">Email</label>
+                        <input id="login-email" type="email" required placeholder="you@example.com" autocomplete="email" />
+                    </div>
+                    <div class="ios-input-row">
+                        <label for="login-password">Mật khẩu</label>
+                        <input id="login-password" type="password" required placeholder="••••••••" autocomplete="current-password" />
+                    </div>
                 </div>
 
                 <div id="auth-error" class="alert hidden"></div>
-                <button type="submit" class="btn btn-primary btn-full">Đăng nhập</button>
+                <button type="submit" class="btn btn-primary btn-lg btn-full">Tiếp tục</button>
             </form>
         </div>
     </div>
 
-    <!-- GIAO DIỆN CHÍNH -->
+    <!-- GIAO DIỆN CHÍNH (iOS App Shell) -->
     <div id="app-view" class="app-shell hidden">
-        <header class="topbar">
-            <div class="topbar-left">
-                <span class="logo-dot"></span>
-                <div>
-                    <div class="topbar-title">Quản Lý Mảnh Thuật</div>
-                    <div class="topbar-sub" id="user-email-label">Đang kết nối...</div>
+        <!-- Frosted Top Navigation Bar -->
+        <header class="ios-navbar">
+            <div class="navbar-inner">
+                <div class="navbar-brand">
+                    <img src="assets/zones/sp.webp" alt="Logo" class="navbar-app-icon" />
+                    <div class="navbar-brand-text">
+                        <div class="navbar-title">Ninja Auto</div>
+                        <div class="navbar-sub" id="user-email-label">Đang kết nối...</div>
+                    </div>
                 </div>
-            </div>
 
-            <div class="topbar-right">
-                <div class="account-switcher">
-                    <label for="active-account-select">Tài khoản:</label>
-                    <select id="active-account-select"></select>
+                <div class="navbar-controls">
+                    <div class="account-pill-wrap">
+                        <select id="active-account-select" aria-label="Chọn tài khoản game"></select>
+                    </div>
+                    <button id="btn-import-catalog" class="btn btn-tinted btn-sm hidden" title="Nạp 100 mảnh thuật vào Supabase">
+                        Nạp DB
+                    </button>
+                    <button id="btn-refresh" class="icon-circle-btn" title="Làm mới dữ liệu" aria-label="Làm mới">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                            <polyline points="21 3 21 9 15 9" />
+                        </svg>
+                    </button>
+                    <button id="btn-logout" class="icon-circle-btn danger" title="Đăng xuất" aria-label="Đăng xuất">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                    </button>
                 </div>
-                <button id="btn-import-catalog" class="btn btn-outline hidden" title="Nạp 100 mảnh thuật vào Supabase">
-                    Nạp 100 mảnh vào DB
-                </button>
-                <button id="btn-refresh" class="btn btn-outline">Làm mới</button>
-                <button id="btn-logout" class="btn btn-danger-outline">Đăng xuất</button>
             </div>
         </header>
 
-        <nav class="tab-bar">
-            <button class="tab-btn active" data-tab="targets">Mục tiêu &amp; Tiến độ</button>
-            <button class="tab-btn" data-tab="sweep">Càn Quét</button>
-            <button class="tab-btn" data-tab="catalog">Danh mục Mảnh (100)</button>
-            <button class="tab-btn" data-tab="accounts">Tài khoản Game</button>
-            <button class="tab-btn" data-tab="logs">Lịch sử Hoạt động</button>
+        <!-- iOS Tab Bar (Bottom Fixed on Mobile, Frosted Top Segmented Bar on Desktop) -->
+        <nav class="tab-bar" aria-label="Điều hướng chính">
+            <div class="tab-bar-inner">
+                <button class="tab-btn active" data-tab="targets">
+                    <span class="tab-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9" />
+                            <circle cx="12" cy="12" r="5" />
+                            <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+                        </svg>
+                    </span>
+                    <span class="tab-label">Săn Mảnh</span>
+                </button>
+                <button class="tab-btn" data-tab="sweep">
+                    <span class="tab-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                        </svg>
+                    </span>
+                    <span class="tab-label">Càn Quét</span>
+                </button>
+                <button class="tab-btn" data-tab="catalog">
+                    <span class="tab-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" rx="1.8" />
+                            <rect x="14" y="3" width="7" height="7" rx="1.8" />
+                            <rect x="3" y="14" width="7" height="7" rx="1.8" />
+                            <rect x="14" y="14" width="7" height="7" rx="1.8" />
+                        </svg>
+                    </span>
+                    <span class="tab-label">Kho Mảnh</span>
+                </button>
+                <button class="tab-btn" data-tab="accounts">
+                    <span class="tab-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                        </svg>
+                    </span>
+                    <span class="tab-label">Tài Khoản</span>
+                </button>
+                <button class="tab-btn" data-tab="logs">
+                    <span class="tab-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9" />
+                            <polyline points="12 7 12 12 15.5 14" />
+                        </svg>
+                    </span>
+                    <span class="tab-label">Lịch Sử</span>
+                </button>
+            </div>
         </nav>
 
         <main class="container">
-            <div id="toast" class="toast hidden"></div>
+            <!-- Floating iOS Dynamic Island Toast -->
+            <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-            <!-- TAB 1: MỤC TIÊU & TIẾN ĐỘ -->
+            <!-- ===================================================
+                 TAB 1: MỤC TIÊU & TIẾN ĐỘ (SĂN MẢNH)
+                 =================================================== -->
             <section id="tab-targets" class="tab-panel active">
-                <div class="card action-center-card">
-                    <div class="card-header wrap">
-                        <div>
-                            <h2>Điều khiển &amp; Mua Thể Lực</h2>
-                            <div class="sp-status-line" id="sp-status-summary">Chưa chọn tài khoản</div>
-                        </div>
-                        <div class="action-center-top-btns">
-                            <span id="gh-run-status-pill" class="badge badge-off hidden">Chưa rõ trạng thái</span>
-                            <button id="btn-check-sp" class="btn btn-outline">Kiểm tra</button>
-                        </div>
-                    </div>
+                <div class="ios-page-head">
+                    <h1>Săn Mảnh</h1>
+                    <span id="gh-run-status-pill" class="badge badge-off hidden">Chưa rõ trạng thái</span>
+                </div>
 
-                    <div class="sp-calc-grid">
-                        <div class="field">
-                            <label>Số lượt mua thêm Thể Lực</label>
-                            <div class="stepper">
-                                <button type="button" id="btn-sp-dec" class="btn btn-outline stepper-btn">-</button>
-                                <input id="buy-sp-count" type="number" min="0" max="41" value="0" />
-                                <button type="button" id="btn-sp-inc" class="btn btn-outline stepper-btn">+</button>
+                <!-- Hero Card: Thể Lực & Điều Khiển -->
+                <div class="card hero-card">
+                    <div class="hero-top">
+                        <div class="hero-metrics">
+                            <div class="metric-chip sp-chip">
+                                <img src="assets/zones/sp.webp" alt="SP" class="metric-icon" />
+                                <div>
+                                    <div class="metric-label">Thể Lực</div>
+                                    <div class="metric-val" id="hero-sp-val">-- SP</div>
+                                </div>
+                            </div>
+                            <div class="metric-chip kc-chip">
+                                <img src="assets/zones/kc.webp" alt="KC" class="metric-icon" />
+                                <div>
+                                    <div class="metric-label">Kim Cương</div>
+                                    <div class="metric-val" id="hero-kc-val">-- KC</div>
+                                </div>
                             </div>
                         </div>
-                        <div class="field">
-                            <label for="sp-per-frag-input">Ước tính SP / 1 mảnh</label>
-                            <input id="sp-per-frag-input" type="number" min="1" max="30" value="8" />
+                        <button id="btn-check-sp" class="btn btn-tinted">Kiểm tra</button>
+                    </div>
+                    <div class="sp-status-line" id="sp-status-summary">Chưa chọn tài khoản</div>
+
+                    <!-- Bộ tính toán mua Thể Lực -->
+                    <div class="sp-calc-panel">
+                        <div class="sp-calc-inputs">
+                            <div class="calc-control">
+                                <label>Mua thêm lượt SP</label>
+                                <div class="ios-stepper">
+                                    <button type="button" id="btn-sp-dec" class="stepper-btn" aria-label="Giảm">−</button>
+                                    <input id="buy-sp-count" type="number" min="0" max="41" value="0" />
+                                    <button type="button" id="btn-sp-inc" class="stepper-btn" aria-label="Tăng">+</button>
+                                </div>
+                            </div>
+                            <div class="calc-control compact">
+                                <label for="sp-per-frag-input">SP / mảnh</label>
+                                <input id="sp-per-frag-input" type="number" min="1" max="30" value="8" class="ios-num-input" />
+                            </div>
                         </div>
+
                         <div class="sp-calc-summary" id="sp-calc-summary">
-                            <div>Kim Cương cần: <strong id="calc-kc-cost" class="text-warning">0 KC</strong></div>
-                            <div>Thể lực cộng thêm: <strong id="calc-added-sp" class="text-info">+0 SP</strong></div>
-                            <div>Tổng Thể lực: <strong id="calc-total-sp">0 SP</strong></div>
-                            <div>Dự kiến săn được: <strong id="calc-est-frags" class="text-success">~0 mảnh</strong></div>
+                            <div class="calc-pill">
+                                <span class="calc-pill-lbl">Tốn KC</span>
+                                <strong id="calc-kc-cost" class="text-warning">0 KC</strong>
+                            </div>
+                            <div class="calc-pill">
+                                <span class="calc-pill-lbl">Cộng thêm</span>
+                                <strong id="calc-added-sp" class="text-info">+0 SP</strong>
+                            </div>
+                            <div class="calc-pill">
+                                <span class="calc-pill-lbl">Tổng SP</span>
+                                <strong id="calc-total-sp">0 SP</strong>
+                            </div>
+                            <div class="calc-pill">
+                                <span class="calc-pill-lbl">Dự kiến</span>
+                                <strong id="calc-est-frags" class="text-success">~0 mảnh</strong>
+                            </div>
                         </div>
                     </div>
 
                     <div id="sp-forecast-box" class="forecast-box hidden">
-                        <div class="forecast-title">Dự kiến phân bổ theo thứ tự mảnh đang cần tìm:</div>
+                        <div class="forecast-title">Phân bổ dự kiến theo thứ tự ưu tiên</div>
                         <div id="sp-forecast-list" class="forecast-list"></div>
                     </div>
 
-                    <div class="action-run-bar">
-                        <label class="inline-check">
-                            <input type="checkbox" id="chk-only-active-acc" checked />
-                            Chỉ chạy tài khoản đang chọn
+                    <!-- iOS Toggle Rows -->
+                    <div class="ios-toggle-group">
+                        <label class="ios-toggle-row">
+                            <span>Chỉ chạy tài khoản đang chọn</span>
+                            <input type="checkbox" id="chk-only-active-acc" class="ios-switch" checked />
                         </label>
-                        <label class="inline-check">
-                            <input type="checkbox" id="chk-force-plunder" />
-                            Cướp cứ điểm ngay
+                        <label class="ios-toggle-row">
+                            <span>Cướp cứ điểm ngay (bỏ qua check 3h)</span>
+                            <input type="checkbox" id="chk-force-plunder" class="ios-switch" />
                         </label>
-                        <div class="action-run-btns">
-                            <button type="button" id="btn-run-arena" class="btn btn-outline">⚔️ Đánh 3 Đấu Trường</button>
-                            <button id="btn-run-action" class="btn btn-primary">▶ Chạy săn mảnh</button>
-                        </div>
                     </div>
-                    <div id="action-progress-note" class="muted hidden" style="margin-top: 8px;"></div>
+
+                    <div class="action-run-btns">
+                        <button id="btn-run-action" class="btn btn-primary btn-lg">▶ Chạy săn mảnh</button>
+                        <button type="button" id="btn-run-arena" class="btn btn-tinted btn-lg btn-with-art">
+                            <img src="assets/zones/arena.webp" alt="" class="btn-art-mini" />
+                            <span>Đánh 3 Đấu Trường</span>
+                        </button>
+                    </div>
+                    <div id="action-progress-note" class="status-banner hidden"></div>
                 </div>
 
+                <!-- 4 Widget Thống Kê -->
                 <div class="stats-grid" id="target-stats">
                     <div class="stat-card">
-                        <div class="stat-label">Tổng mục tiêu</div>
+                        <div class="stat-label">Mục tiêu</div>
                         <div class="stat-value" id="stat-total-targets">0</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-label">Đã hoàn thành</div>
+                        <div class="stat-label">Hoàn thành</div>
                         <div class="stat-value text-success" id="stat-done-targets">0</div>
                     </div>
                     <div class="stat-card">
@@ -137,186 +248,259 @@
                         <div class="stat-value text-warning" id="stat-pending-targets">0</div>
                     </div>
                     <div class="stat-card">
-                        <div class="stat-label">Tổng mảnh còn thiếu</div>
+                        <div class="stat-label">Còn thiếu</div>
                         <div class="stat-value text-info" id="stat-missing-qty">0</div>
                     </div>
                 </div>
 
+                <!-- Card: Thêm mục tiêu nhanh -->
+                <div class="ios-section-title">
+                    <span>MỤC TIÊU SĂN MẢNH</span>
+                    <span class="section-hint" id="target-account-hint">Chưa chọn tài khoản</span>
+                </div>
                 <div class="card">
-                    <div class="card-header">
-                        <h2>Thêm mục tiêu mảnh thuật</h2>
-                        <span class="muted" id="target-account-hint">Chưa chọn tài khoản</span>
-                    </div>
-                    <form id="add-target-form" class="inline-form">
-                        <div class="field grow">
-                            <label for="target-fragment-select">Chọn mảnh thuật</label>
-                            <select id="target-fragment-select" required></select>
+                    <form id="add-target-form" class="quick-add-form">
+                        <div class="quick-select-row">
+                            <div class="frag-icon-box sm q-ring-1" id="target-preview-frame">
+                                <img id="target-frag-preview" src="assets/fragments/30101.webp" alt="" loading="lazy" />
+                            </div>
+                            <div class="field grow">
+                                <label for="target-fragment-select">Chọn mảnh thuật</label>
+                                <select id="target-fragment-select" required></select>
+                            </div>
                         </div>
-                        <div class="field" style="width: 140px;">
-                            <label for="target-qty-input">Mục tiêu</label>
-                            <input id="target-qty-input" type="number" min="1" value="10" required />
+                        <div class="quick-inputs-row">
+                            <div class="field">
+                                <label for="target-qty-input">Mục tiêu</label>
+                                <input id="target-qty-input" type="number" min="1" value="10" required />
+                            </div>
+                            <div class="field">
+                                <label for="target-min-drop-input">Min/trận</label>
+                                <input id="target-min-drop-input" type="number" min="1" max="5" value="1" required />
+                            </div>
+                            <button type="submit" class="btn btn-primary quick-submit-btn">+ Thêm</button>
                         </div>
-                        <div class="field" style="width: 120px;">
-                            <label for="target-min-drop-input">Min mảnh/trận</label>
-                            <input id="target-min-drop-input" type="number" min="1" max="5" value="1" required />
-                        </div>
-                        <button type="submit" class="btn btn-primary" style="align-self: flex-end;">Lưu mục tiêu</button>
                     </form>
                 </div>
 
-                <div class="card">
+                <!-- Danh sách tiến độ mục tiêu (iOS Media Cards) -->
+                <div class="card list-card">
                     <div class="card-header">
-                        <h2>Tiến độ tìm kiếm mảnh thuật</h2>
-                        <span class="muted">Dữ liệu hiện có do GitHub Actions đồng bộ từ túi đồ</span>
+                        <h2>Tiến độ tìm kiếm</h2>
+                        <span class="muted">Đồng bộ tự động từ túi đồ</span>
                     </div>
-                    <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Thứ tự</th>
-                                    <th>Tên mảnh thuật</th>
-                                    <th>Hiện có</th>
-                                    <th>Mục tiêu</th>
-                                    <th>Min/trận</th>
-                                    <th>Còn thiếu</th>
-                                    <th>Tiến độ</th>
-                                    <th>Trạng thái</th>
-                                    <th>Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody id="targets-tbody"></tbody>
-                        </table>
-                    </div>
+                    <div id="targets-tbody" class="ios-list"></div>
                 </div>
 
+                <!-- Card: Mảnh mặc định dự phòng -->
+                <div class="ios-section-title">
+                    <span>MẢNH MẶC ĐỊNH (DỰ PHÒNG)</span>
+                    <span class="section-hint">Quét khi xong mục tiêu hoặc hết lượt</span>
+                </div>
                 <div class="card">
-                    <div class="card-header wrap">
-                        <div>
-                            <h2>Mảnh mặc định (dự phòng)</h2>
-                            <span class="muted">Tự động quét lần lượt từ trên xuống dưới khi hết mục tiêu hoặc hết lượt</span>
+                    <form id="add-default-form" class="quick-add-form">
+                        <div class="quick-select-row">
+                            <div class="frag-icon-box sm q-ring-1" id="default-preview-frame">
+                                <img id="default-frag-preview" src="assets/fragments/30101.webp" alt="" loading="lazy" />
+                            </div>
+                            <div class="field grow">
+                                <label for="default-fragment-select">Chọn mảnh mặc định</label>
+                                <select id="default-fragment-select" required></select>
+                            </div>
                         </div>
-                    </div>
-                    <form id="add-default-form" class="inline-form" style="margin-bottom: 14px;">
-                        <div class="field grow">
-                            <label for="default-fragment-select">Chọn mảnh mặc định</label>
-                            <select id="default-fragment-select" required></select>
+                        <div class="quick-inputs-row two-col">
+                            <div class="field">
+                                <label for="default-min-drop-input">Min/trận</label>
+                                <input id="default-min-drop-input" type="number" min="1" max="5" value="1" required />
+                            </div>
+                            <button type="submit" class="btn btn-tinted quick-submit-btn">+ Đặt mặc định</button>
                         </div>
-                        <div class="field" style="width: 120px;">
-                            <label for="default-min-drop-input">Min mảnh/trận</label>
-                            <input id="default-min-drop-input" type="number" min="1" max="5" value="1" required />
-                        </div>
-                        <button type="submit" class="btn btn-outline" style="align-self: flex-end;">+ Thêm mặc định</button>
                     </form>
-                    <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Thứ tự</th>
-                                    <th>Tên mảnh thuật</th>
-                                    <th>Min/trận</th>
-                                    <th>Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody id="defaults-tbody"></tbody>
-                        </table>
-                    </div>
+                    <div id="defaults-tbody" class="ios-list" style="margin-top: 14px;"></div>
                 </div>
             </section>
 
-            <!-- TAB 2: CÀN QUÉT HÀNG NGÀY -->
+            <!-- ===================================================
+                 TAB 2: CÀN QUÉT HÀNG NGÀY
+                 =================================================== -->
             <section id="tab-sweep" class="tab-panel">
-                <div class="card action-center-card">
-                    <div class="card-header wrap">
-                        <div>
-                            <h2>Càn Quét Hàng Ngày</h2>
-                            <div class="muted" id="sweep-account-hint">Dùng trực tiếp Càn quét (Sweep) • Hết Thẻ Càn Quét tự dừng, không dùng KC</div>
-                        </div>
-                        <label class="inline-check">
-                            <input type="checkbox" id="chk-sweep-only-active" checked />
-                            Chỉ chạy tài khoản đang chọn
+                <div class="ios-page-head">
+                    <h1>Càn Quét</h1>
+                    <div class="ticket-safety-pill">
+                        <img src="assets/zones/sweep_ticket.webp" alt="" />
+                        <span>Không dùng KC</span>
+                    </div>
+                </div>
+
+                <div class="card sweep-hero-card">
+                    <div class="sweep-head-meta">
+                        <div class="muted" id="sweep-account-hint">Dùng trực tiếp Sweep của game • Hết Thẻ Càn Quét tự dừng</div>
+                    </div>
+
+                    <div class="ios-toggle-group single">
+                        <label class="ios-toggle-row">
+                            <span>Chỉ chạy tài khoản đang chọn</span>
+                            <input type="checkbox" id="chk-sweep-only-active" class="ios-switch" checked />
                         </label>
                     </div>
 
-                    <button class="btn btn-primary btn-full sweep-all-btn" data-sweep-mode="sweep_all">
-                        ⚡ Càn Quét Tất Cả (Rừng + Thí Luyện + Vĩ Thú + Tranh Bá)
-                    </button>
+                    <div class="sweep-action-bar">
+                        <div class="sweep-action-summary">
+                            <strong>Đã chọn <span id="sweep-selected-count" class="text-info">0</span> mục</strong>
+                            <span class="muted">Chạm các khu vực bên dưới để chọn sáng lên</span>
+                        </div>
+                        <div class="sweep-action-btns">
+                            <button type="button" id="btn-run-selected-sweeps" class="btn btn-primary" disabled>
+                                ▶ Chạy mục đã chọn (0)
+                            </button>
+                            <button type="button" id="btn-run-sweep-all" class="btn btn-tinted">
+                                ⚡ Càn Quét Tất Cả
+                            </button>
+                            <button type="button" id="btn-clear-sweep-selected" class="btn btn-ghost hidden">
+                                Bỏ chọn
+                            </button>
+                        </div>
+                    </div>
 
                     <div class="sweep-grid">
-                        <button class="sweep-tile" data-sweep-mode="sweep_san_bat">
-                            <div class="sweep-tile-title">🌲 Càn Quét Rừng Săn Bắt</div>
-                            <div class="muted">Làng Mưa • Rừng Săn Bắt (theo cổng mở trong ngày, ải 3★ cao nhất)</div>
+                        <button type="button" class="sweep-tile theme-forest" data-sweep-task="san_bat">
+                            <div class="sweep-art-wrap">
+                                <img src="assets/zones/san_bat.webp" alt="Rừng Săn Bắt" class="sweep-art" />
+                            </div>
+                            <div class="sweep-tile-body">
+                                <div class="sweep-tile-head">
+                                    <span class="sweep-tile-title">Rừng Săn Bắt</span>
+                                    <span class="sweep-check-circle" aria-hidden="true"></span>
+                                </div>
+                                <div class="sweep-tile-desc">Làng Mưa • Rừng Săn Bắt (theo cổng mở, ải 3★ cao nhất)</div>
+                                <div class="sweep-check-pill">Chạm để chọn</div>
+                            </div>
                         </button>
-                        <button class="sweep-tile" data-sweep-mode="sweep_thi_luyen">
-                            <div class="sweep-tile-title">⚔️ Càn Quét Thí Luyện</div>
-                            <div class="muted">Thác Chân Thật • Điện Cóc Thần • Con Đường Nữ Ninja</div>
+
+                        <button type="button" class="sweep-tile theme-trial" data-sweep-task="thi_luyen">
+                            <div class="sweep-art-wrap">
+                                <img src="assets/zones/thi_luyen.webp" alt="Thí Luyện" class="sweep-art" />
+                            </div>
+                            <div class="sweep-tile-body">
+                                <div class="sweep-tile-head">
+                                    <span class="sweep-tile-title">Thí Luyện</span>
+                                    <span class="sweep-check-circle" aria-hidden="true"></span>
+                                </div>
+                                <div class="sweep-tile-desc">Thác Chân Thật • Điện Cóc Thần • Nữ Ninja</div>
+                                <div class="sweep-check-pill">Chạm để chọn</div>
+                            </div>
                         </button>
-                        <button class="sweep-tile" data-sweep-mode="sweep_vi_thu">
-                            <div class="sweep-tile-title">🦊 Càn Quét Vĩ Thú</div>
-                            <div class="muted">Nhất Vĩ → Ngũ Vĩ (theo cổng mở trong ngày, ải 3★ cao nhất)</div>
+
+                        <button type="button" class="sweep-tile theme-beast" data-sweep-task="vi_thu">
+                            <div class="sweep-art-wrap">
+                                <img src="assets/zones/vi_thu.webp" alt="Thảo Phạt Vĩ Thú" class="sweep-art" />
+                            </div>
+                            <div class="sweep-tile-body">
+                                <div class="sweep-tile-head">
+                                    <span class="sweep-tile-title">Thảo Phạt Vĩ Thú</span>
+                                    <span class="sweep-check-circle" aria-hidden="true"></span>
+                                </div>
+                                <div class="sweep-tile-desc">Nhất Vĩ → Ngũ Vĩ (theo cổng mở, ải 3★ cao nhất)</div>
+                                <div class="sweep-check-pill">Chạm để chọn</div>
+                            </div>
                         </button>
-                        <button class="sweep-tile" data-sweep-mode="sweep_tranh_ba">
-                            <div class="sweep-tile-title">🏆 Càn Quét Tranh Bá</div>
-                            <div class="muted">Quét &amp; nhận rương liên tục • Max ải tự làm mới độ khó Khó</div>
+
+                        <button type="button" class="sweep-tile theme-crusade" data-sweep-task="tranh_ba">
+                            <div class="sweep-art-wrap">
+                                <img src="assets/zones/tranh_ba.webp" alt="Tranh Bá" class="sweep-art" />
+                            </div>
+                            <div class="sweep-tile-body">
+                                <div class="sweep-tile-head">
+                                    <span class="sweep-tile-title">Tranh Bá</span>
+                                    <span class="sweep-check-circle" aria-hidden="true"></span>
+                                </div>
+                                <div class="sweep-tile-desc">Quét &amp; nhận rương liên tục • Tự làm mới độ khó Khó</div>
+                                <div class="sweep-check-pill">Chạm để chọn</div>
+                            </div>
+                        </button>
+
+                        <button type="button" class="sweep-tile sweep-tile-wide theme-arena" data-sweep-task="arena">
+                            <div class="sweep-art-wrap wide-art">
+                                <img src="assets/zones/arena.webp" alt="Đấu Trường" class="sweep-art" />
+                            </div>
+                            <div class="sweep-tile-body">
+                                <div class="sweep-tile-head">
+                                    <span class="sweep-tile-title">Đánh 3 Đấu Trường</span>
+                                    <span class="sweep-check-circle" aria-hidden="true"></span>
+                                </div>
+                                <div class="sweep-tile-desc">Đấu Trường Thường + Giới Hạn + Lôi Đài Kage (ưu tiên đội hình Thủ)</div>
+                                <div class="sweep-check-pill">Chạm để chọn</div>
+                            </div>
                         </button>
                     </div>
 
-                    <button class="btn btn-outline btn-full" style="margin-top: 12px;" data-sweep-mode="arena_all">
-                        ⚔️ Đánh 1 Phát 3 Đấu Trường (Thường + Giới Hạn + Lôi Đài Kage)
-                    </button>
-
-                    <div id="sweep-status-note" class="muted hidden" style="margin-top: 12px;"></div>
+                    <div id="sweep-status-note" class="status-banner hidden"></div>
                 </div>
             </section>
 
-            <!-- TAB 3: DANH MỤC MẢNH THUẬT -->
+            <!-- ===================================================
+                 TAB 3: DANH MỤC MẢNH THUẬT (KHO MẢNH)
+                 =================================================== -->
             <section id="tab-catalog" class="tab-panel">
-                <div class="card catalog-action-bar">
+                <div class="ios-page-head">
+                    <h1>Kho Mảnh</h1>
+                    <span class="badge badge-info">100 mảnh</span>
+                </div>
+
+                <div class="card catalog-action-bar sticky-bar">
                     <div class="action-bar-top">
                         <div>
-                            <strong>Đã chọn: <span id="catalog-selected-count" class="text-info">0</span> mảnh</strong>
-                            <div class="muted" id="catalog-target-hint">Chạm vào mảnh bên dưới để chọn nhiều mảnh cùng lúc</div>
+                            <strong>Đã chọn <span id="catalog-selected-count" class="text-info">0</span> mảnh</strong>
+                            <div class="muted" id="catalog-target-hint">Chạm vào mảnh bên dưới để chọn nhiều mảnh</div>
                         </div>
-                        <div class="action-bar-controls">
-                            <input id="catalog-bulk-qty" type="number" min="1" value="10" title="Số lượng mục tiêu" placeholder="SL" />
-                            <input id="catalog-bulk-min-drop" type="number" min="1" max="5" value="1" title="Min mảnh mỗi trận" placeholder="Min" />
-                            <button id="btn-bulk-add-targets" class="btn btn-primary" disabled>+ Thêm mục tiêu</button>
-                            <button id="btn-bulk-add-defaults" class="btn btn-outline" disabled>+ Đặt mặc định</button>
-                            <button id="btn-clear-selected" class="btn btn-outline hidden">Bỏ chọn</button>
+                        <button id="btn-clear-selected" class="btn btn-ghost btn-sm hidden">Bỏ chọn</button>
+                    </div>
+                    <div class="action-bar-controls">
+                        <div class="mini-field">
+                            <span>SL</span>
+                            <input id="catalog-bulk-qty" type="number" min="1" value="10" title="Số lượng mục tiêu" />
                         </div>
+                        <div class="mini-field">
+                            <span>Min</span>
+                            <input id="catalog-bulk-min-drop" type="number" min="1" max="5" value="1" title="Min mảnh mỗi trận" />
+                        </div>
+                        <button id="btn-bulk-add-targets" class="btn btn-primary" disabled>+ Mục tiêu</button>
+                        <button id="btn-bulk-add-defaults" class="btn btn-tinted" disabled>+ Mặc định</button>
                     </div>
                 </div>
 
                 <div class="card">
-                    <div class="card-header wrap">
-                        <h2>Danh mục toàn bộ mảnh thuật</h2>
-                        <div class="filter-row">
-                            <input id="catalog-search" type="search" placeholder="Tìm theo tên mảnh..." />
-                            <select id="catalog-quality-filter">
-                                <option value="all">Tất cả phẩm chất</option>
-                                <option value="1">Trắng (1)</option>
-                                <option value="2">Lục (2)</option>
-                                <option value="3">Lam (3)</option>
-                                <option value="4">Tím (4)</option>
-                                <option value="5">Vàng (5)</option>
-                                <option value="6">Đỏ (6)</option>
-                            </select>
+                    <div class="catalog-filter-bar">
+                        <div class="ios-search-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="7" />
+                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                            </svg>
+                            <input id="catalog-search" type="search" placeholder="Tìm tên mảnh thuật..." />
                         </div>
+                        <select id="catalog-quality-filter" aria-label="Lọc theo phẩm chất">
+                            <option value="all">Tất cả phẩm chất</option>
+                            <option value="5">Vàng (5)</option>
+                            <option value="4">Tím (4)</option>
+                            <option value="3">Lam (3)</option>
+                            <option value="2">Lục (2)</option>
+                            <option value="1">Trắng (1)</option>
+                            <option value="6">Đỏ (6)</option>
+                        </select>
                     </div>
-                    <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Mảnh thuật</th>
-                                </tr>
-                            </thead>
-                            <tbody id="catalog-tbody"></tbody>
-                        </table>
-                    </div>
+
+                    <div id="catalog-tbody" class="catalog-grid"></div>
                 </div>
             </section>
 
-            <!-- TAB 3: QUẢN LÝ TÀI KHOẢN GAME -->
+            <!-- ===================================================
+                 TAB 4: QUẢN LÝ TÀI KHOẢN GAME
+                 =================================================== -->
             <section id="tab-accounts" class="tab-panel">
+                <div class="ios-page-head">
+                    <h1>Tài Khoản</h1>
+                </div>
+
                 <div class="card">
                     <div class="card-header">
                         <h2 id="account-form-title">Thêm tài khoản game mới</h2>
@@ -325,7 +509,7 @@
                         <input type="hidden" id="acc-id" />
                         <div class="field">
                             <label for="acc-label">Tên gợi nhớ</label>
-                            <input id="acc-label" type="text" required placeholder="VD: Acc chính S3" />
+                            <input id="acc-label" type="text" required placeholder="VD: Acc chính S2" />
                         </div>
                         <div class="field">
                             <label for="acc-user">Tài khoản đăng nhập</label>
@@ -351,42 +535,35 @@
                             </select>
                         </div>
                         <div class="field checkbox-field">
-                            <label>
-                                <input id="acc-active" type="checkbox" checked />
-                                Bật chạy Auto Stamina cho tài khoản này
+                            <label class="ios-toggle-row compact-toggle">
+                                <span>Bật chạy Auto Stamina cho tài khoản này</span>
+                                <input id="acc-active" type="checkbox" class="ios-switch" checked />
                             </label>
                         </div>
                         <div class="form-actions">
                             <button type="submit" class="btn btn-primary" id="acc-submit-btn">Lưu tài khoản</button>
-                            <button type="button" class="btn btn-outline hidden" id="acc-cancel-btn">Hủy sửa</button>
+                            <button type="button" class="btn btn-ghost hidden" id="acc-cancel-btn">Hủy sửa</button>
                         </div>
                     </form>
                 </div>
 
-                <div class="card">
-                    <div class="card-header">
-                        <h2>Danh sách tài khoản game</h2>
-                    </div>
-                    <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Tên gợi nhớ</th>
-                                    <th>Username</th>
-                                    <th>Server</th>
-                                    <th>Trạng thái Auto</th>
-                                    <th>Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody id="accounts-tbody"></tbody>
-                        </table>
-                    </div>
+                <div class="ios-section-title">
+                    <span>DANH SÁCH TÀI KHOẢN</span>
+                </div>
+                <div class="card list-card">
+                    <div id="accounts-tbody" class="ios-list"></div>
                 </div>
 
+                <div class="ios-section-title">
+                    <span>TÍCH HỢP GITHUB ACTIONS</span>
+                </div>
                 <div class="card">
                     <details id="gh-settings-details">
-                        <summary class="settings-summary">Cài đặt GitHub Actions Token (để bấm Kiểm tra / Mua SP / Chạy từ Website)</summary>
-                        <form id="gh-settings-form" class="grid-form" style="margin-top: 14px;">
+                        <summary class="settings-summary">
+                            <span>Cài đặt GitHub Actions Token</span>
+                            <span class="chevron">›</span>
+                        </summary>
+                        <form id="gh-settings-form" class="grid-form" style="margin-top: 16px;">
                             <div class="field">
                                 <label for="gh-owner">GitHub Owner</label>
                                 <input id="gh-owner" type="text" value="hien-huynh" required />
@@ -411,38 +588,28 @@
                 </div>
             </section>
 
-            <!-- TAB 4: LỊCH SỬ HOẠT ĐỘNG -->
+            <!-- ===================================================
+                 TAB 5: LỊCH SỬ HOẠT ĐỘNG
+                 =================================================== -->
             <section id="tab-logs" class="tab-panel">
-                <div class="card">
-                    <div class="card-header wrap">
-                        <h2>Lịch sử phiên chạy Auto Stamina</h2>
-                        <select id="logs-account-filter">
-                            <option value="all">Tất cả tài khoản</option>
-                        </select>
-                    </div>
-                    <div class="table-wrap">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Thời gian</th>
-                                    <th>Tài khoản</th>
-                                    <th>Server</th>
-                                    <th>Thể lực (SP)</th>
-                                    <th>Mảnh thu thập được</th>
-                                    <th>Trạng thái</th>
-                                    <th>Ghi chú</th>
-                                </tr>
-                            </thead>
-                            <tbody id="logs-tbody"></tbody>
-                        </table>
-                    </div>
+                <div class="ios-page-head">
+                    <h1>Lịch Sử</h1>
+                    <select id="logs-account-filter" class="log-filter-select" aria-label="Lọc theo tài khoản">
+                        <option value="all">Tất cả tài khoản</option>
+                    </select>
+                </div>
+
+                <div class="card list-card">
+                    <div id="logs-tbody" class="ios-list"></div>
                 </div>
             </section>
         </main>
     </div>
 
+    </div>
+
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
-    <script src="app.js?v=6"></script>
+    <script src="app.js?v=9"></script>
 </body>
 </html>

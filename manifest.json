@@ -1,0 +1,16 @@
+{
+  "name": "Học Viện Ninja — Auto Control",
+  "short_name": "Ninja Auto",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F5F7",
+  "theme_color": "#F5F5F7",
+  "icons": [
+    {
+      "src": "assets/zones/sp.webp",
+      "sizes": "96x96",
+      "type": "image/webp"
+    }
+  ]
+}

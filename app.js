@@ -103,6 +103,75 @@
         return `${cleanName} (${amt})`;
     }
 
+    function getFragmentIconUrl(fragId) {
+        return `assets/fragments/${Number(fragId) || 30101}.webp`;
+    }
+
+    function renderFragmentThumb(fragId, quality = 1, sizeClass = "") {
+        const q = Number(quality) || 1;
+        const sizeCls = sizeClass ? ` ${sizeClass}` : "";
+        return `
+            <div class="frag-icon-box${sizeCls} q-ring-${q}">
+                <img src="${getFragmentIconUrl(fragId)}" alt="" loading="lazy" onerror="this.style.opacity='0.2'" />
+            </div>
+        `;
+    }
+
+    // Khóa hướng hiển thị chiều dọc (Portrait) khi mở bằng điện thoại, kể cả khi thiết bị xoay ngang
+    function initMobilePortraitLock() {
+        const isTouchPhone = () => {
+            const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+            const uaMobile = /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(navigator.userAgent || "");
+            const shortSide = Math.min(window.innerWidth, window.innerHeight);
+            return (coarse || uaMobile) && shortSide <= 540;
+        };
+
+        const applyLock = () => {
+            if (!isTouchPhone()) {
+                document.body.classList.remove("phone-portrait-locked", "rotate-ccw", "rotate-cw");
+                return;
+            }
+            const isLandscape = window.innerWidth > window.innerHeight;
+            if (!isLandscape) {
+                document.body.classList.remove("phone-portrait-locked", "rotate-ccw", "rotate-cw");
+                return;
+            }
+
+            let angle = 90;
+            if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === "number") {
+                angle = window.screen.orientation.angle;
+            } else if (typeof window.orientation === "number") {
+                angle = window.orientation;
+            }
+
+            const rotatedClockwise = angle === 270 || angle === -90;
+            document.body.classList.add("phone-portrait-locked");
+            document.body.classList.toggle("rotate-cw", rotatedClockwise);
+            document.body.classList.toggle("rotate-ccw", !rotatedClockwise);
+        };
+
+        // Thử dùng Screen Orientation API chuẩn trình duyệt (hiệu lực với PWA / Chrome Android)
+        if (window.screen && window.screen.orientation && typeof window.screen.orientation.lock === "function") {
+            window.screen.orientation.lock("portrait").catch(() => {});
+        }
+
+        applyLock();
+        window.addEventListener("resize", applyLock);
+        window.addEventListener("orientationchange", () => setTimeout(applyLock, 60));
+    }
+
+    function syncPreviewIcon(selectId, imgId, frameId) {
+        const sel = $(selectId);
+        const img = $(imgId);
+        const frame = $(frameId);
+        if (!sel || !img || !frame) return;
+        const fid = Number(sel.value) || 30101;
+        const frag = state.catalogMap[fid];
+        const q = frag ? (Number(frag.quality) || 1) : 1;
+        img.src = getFragmentIconUrl(fid);
+        frame.className = `frag-icon-box sm q-ring-${q}`;
+    }
+
     // =========================================================
     // AUTHENTICATION
     // =========================================================
@@ -176,6 +245,12 @@
             document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
             btn.classList.add("active");
             $(`tab-${btn.dataset.tab}`).classList.add("active");
+            const lockRoot = $("portrait-lock-root");
+            if (document.body.classList.contains("phone-portrait-locked") && lockRoot) {
+                lockRoot.scrollTo({ top: 0, behavior: "smooth" });
+            } else {
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            }
         });
     });
 
@@ -436,10 +511,19 @@
 
         $("target-fragment-select").innerHTML = optsHtml;
         $("default-fragment-select").innerHTML = optsHtml;
+        syncPreviewIcon("target-fragment-select", "target-frag-preview", "target-preview-frame");
+        syncPreviewIcon("default-fragment-select", "default-frag-preview", "default-preview-frame");
     }
 
+    $("target-fragment-select").addEventListener("change", () => {
+        syncPreviewIcon("target-fragment-select", "target-frag-preview", "target-preview-frame");
+    });
+    $("default-fragment-select").addEventListener("change", () => {
+        syncPreviewIcon("default-fragment-select", "default-frag-preview", "default-preview-frame");
+    });
+
     function renderTargetsTable() {
-        const tbody = $("targets-tbody");
+        const listEl = $("targets-tbody");
         let doneCount = 0;
         let totalMissing = 0;
 
@@ -455,14 +539,14 @@
         $("stat-missing-qty").textContent = totalMissing;
 
         if (state.targets.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="9" class="muted" style="text-align:center;">Chưa có mục tiêu nào cho tài khoản này.</td></tr>`;
+            listEl.innerHTML = `<div class="empty-state">Chưa có mục tiêu nào cho tài khoản này.</div>`;
             return;
         }
 
-        tbody.innerHTML = state.targets.map((t, idx) => {
+        listEl.innerHTML = state.targets.map((t, idx) => {
             const frag = state.catalogMap[t.fragment_id];
-            const name = frag ? frag.name : `Mảnh #${t.fragment_id}`;
-            const qClass = frag ? `q-${frag.quality}` : "";
+            const name = frag ? formatFragmentLabel(frag) : `Mảnh #${t.fragment_id}`;
+            const q = frag ? (Number(frag.quality) || 1) : 1;
             const cur = Number(t.current_qty) || 0;
             const goal = Number(t.target_qty) || 0;
             const minDrop = Math.max(1, Number(t.min_drop) || 1);
@@ -471,37 +555,47 @@
             const isDone = missing === 0;
 
             return `
-                <tr>
-                    <td data-label="Thứ tự"><strong>#${idx + 1}</strong></td>
-                    <td data-label="Tên mảnh thuật" class="${qClass}"><strong>${escapeHtml(name)}</strong></td>
-                    <td data-label="Hiện có">${cur}</td>
-                    <td data-label="Mục tiêu">
-                        <input type="number" min="1" class="qty-inline" value="${goal}" data-target-qty="${t.id}" />
-                    </td>
-                    <td data-label="Min/trận">
-                        <input type="number" min="1" max="5" class="qty-inline" value="${minDrop}" data-target-min="${t.id}" />
-                    </td>
-                    <td data-label="Còn thiếu"><strong>${missing}</strong></td>
-                    <td data-label="Tiến độ">
-                        <div class="progress-wrap">
-                            <div class="progress-bar">
+                <div class="frag-card">
+                    <div class="frag-card-main">
+                        ${renderFragmentThumb(t.fragment_id, q)}
+                        <div class="frag-card-info">
+                            <div class="frag-card-title-row">
+                                <div class="frag-card-title q-${q}">
+                                    <span class="rank-pill">#${idx + 1}</span>
+                                    <span class="frag-name-txt">${escapeHtml(name)}</span>
+                                </div>
+                                <span class="badge ${isDone ? "badge-done" : "badge-pending"}">
+                                    ${isDone ? "Hoàn thành" : "Đang tìm"}
+                                </span>
+                            </div>
+                            <div class="frag-meta-row">
+                                <span>Hiện có <strong style="color:var(--text)">${cur}</strong> / ${goal} • Thiếu <strong class="text-info">${missing}</strong></span>
+                                <span>${pct}%</span>
+                            </div>
+                            <div class="progress-track">
                                 <div class="progress-fill ${isDone ? "done" : ""}" style="width:${pct}%"></div>
                             </div>
-                            <span class="muted">${pct}%</span>
                         </div>
-                    </td>
-                    <td data-label="Trạng thái">
-                        <span class="badge ${isDone ? "badge-done" : "badge-pending"}">
-                            ${isDone ? "Hoàn thành" : "Đang tìm"}
-                        </span>
-                    </td>
-                    <td data-label="Thao tác" class="actions-cell">
-                        <button class="btn btn-outline btn-sm" data-move-target="${t.id}" data-dir="-1" ${idx === 0 ? "disabled" : ""}>↑</button>
-                        <button class="btn btn-outline btn-sm" data-move-target="${t.id}" data-dir="1" ${idx === state.targets.length - 1 ? "disabled" : ""}>↓</button>
-                        <button class="btn btn-outline btn-sm" data-save-target="${t.id}">Cập nhật</button>
-                        <button class="btn btn-danger-outline btn-sm" data-del-target="${t.id}">Xóa</button>
-                    </td>
-                </tr>
+                    </div>
+                    <div class="frag-card-footer">
+                        <div class="inline-inputs-wrap">
+                            <div class="mini-field">
+                                <span>SL</span>
+                                <input type="number" min="1" value="${goal}" data-target-qty="${t.id}" />
+                            </div>
+                            <div class="mini-field">
+                                <span>Min</span>
+                                <input type="number" min="1" max="5" value="${minDrop}" data-target-min="${t.id}" />
+                            </div>
+                        </div>
+                        <div class="card-actions">
+                            <button class="btn btn-outline btn-sm" data-move-target="${t.id}" data-dir="-1" ${idx === 0 ? "disabled" : ""} aria-label="Lên">↑</button>
+                            <button class="btn btn-outline btn-sm" data-move-target="${t.id}" data-dir="1" ${idx === state.targets.length - 1 ? "disabled" : ""} aria-label="Xuống">↓</button>
+                            <button class="btn btn-tinted btn-sm" data-save-target="${t.id}">Lưu</button>
+                            <button class="btn btn-danger-outline btn-sm" data-del-target="${t.id}">Xóa</button>
+                        </div>
+                    </div>
+                </div>
             `;
         }).join("");
     }
@@ -510,24 +604,32 @@
         const keyword = $("catalog-search").value.trim().toLowerCase();
         const qFilter = $("catalog-quality-filter").value;
 
-        const filtered = state.catalog.filter((c) => {
-            if (qFilter !== "all" && String(c.quality) !== qFilter) return false;
-            if (keyword && !c.name.toLowerCase().includes(keyword) && !String(c.id).includes(keyword)) return false;
-            return true;
-        });
+        const filtered = state.catalog
+            .filter((c) => {
+                if (qFilter !== "all" && String(c.quality) !== qFilter) return false;
+                if (keyword && !c.name.toLowerCase().includes(keyword) && !String(c.id).includes(keyword)) return false;
+                return true;
+            })
+            .sort((a, b) => {
+                const qDiff = (Number(b.quality) || 0) - (Number(a.quality) || 0);
+                if (qDiff !== 0) return qDiff;
+                return (Number(b.id) || 0) - (Number(a.id) || 0);
+            });
 
-        const tbody = $("catalog-tbody");
+        const gridEl = $("catalog-tbody");
         if (filtered.length === 0) {
-            tbody.innerHTML = `<tr><td class="muted" style="text-align:center;">Không có dữ liệu mảnh thuật phù hợp.</td></tr>`;
+            gridEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Không có dữ liệu mảnh thuật phù hợp.</div>`;
             return;
         }
 
-        tbody.innerHTML = filtered.map((c) => {
+        gridEl.innerHTML = filtered.map((c) => {
             const isSelected = Boolean(state.selectedCatalogIds[c.id]);
             return `
-                <tr class="catalog-row ${isSelected ? "selected" : ""}" data-select-id="${c.id}">
-                    <td class="catalog-cell q-${c.quality}"><strong>${escapeHtml(formatFragmentLabel(c))}</strong></td>
-                </tr>
+                <div class="catalog-tile ${isSelected ? "selected" : ""}" data-select-id="${c.id}">
+                    ${renderFragmentThumb(c.id, c.quality, "sm")}
+                    <div class="catalog-tile-name q-${c.quality}">${escapeHtml(formatFragmentLabel(c))}</div>
+                    <span class="catalog-check-badge">✓</span>
+                </div>
             `;
         }).join("");
         updateCatalogActionBar();
@@ -546,31 +648,41 @@
     }
 
     function renderDefaultsTable() {
-        const tbody = $("defaults-tbody");
+        const listEl = $("defaults-tbody");
         if (state.defaults.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="4" class="muted" style="text-align:center;">Chưa có mảnh mặc định nào cho tài khoản này.</td></tr>`;
+            listEl.innerHTML = `<div class="empty-state">Chưa có mảnh mặc định nào cho tài khoản này.</div>`;
             return;
         }
 
-        tbody.innerHTML = state.defaults.map((d, idx) => {
+        listEl.innerHTML = state.defaults.map((d, idx) => {
             const frag = state.catalogMap[d.fragment_id];
             const label = frag ? formatFragmentLabel(frag) : `Mảnh #${d.fragment_id}`;
-            const qClass = frag ? `q-${frag.quality}` : "";
+            const q = frag ? (Number(frag.quality) || 1) : 1;
             const minDrop = Math.max(1, Number(d.min_drop) || 1);
             return `
-                <tr>
-                    <td data-label="Thứ tự"><strong>#${idx + 1}</strong></td>
-                    <td data-label="Tên mảnh thuật" class="${qClass}"><strong>${escapeHtml(label)}</strong></td>
-                    <td data-label="Min/trận">
-                        <input type="number" min="1" max="5" class="qty-inline" value="${minDrop}" data-default-min="${d.id}" />
-                    </td>
-                    <td data-label="Thao tác" class="actions-cell">
-                        <button class="btn btn-outline btn-sm" data-move-default="${d.id}" data-dir="-1" ${idx === 0 ? "disabled" : ""}>↑</button>
-                        <button class="btn btn-outline btn-sm" data-move-default="${d.id}" data-dir="1" ${idx === state.defaults.length - 1 ? "disabled" : ""}>↓</button>
-                        <button class="btn btn-outline btn-sm" data-save-default="${d.id}">Lưu</button>
-                        <button class="btn btn-danger-outline btn-sm" data-del-default="${d.id}">Xóa</button>
-                    </td>
-                </tr>
+                <div class="frag-card">
+                    <div class="frag-card-main">
+                        ${renderFragmentThumb(d.fragment_id, q, "sm")}
+                        <div class="frag-card-info">
+                            <div class="frag-card-title q-${q}">
+                                <span class="rank-pill">#${idx + 1}</span>
+                                <span class="frag-name-txt">${escapeHtml(label)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="frag-card-footer">
+                        <div class="mini-field">
+                            <span>Min</span>
+                            <input type="number" min="1" max="5" value="${minDrop}" data-default-min="${d.id}" />
+                        </div>
+                        <div class="card-actions">
+                            <button class="btn btn-outline btn-sm" data-move-default="${d.id}" data-dir="-1" ${idx === 0 ? "disabled" : ""} aria-label="Lên">↑</button>
+                            <button class="btn btn-outline btn-sm" data-move-default="${d.id}" data-dir="1" ${idx === state.defaults.length - 1 ? "disabled" : ""} aria-label="Xuống">↓</button>
+                            <button class="btn btn-tinted btn-sm" data-save-default="${d.id}">Lưu</button>
+                            <button class="btn btn-danger-outline btn-sm" data-del-default="${d.id}">Xóa</button>
+                        </div>
+                    </div>
+                </div>
             `;
         }).join("");
     }
@@ -579,54 +691,71 @@
     $("catalog-quality-filter").addEventListener("change", renderCatalogTable);
 
     function renderAccountsTable() {
-        const tbody = $("accounts-tbody");
+        const listEl = $("accounts-tbody");
         if (state.accounts.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="5" class="muted" style="text-align:center;">Chưa có tài khoản game nào.</td></tr>`;
+            listEl.innerHTML = `<div class="empty-state">Chưa có tài khoản game nào.</div>`;
             return;
         }
 
-        tbody.innerHTML = state.accounts.map((a) => `
-            <tr>
-                <td data-label="Tên gợi nhớ"><strong>${escapeHtml(a.label)}</strong></td>
-                <td data-label="Username">${escapeHtml(a.game_user)}</td>
-                <td data-label="Server">Server ${a.server_id}</td>
-                <td data-label="Trạng thái Auto">
-                    <span class="badge ${a.is_active ? "badge-done" : "badge-off"}">
-                        ${a.is_active ? "Đang bật" : "Tạm tắt"}
-                    </span>
-                </td>
-                <td data-label="Thao tác" class="actions-cell">
-                    <button class="btn btn-outline btn-sm" data-edit-acc="${a.id}">Sửa</button>
+        listEl.innerHTML = state.accounts.map((a) => `
+            <div class="account-card">
+                <div class="account-card-meta">
+                    <div class="account-card-title">
+                        <span>${escapeHtml(a.label)}</span>
+                        <span class="badge badge-info">S${a.server_id}</span>
+                        <span class="badge ${a.is_active ? "badge-done" : "badge-off"}">
+                            ${a.is_active ? "Đang bật" : "Tạm tắt"}
+                        </span>
+                    </div>
+                    <div class="muted">${escapeHtml(a.game_user)}</div>
+                </div>
+                <div class="card-actions">
+                    <button class="btn btn-tinted btn-sm" data-edit-acc="${a.id}">Sửa</button>
                     <button class="btn btn-danger-outline btn-sm" data-del-acc="${a.id}">Xóa</button>
-                </td>
-            </tr>
+                </div>
+            </div>
         `).join("");
     }
 
     function renderLogsTable() {
-        const tbody = $("logs-tbody");
+        const listEl = $("logs-tbody");
         if (state.logs.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">Chưa có phiên Auto Stamina nào được ghi nhận.</td></tr>`;
+            listEl.innerHTML = `<div class="empty-state">Chưa có phiên Auto nào được ghi nhận.</div>`;
             return;
         }
 
-        tbody.innerHTML = state.logs.map((l) => {
+        listEl.innerHTML = state.logs.map((l) => {
             const collectedArr = Array.isArray(l.collected) ? l.collected : [];
-            const collectedText = collectedArr.length > 0
-                ? collectedArr.map((x) => `${x.name || x.fragment_id}: +${x.gained}`).join(", ")
-                : "Không có";
+            const chipsHtml = collectedArr.length > 0
+                ? `<div class="log-collected-chips">${collectedArr.map((x) => {
+                    const fid = Number(x.fragment_id);
+                    const frag = state.catalogMap[fid];
+                    const qClass = frag ? `q-${frag.quality}` : "";
+                    const imgHtml = fid ? `<img src="${getFragmentIconUrl(fid)}" alt="" loading="lazy" onerror="this.style.display='none'" />` : "";
+                    return `<span class="log-chip ${qClass}">${imgHtml}${escapeHtml(x.name || fid)}: +${x.gained}</span>`;
+                }).join("")}</div>`
+                : "";
             const badgeClass = l.status === "success" ? "badge-done" : (l.status === "error" ? "badge-err" : "badge-pending");
 
             return `
-                <tr>
-                    <td data-label="Thời gian">${formatDate(l.started_at)}</td>
-                    <td data-label="Tài khoản"><strong>${escapeHtml(l.account_label || "-")}</strong></td>
-                    <td data-label="Server">${l.server_id ? `Server ${l.server_id}` : "-"}</td>
-                    <td data-label="Thể lực (SP)">${l.sp_before ?? "-"} → ${l.sp_after ?? "-"}</td>
-                    <td data-label="Mảnh thu thập">${escapeHtml(collectedText)}</td>
-                    <td data-label="Trạng thái"><span class="badge ${badgeClass}">${escapeHtml(l.status)}</span></td>
-                    <td data-label="Ghi chú">${escapeHtml(l.summary || "-")}</td>
-                </tr>
+                <div class="log-card">
+                    <div class="log-card-top">
+                        <div class="log-card-acc">
+                            <span>${escapeHtml(l.account_label || "-")}</span>
+                            ${l.server_id ? `<span class="badge badge-info">S${l.server_id}</span>` : ""}
+                        </div>
+                        <span class="badge ${badgeClass}">${escapeHtml(l.status)}</span>
+                    </div>
+                    <div class="log-card-top">
+                        <div class="log-card-sp">
+                            <img src="assets/zones/sp.webp" alt="SP" />
+                            <span>${l.sp_before ?? "-"} → ${l.sp_after ?? "-"} SP</span>
+                        </div>
+                        <div class="log-card-time">${formatDate(l.started_at)}</div>
+                    </div>
+                    ${chipsHtml}
+                    <div class="log-card-summary">${escapeHtml(l.summary || "-")}</div>
+                </div>
             `;
         }).join("");
     }
@@ -719,7 +848,7 @@
     });
 
     $("catalog-tbody").addEventListener("click", (e) => {
-        const row = e.target.closest("tr[data-select-id]");
+        const row = e.target.closest("[data-select-id]");
         if (!row) return;
         const fid = Number(row.dataset.selectId);
         if (!fid) return;
@@ -781,7 +910,7 @@
         } catch (err) {
             showToast(`Lỗi thêm mục tiêu: ${err.message}`, true);
         } finally {
-            btn.textContent = "+ Thêm mục tiêu";
+            btn.textContent = "+ Mục tiêu";
             updateCatalogActionBar();
         }
     });
@@ -824,7 +953,7 @@
         } catch (err) {
             showToast(`Lỗi thêm mảnh mặc định: ${err.message}`, true);
         } finally {
-            btn.textContent = "+ Đặt mặc định";
+            btn.textContent = "+ Mặc định";
             updateCatalogActionBar();
         }
     });
@@ -1027,8 +1156,12 @@
     function renderActionCenter() {
         const acc = getActiveAccount();
         const statusEl = $("sp-status-summary");
+        const heroSpEl = $("hero-sp-val");
+        const heroKcEl = $("hero-kc-val");
         if (!acc) {
             statusEl.textContent = "Chưa có tài khoản game — hãy thêm tài khoản trước.";
+            if (heroSpEl) heroSpEl.textContent = "-- SP";
+            if (heroKcEl) heroKcEl.textContent = "-- KC";
             $("btn-check-sp").disabled = true;
             $("btn-run-action").disabled = true;
             updateSpCalculator();
@@ -1044,14 +1177,21 @@
         const bought = Number(acc.last_sp_bought) || 0;
         const maxBuy = Number(acc.last_sp_max_buy) || 5;
 
-        const spDisplay = spInfo.elapsedMin > 0
-            ? `~${spInfo.currentSp} SP (gốc ${spInfo.baseSp} +${spInfo.elapsedMin}p)`
-            : `${spInfo.currentSp} SP`;
-        const sourceStr = spInfo.baseTimeIso
-            ? ` • ${spInfo.sourceLabel} lúc ${formatDate(spInfo.baseTimeIso)}`
-            : " • Chưa có dữ liệu SP";
+        if (heroSpEl) {
+            heroSpEl.textContent = spInfo.elapsedMin > 0 ? `~${spInfo.currentSp} SP` : `${spInfo.currentSp} SP`;
+        }
+        if (heroKcEl) {
+            heroKcEl.textContent = `${stone.toLocaleString("vi-VN")} KC`;
+        }
 
-        statusEl.textContent = `${spDisplay} • ${bought}/${maxBuy} lượt mua • ${stone.toLocaleString("vi-VN")} KC${sourceStr}`;
+        const regenNote = spInfo.elapsedMin > 0
+            ? `Gốc ${spInfo.baseSp} (+${spInfo.elapsedMin}p hồi) • `
+            : "";
+        const sourceStr = spInfo.baseTimeIso
+            ? `${spInfo.sourceLabel} lúc ${formatDate(spInfo.baseTimeIso)}`
+            : "Chưa có dữ liệu SP";
+
+        statusEl.textContent = `${regenNote}${bought}/${maxBuy} lượt mua SP • ${sourceStr}`;
 
         const remainSlots = Math.max(0, maxBuy - bought);
         const inp = $("buy-sp-count");
@@ -1095,7 +1235,7 @@
         const kcEl = $("calc-kc-cost");
         kcEl.textContent = `${calc.kcCost.toLocaleString("vi-VN")} KC`;
         if (acc && acc.last_checked_at && calc.kcCost > calc.curStone) {
-            kcEl.style.color = "#f87171";
+            kcEl.style.color = "var(--ios-red)";
             kcEl.textContent += " (Không đủ KC!)";
         } else {
             kcEl.style.color = "";
@@ -1121,8 +1261,8 @@
         const pendingTargets = state.targets.filter((t) => (Number(t.current_qty) || 0) < (Number(t.target_qty) || 0));
         for (const t of pendingTargets) {
             const frag = state.catalogMap[t.fragment_id];
-            const name = frag ? frag.name : `Mảnh #${t.fragment_id}`;
-            const qClass = frag ? `q-${frag.quality}` : "";
+            const name = frag ? formatFragmentLabel(frag) : `Mảnh #${t.fragment_id}`;
+            const q = frag ? (Number(frag.quality) || 1) : 1;
             const cur = Number(t.current_qty) || 0;
             const goal = Number(t.target_qty) || 0;
             const missing = Math.max(0, goal - cur);
@@ -1133,8 +1273,11 @@
 
             rowsHtml.push(`
                 <div class="forecast-item">
-                    <span class="${qClass}"><strong>${escapeHtml(name)}</strong></span>
-                    <span>+${gain} mảnh → ${afterQty}/${goal}${doneMark}</span>
+                    <div class="forecast-item-left">
+                        ${renderFragmentThumb(t.fragment_id, q, "xs")}
+                        <strong class="q-${q}">${escapeHtml(name)}</strong>
+                    </div>
+                    <span style="white-space:nowrap;">+${gain} → ${afterQty}/${goal}${doneMark}</span>
                 </div>
             `);
         }
@@ -1143,10 +1286,14 @@
             const firstDef = state.defaults[0];
             const defFrag = state.catalogMap[firstDef.fragment_id];
             const defName = defFrag ? formatFragmentLabel(defFrag) : `Mảnh #${firstDef.fragment_id}`;
+            const defQ = defFrag ? (Number(defFrag.quality) || 1) : 1;
             rowsHtml.push(`
                 <div class="forecast-item">
-                    <span class="muted">Dư chuyển sang Mảnh mặc định (${escapeHtml(defName)}...)</span>
-                    <span class="text-info"><strong>+${leftFrags} mảnh</strong></span>
+                    <div class="forecast-item-left">
+                        ${renderFragmentThumb(firstDef.fragment_id, defQ, "xs")}
+                        <span class="muted">Dư → Mặc định (${escapeHtml(defName)}...)</span>
+                    </div>
+                    <span class="text-info" style="white-space:nowrap;"><strong>+${leftFrags} mảnh</strong></span>
                 </div>
             `);
         }
@@ -1383,54 +1530,129 @@
     });
 
     // =========================================================
-    // TAB CÀN QUÉT HÀNG NGÀY (RỪNG / THÍ LUYỆN / VĨ THÚ / TRANH BÁ)
+    // TAB CÀN QUÉT HÀNG NGÀY (MULTI-SELECT + CHẠY ĐÃ CHỌN / TẤT CẢ)
     // =========================================================
-    const SWEEP_LABELS = {
-        sweep_all: "Càn Quét Tất Cả",
-        sweep_san_bat: "Càn Quét Rừng Săn Bắt",
-        sweep_thi_luyen: "Càn Quét Thí Luyện",
-        sweep_vi_thu: "Càn Quét Vĩ Thú",
-        sweep_tranh_ba: "Càn Quét Tranh Bá",
-        arena_all: "Đánh 3 Đấu Trường (Thường + Giới Hạn + Kage)"
+    const SWEEP_TASK_ORDER = ["san_bat", "thi_luyen", "vi_thu", "tranh_ba", "arena"];
+    const SWEEP_TASK_NAMES = {
+        san_bat: "Rừng Săn Bắt",
+        thi_luyen: "Thí Luyện",
+        vi_thu: "Vĩ Thú",
+        tranh_ba: "Tranh Bá",
+        arena: "3 Đấu Trường"
     };
+    const selectedSweepSet = new Set();
 
-    document.querySelectorAll("[data-sweep-mode]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-            const mode = btn.dataset.sweepMode;
-            const onlyActive = $("chk-sweep-only-active").checked;
-            const acc = getActiveAccount();
+    function syncSweepSelectionUI() {
+        const count = selectedSweepSet.size;
+        $("sweep-selected-count").textContent = String(count);
 
-            if (onlyActive && !acc) {
-                showToast("Vui lòng chọn 1 tài khoản game trước!", true);
-                return;
+        const runBtn = $("btn-run-selected-sweeps");
+        runBtn.disabled = count === 0;
+        runBtn.textContent = `▶ Chạy mục đã chọn (${count})`;
+
+        const clearBtn = $("btn-clear-sweep-selected");
+        if (count > 0) {
+            clearBtn.classList.remove("hidden");
+        } else {
+            clearBtn.classList.add("hidden");
+        }
+
+        document.querySelectorAll("[data-sweep-task]").forEach((tile) => {
+            const key = tile.dataset.sweepTask;
+            const isSel = selectedSweepSet.has(key);
+            tile.classList.toggle("selected", isSel);
+            const pill = tile.querySelector(".sweep-check-pill");
+            if (pill) pill.textContent = isSel ? "✓ Đã chọn" : "Chạm để chọn";
+        });
+    }
+
+    document.querySelectorAll("[data-sweep-task]").forEach((tile) => {
+        tile.addEventListener("click", () => {
+            const key = tile.dataset.sweepTask;
+            if (!key) return;
+            if (selectedSweepSet.has(key)) {
+                selectedSweepSet.delete(key);
+            } else {
+                selectedSweepSet.add(key);
             }
-
-            const label = SWEEP_LABELS[mode] || mode;
-            const targetDesc = onlyActive ? `[${acc.label}]` : "tất cả tài khoản đang bật";
-            if (!confirm(`Kích hoạt "${label}" cho ${targetDesc}?`)) return;
-
-            const allSweepBtns = document.querySelectorAll("[data-sweep-mode]");
-            allSweepBtns.forEach((b) => { b.disabled = true; });
-            const note = $("sweep-status-note");
-
-            try {
-                await triggerGithubWorkflow({
-                    mode,
-                    target_account_id: onlyActive ? acc.id : "",
-                    buy_sp_count: "0",
-                    force_plunder: false
-                });
-                note.textContent = `Đã gửi lệnh "${label}" cho ${targetDesc} tới GitHub Actions! Kết quả sẽ được ghi trong tab Lịch sử Hoạt động sau khi chạy xong.`;
-                note.classList.remove("hidden");
-                showToast(`Đã kích hoạt ${label}!`);
-                setTimeout(fetchLatestGithubRunStatus, 3000);
-            } catch (err) {
-                showToast(err.message, true);
-            } finally {
-                allSweepBtns.forEach((b) => { b.disabled = false; });
-            }
+            syncSweepSelectionUI();
         });
     });
 
+    $("btn-clear-sweep-selected").addEventListener("click", () => {
+        selectedSweepSet.clear();
+        syncSweepSelectionUI();
+    });
+
+    async function dispatchSweepJob({ mode, sweepTasksCsv = "", labelDesc }) {
+        const onlyActive = $("chk-sweep-only-active").checked;
+        const acc = getActiveAccount();
+
+        if (onlyActive && !acc) {
+            showToast("Vui lòng chọn 1 tài khoản game trước!", true);
+            return false;
+        }
+
+        const targetDesc = onlyActive ? `[${acc.label}]` : "tất cả tài khoản đang bật";
+        if (!confirm(`Kích hoạt "${labelDesc}" cho ${targetDesc}?`)) return false;
+
+        const controls = [
+            $("btn-run-selected-sweeps"),
+            $("btn-run-sweep-all"),
+            $("btn-clear-sweep-selected"),
+            ...document.querySelectorAll("[data-sweep-task]")
+        ];
+        controls.forEach((el) => { if (el) el.disabled = true; });
+        const note = $("sweep-status-note");
+
+        try {
+            const inputs = {
+                mode,
+                target_account_id: onlyActive ? acc.id : "",
+                buy_sp_count: "0",
+                force_plunder: false
+            };
+            if (sweepTasksCsv) {
+                inputs.sweep_tasks = sweepTasksCsv;
+            }
+            await triggerGithubWorkflow(inputs);
+            note.textContent = `Đã gửi lệnh "${labelDesc}" cho ${targetDesc} tới GitHub Actions! Kết quả sẽ được ghi trong tab Lịch sử Hoạt động sau khi chạy xong.`;
+            note.classList.remove("hidden");
+            showToast(`Đã kích hoạt: ${labelDesc}!`);
+            setTimeout(fetchLatestGithubRunStatus, 3000);
+            return true;
+        } catch (err) {
+            showToast(err.message, true);
+            return false;
+        } finally {
+            controls.forEach((el) => { if (el) el.disabled = false; });
+            syncSweepSelectionUI();
+        }
+    }
+
+    $("btn-run-selected-sweeps").addEventListener("click", async () => {
+        const orderedKeys = SWEEP_TASK_ORDER.filter((k) => selectedSweepSet.has(k));
+        if (orderedKeys.length === 0) return;
+
+        const labelNames = orderedKeys.map((k) => SWEEP_TASK_NAMES[k] || k).join(" + ");
+        const ok = await dispatchSweepJob({
+            mode: "custom_tasks",
+            sweepTasksCsv: orderedKeys.join(","),
+            labelDesc: labelNames
+        });
+        if (ok) {
+            selectedSweepSet.clear();
+            syncSweepSelectionUI();
+        }
+    });
+
+    $("btn-run-sweep-all").addEventListener("click", async () => {
+        await dispatchSweepJob({
+            mode: "sweep_all",
+            labelDesc: "Càn Quét Tất Cả (Rừng + Thí Luyện + Vĩ Thú + Tranh Bá)"
+        });
+    });
+
+    initMobilePortraitLock();
     bootstrap();
 })();
