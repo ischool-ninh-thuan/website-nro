@@ -1232,6 +1232,24 @@
         if (swNorm) swNorm.textContent = isToday ? `(${Number(n.total) || 0}/20)` : "";
         if (swLim) swLim.textContent = isToday ? `(${Number(l.total) || 0}/20)` : "";
         if (swKage) swKage.textContent = isToday ? `(${Number(k.total) || 0}/20)` : "";
+
+        const btnArena = $("btn-run-arena");
+        if (btnArena) {
+            const all20 = isToday && Number(n.total) >= 20 && Number(l.total) >= 20 && Number(k.total) >= 20;
+            btnArena.disabled = all20;
+            btnArena.title = all20 ? "Cả 3 Đấu Trường đã đạt 20/20 hôm nay" : "";
+        }
+    }
+
+    function getTodayArenaStatus(acc) {
+        const stats = acc && acc.last_arena_stats && typeof acc.last_arena_stats === "object" ? acc.last_arena_stats : null;
+        if (!stats || stats.date_vn !== getTodayVnDateKey()) {
+            return { normal: false, limited: false, kage: false, allDone: false };
+        }
+        const normal = Number(stats.normal && stats.normal.total) >= 20;
+        const limited = Number(stats.limited && stats.limited.total) >= 20;
+        const kage = Number(stats.kage && stats.kage.total) >= 20;
+        return { normal, limited, kage, allDone: normal && limited && kage };
     }
 
     function renderActionCenter() {
@@ -1774,6 +1792,10 @@
             showToast("Vui lòng chọn 1 tài khoản game trước!", true);
             return;
         }
+        if (onlyActive && getTodayArenaStatus(acc).allDone) {
+            showToast("Cả 3 Đấu Trường của tài khoản này đã đạt 20/20 hôm nay!", true);
+            return;
+        }
 
         const targetDesc = onlyActive ? `[${acc.label}]` : "tất cả tài khoản đang bật";
         if (!confirm(`Đánh 1 lượt cả 3 Đấu Trường (Thường + Giới Hạn + Kage, ưu tiên đội hình Thủ) cho ${targetDesc}?`)) {
@@ -1817,6 +1839,19 @@
     const selectedSweepSet = new Set();
 
     function syncSweepSelectionUI() {
+        const acc = getActiveAccount();
+        const onlyActive = $("chk-sweep-only-active") ? $("chk-sweep-only-active").checked : true;
+        const arenaDone = onlyActive ? getTodayArenaStatus(acc) : { normal: false, limited: false, kage: false };
+        const arenaMaxMap = {
+            arena_normal: arenaDone.normal,
+            arena_limited: arenaDone.limited,
+            arena_kage: arenaDone.kage
+        };
+
+        for (const k of Object.keys(arenaMaxMap)) {
+            if (arenaMaxMap[k]) selectedSweepSet.delete(k);
+        }
+
         const count = selectedSweepSet.size;
         $("sweep-selected-count").textContent = String(count);
 
@@ -1833,15 +1868,19 @@
 
         document.querySelectorAll("[data-sweep-task]").forEach((tile) => {
             const key = tile.dataset.sweepTask;
-            const isSel = selectedSweepSet.has(key);
+            const isMaxed = Boolean(arenaMaxMap[key]);
+            tile.disabled = isMaxed;
+            tile.classList.toggle("arena-maxed", isMaxed);
+            const isSel = !isMaxed && selectedSweepSet.has(key);
             tile.classList.toggle("selected", isSel);
             const pill = tile.querySelector(".sweep-check-pill");
-            if (pill) pill.textContent = isSel ? "✓ Đã chọn" : "Chạm để chọn";
+            if (pill) pill.textContent = isMaxed ? "Đã đủ 20/20" : (isSel ? "✓ Đã chọn" : "Chạm để chọn");
         });
     }
 
     document.querySelectorAll("[data-sweep-task]").forEach((tile) => {
         tile.addEventListener("click", () => {
+            if (tile.disabled) return;
             const key = tile.dataset.sweepTask;
             if (!key) return;
             if (selectedSweepSet.has(key)) {
@@ -2382,6 +2421,10 @@
 
         if (onlyActive && !acc) {
             showToast("Vui lòng chọn 1 tài khoản game trước!", true);
+            return;
+        }
+        if (onlyActive && getTodayArenaStatus(acc).allDone) {
+            showToast("Cả 3 Đấu Trường của tài khoản này đã đạt 20/20 hôm nay!", true);
             return;
         }
 
