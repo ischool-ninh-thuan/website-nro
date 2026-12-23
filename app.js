@@ -41,6 +41,9 @@
         selectedCatalogIds: Object.create(null),
         selectedDailyIds: new Set(),
         dailyOpenState: Object.create(null),
+        accountHerosMap: Object.create(null),
+        selectedNinjaId: 0,
+        pendingQueueSlot: null,
         accounts: [],
         activeAccountId: "",
         targets: [],
@@ -263,6 +266,7 @@
         await Promise.all([loadCatalog(), loadAccounts(), loadGhSettings()]);
         await Promise.all([loadTargets(), loadDefaults(), loadLogs()]);
         renderActionCenter();
+        renderNinjaTab();
         fetchLatestGithubRunStatus();
     }
 
@@ -270,7 +274,18 @@
         const { data, error } = await state.sb.from("app_settings").select("*");
         if (error) return;
         const map = Object.create(null);
-        for (const r of (data || [])) map[r.key] = r.value;
+        for (const r of (data || [])) {
+            map[r.key] = r.value;
+            if (r.key && r.key.startsWith("account_heros_")) {
+                const accId = r.key.slice("account_heros_".length);
+                try {
+                    const parsed = typeof r.value === "string" ? JSON.parse(r.value) : r.value;
+                    if (parsed && Array.isArray(parsed.heros)) {
+                        state.accountHerosMap[accId] = parsed;
+                    }
+                } catch (_e) {}
+            }
+        }
 
         state.ghSettings.owner = map.github_owner || "hien-huynh";
         state.ghSettings.repo = map.github_repo || "auto-stamina";
@@ -476,9 +491,12 @@
         $("target-account-hint").textContent = curAcc
             ? `Đang thiết lập cho: ${curAcc.label} • Server ${curAcc.server_id}`
             : "";
-        $("catalog-target-hint").textContent = curAcc
-            ? `Áp dụng cho: ${curAcc.label} (Server ${curAcc.server_id}) • Chạm vào mảnh để chọn`
-            : "Chạm vào mảnh bên dưới để chọn nhiều mảnh cùng lúc";
+        const hintEl = $("catalog-target-hint");
+        if (hintEl) {
+            hintEl.textContent = curAcc
+                ? `Áp dụng cho: ${curAcc.label} (Server ${curAcc.server_id}) • Chạm vào mảnh để chọn`
+                : "Chạm vào mảnh bên dưới để chọn nhiều mảnh cùng lúc";
+        }
         $("sweep-account-hint").textContent = curAcc
             ? `Tài khoản đang chọn: ${curAcc.label} (Server ${curAcc.server_id}) • Dùng trực tiếp Sweep của game`
             : "Hãy thêm tài khoản game ở tab Tài khoản Game";
@@ -502,6 +520,7 @@
         renderAccountSelectors();
         renderActionCenter();
         await Promise.all([loadTargets(), loadDefaults()]);
+        renderNinjaTab();
     });
 
     $("logs-account-filter").addEventListener("change", loadLogs);
@@ -523,7 +542,98 @@
         $("default-fragment-select").innerHTML = optsHtml;
         syncPreviewIcon("target-fragment-select", "target-frag-preview", "target-preview-frame");
         syncPreviewIcon("default-fragment-select", "default-frag-preview", "default-preview-frame");
+        renderTargetFragPicker(sortedCatalog);
     }
+
+    let cachedSortedCatalog = [];
+
+    function renderTargetFragPicker(sortedList) {
+        if (Array.isArray(sortedList)) cachedSortedCatalog = sortedList;
+        const listEl = $("target-frag-picker-list");
+        const labelEl = $("target-frag-picker-label");
+        const sel = $("target-fragment-select");
+        const searchEl = $("target-frag-picker-search");
+        if (!listEl || !labelEl || !sel) return;
+
+        const selectedId = Number(sel.value) || 0;
+        const selectedFrag = state.catalogMap[selectedId];
+        labelEl.textContent = selectedFrag ? formatFragmentLabel(selectedFrag) : "-- Chọn mảnh thuật --";
+
+        const kw = searchEl ? searchEl.value.trim().toLowerCase() : "";
+        const items = cachedSortedCatalog.filter((c) => {
+            if (!kw) return true;
+            return c.name.toLowerCase().includes(kw) || String(c.id).includes(kw);
+        });
+
+        if (items.length === 0) {
+            listEl.innerHTML = `<div class="empty-state" style="padding:14px;">Không tìm thấy mảnh phù hợp.</div>`;
+            return;
+        }
+
+        listEl.innerHTML = items.map((c) => {
+            const q = Number(c.quality) || 1;
+            const activeCls = Number(c.id) === selectedId ? "active" : "";
+            return `
+                <button type="button" class="frag-picker-option ${activeCls}" data-frag-pick="${c.id}">
+                    <span class="frag-icon-box sm q-ring-${q}">
+                        <img src="${getFragmentIconUrl(c.id)}" alt="" loading="lazy" onerror="this.style.display='none'" />
+                    </span>
+                    <span class="frag-picker-option-name q-${q}">${escapeHtml(formatFragmentLabel(c))}</span>
+                </button>
+            `;
+        }).join("");
+    }
+
+    (function setupTargetFragPicker() {
+        const picker = $("target-frag-picker");
+        const btn = $("target-frag-picker-btn");
+        const menu = $("target-frag-picker-menu");
+        const search = $("target-frag-picker-search");
+        const list = $("target-frag-picker-list");
+        const sel = $("target-fragment-select");
+        if (!picker || !btn || !menu || !list || !sel) return;
+
+        const closeMenu = () => {
+            menu.classList.add("hidden");
+            btn.setAttribute("aria-expanded", "false");
+        };
+
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isOpen = !menu.classList.contains("hidden");
+            if (isOpen) {
+                closeMenu();
+            } else {
+                renderTargetFragPicker();
+                menu.classList.remove("hidden");
+                btn.setAttribute("aria-expanded", "true");
+                if (search) {
+                    search.value = "";
+                    renderTargetFragPicker();
+                    setTimeout(() => search.focus(), 30);
+                }
+            }
+        });
+
+        if (search) {
+            search.addEventListener("input", () => renderTargetFragPicker());
+            search.addEventListener("click", (e) => e.stopPropagation());
+        }
+
+        list.addEventListener("click", (e) => {
+            const opt = e.target.closest("[data-frag-pick]");
+            if (!opt) return;
+            const fid = String(opt.dataset.fragPick);
+            sel.value = fid;
+            syncPreviewIcon("target-fragment-select", "target-frag-preview", "target-preview-frame");
+            renderTargetFragPicker();
+            closeMenu();
+        });
+
+        document.addEventListener("click", (e) => {
+            if (!picker.contains(e.target)) closeMenu();
+        });
+    })();
 
     $("target-fragment-select").addEventListener("change", () => {
         syncPreviewIcon("target-fragment-select", "target-frag-preview", "target-preview-frame");
@@ -611,8 +721,10 @@
     }
 
     function renderCatalogTable() {
-        const keyword = $("catalog-search").value.trim().toLowerCase();
-        const qFilter = $("catalog-quality-filter").value;
+        const gridEl = $("catalog-tbody");
+        if (!gridEl) return;
+        const keyword = $("catalog-search") ? $("catalog-search").value.trim().toLowerCase() : "";
+        const qFilter = $("catalog-quality-filter") ? $("catalog-quality-filter").value : "all";
 
         const filtered = state.catalog
             .filter((c) => {
@@ -626,13 +738,14 @@
                 return (Number(b.id) || 0) - (Number(a.id) || 0);
             });
 
-        const gridEl = $("catalog-tbody");
+        const gridEl2 = $("catalog-tbody");
+        if (!gridEl2) return;
         if (filtered.length === 0) {
-            gridEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Không có dữ liệu mảnh thuật phù hợp.</div>`;
+            gridEl2.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Không có dữ liệu mảnh thuật phù hợp.</div>`;
             return;
         }
 
-        gridEl.innerHTML = filtered.map((c) => {
+        gridEl2.innerHTML = filtered.map((c) => {
             const isSelected = Boolean(state.selectedCatalogIds[c.id]);
             return `
                 <div class="catalog-tile ${isSelected ? "selected" : ""}" data-select-id="${c.id}">
@@ -646,8 +759,10 @@
     }
 
     function updateCatalogActionBar() {
+        const countEl = $("catalog-selected-count");
+        if (!countEl) return;
         const count = Object.keys(state.selectedCatalogIds).filter((k) => state.selectedCatalogIds[k]).length;
-        $("catalog-selected-count").textContent = count;
+        countEl.textContent = count;
         $("btn-bulk-add-targets").disabled = count === 0;
         $("btn-bulk-add-defaults").disabled = count === 0;
         if (count > 0) {
@@ -697,8 +812,8 @@
         }).join("");
     }
 
-    $("catalog-search").addEventListener("input", renderCatalogTable);
-    $("catalog-quality-filter").addEventListener("change", renderCatalogTable);
+    if ($("catalog-search")) $("catalog-search").addEventListener("input", renderCatalogTable);
+    if ($("catalog-quality-filter")) $("catalog-quality-filter").addEventListener("change", renderCatalogTable);
 
     function renderAccountsTable() {
         const listEl = $("accounts-tbody");
@@ -857,7 +972,7 @@
         }
     });
 
-    $("catalog-tbody").addEventListener("click", (e) => {
+    if ($("catalog-tbody")) $("catalog-tbody").addEventListener("click", (e) => {
         const row = e.target.closest("[data-select-id]");
         if (!row) return;
         const fid = Number(row.dataset.selectId);
@@ -873,12 +988,12 @@
         updateCatalogActionBar();
     });
 
-    $("btn-clear-selected").addEventListener("click", () => {
+    if ($("btn-clear-selected")) $("btn-clear-selected").addEventListener("click", () => {
         state.selectedCatalogIds = Object.create(null);
         renderCatalogTable();
     });
 
-    $("btn-bulk-add-targets").addEventListener("click", async () => {
+    if ($("btn-bulk-add-targets")) $("btn-bulk-add-targets").addEventListener("click", async () => {
         if (!state.activeAccountId) {
             showToast("Vui lòng tạo và chọn 1 tài khoản game trước!", true);
             return;
@@ -925,7 +1040,7 @@
         }
     });
 
-    $("btn-bulk-add-defaults").addEventListener("click", async () => {
+    if ($("btn-bulk-add-defaults")) $("btn-bulk-add-defaults").addEventListener("click", async () => {
         if (!state.activeAccountId) {
             showToast("Vui lòng tạo và chọn 1 tài khoản game trước!", true);
             return;
@@ -1285,10 +1400,9 @@
         const maxBuy = Number(acc.last_sp_max_buy) || 5;
 
         if (heroSpEl) {
-            const tilde = spInfo.gainedRegen > 0 ? "~" : "";
             heroSpEl.textContent = spInfo.maxSp > 0
-                ? `${tilde}${spInfo.currentSp}/${spInfo.maxSp} SP`
-                : `${tilde}${spInfo.currentSp} SP`;
+                ? `${spInfo.currentSp}/${spInfo.maxSp} SP`
+                : `${spInfo.currentSp} SP`;
         }
         if (heroKcEl) {
             heroKcEl.textContent = `${stone.toLocaleString("vi-VN")} KC`;
@@ -1690,11 +1804,16 @@
         if (!acc) return;
 
         const btn = $("btn-check-sp");
+        const syncNinjaBtn = $("btn-sync-ninjas");
         const note = $("action-progress-note");
         const prevCheckedAt = acc.last_checked_at || "";
 
         btn.disabled = true;
         btn.textContent = "Đang kiểm tra...";
+        if (syncNinjaBtn) {
+            syncNinjaBtn.disabled = true;
+            syncNinjaBtn.textContent = "Đang đồng bộ...";
+        }
         note.textContent = "Đã gửi yêu cầu kiểm tra tới GitHub Actions — đang đợi kết quả (thường mất ~15-25 giây)...";
         note.classList.remove("hidden");
 
@@ -1715,9 +1834,14 @@
                 const { data } = await state.sb.from("game_accounts").select("*").eq("id", acc.id).single();
                 if (data && data.last_checked_at && data.last_checked_at !== prevCheckedAt) {
                     clearInterval(state.checkingPollTimer);
-                    await Promise.all([loadAccounts(), loadTargets()]);
+                    await Promise.all([loadAccounts(), loadTargets(), loadGhSettings()]);
+                    renderNinjaTab();
                     btn.disabled = false;
                     btn.textContent = "Kiểm tra";
+                    if (syncNinjaBtn) {
+                        syncNinjaBtn.disabled = false;
+                        syncNinjaBtn.textContent = "Đồng bộ";
+                    }
                     note.classList.add("hidden");
                     const st = data.last_arena_stats;
                     const arenaNote = st && st.normal
@@ -1735,6 +1859,10 @@
                     clearInterval(state.checkingPollTimer);
                     btn.disabled = false;
                     btn.textContent = "Kiểm tra";
+                    if (syncNinjaBtn) {
+                        syncNinjaBtn.disabled = false;
+                        syncNinjaBtn.textContent = "Đồng bộ";
+                    }
                     note.textContent = "Hết thời gian chờ tự động — bạn có thể bấm Làm mới sau vài giây.";
                 }
             }, 3000);
@@ -2556,7 +2684,410 @@
         }
     }
 
-    $("btn-claim-free-sp-hero").addEventListener("click", dispatchClaimFreeSp);
+    if ($("btn-claim-free-sp-hero")) $("btn-claim-free-sp-hero").addEventListener("click", dispatchClaimFreeSp);
+
+    // =========================================================
+    // TAB NINJA & 6 Ô THUẬT -> ĐƯA VÀO HÀNG ĐỢI SĂN MẢNH
+    // =========================================================
+    const NINJA_QUALITY_INFO = {
+        1:  { label: "Hạ Nhẫn",           tier: "white" },
+        2:  { label: "Trung Nhẫn",        tier: "green" },
+        3:  { label: "Trung Nhẫn +1",     tier: "green" },
+        4:  { label: "Thượng Nhẫn",       tier: "blue" },
+        5:  { label: "Thượng Nhẫn +1",    tier: "blue" },
+        6:  { label: "Thượng Nhẫn +2",    tier: "blue" },
+        7:  { label: "Kage",              tier: "purple" },
+        8:  { label: "Kage +1",           tier: "purple" },
+        9:  { label: "Kage +2",           tier: "purple" },
+        10: { label: "Kage +3",           tier: "purple" },
+        11: { label: "Lục Đạo",           tier: "gold" },
+        12: { label: "Thức Tỉnh",         tier: "orange" },
+        13: { label: "Thức Tỉnh +1",      tier: "orange" },
+        14: { label: "Thức Tỉnh +2",      tier: "orange" },
+        15: { label: "Siêu Thức Tỉnh +1", tier: "red" },
+        16: { label: "Siêu Thức Tỉnh +2", tier: "red" },
+        17: { label: "Siêu Thức Tỉnh +3", tier: "red" }
+    };
+
+    function getNinjaStatic() {
+        return window.NINJA_STATIC_DATA || { heroes: {}, qualities: {}, equips: {} };
+    }
+
+    function getNinjaQualityMeta(q) {
+        const qNum = Math.max(1, Number(q) || 1);
+        const found = NINJA_QUALITY_INFO[qNum];
+        if (found) return { q: qNum, label: `${found.label} (Bậc ${qNum})`, shortLabel: found.label, tier: found.tier };
+        return { q: qNum, label: `Bậc ${qNum}`, shortLabel: `Bậc ${qNum}`, tier: qNum >= 15 ? "red" : "orange" };
+    }
+
+    function getNinjaHeadUrl(heroId, quality) {
+        const st = getNinjaStatic();
+        const hCfg = st.heroes[String(heroId)];
+        let iconStr = hCfg && hCfg.icon ? String(hCfg.icon) : String(heroId);
+        if (Number(quality) >= 12 && /^\d+$/.test(iconStr)) {
+            iconStr = String(Number(iconStr) + 1);
+        }
+        return {
+            primary: `assets/heroes/head_${iconStr}.webp`,
+            fallback: hCfg && hCfg.icon ? `assets/heroes/head_${hCfg.icon}.webp` : "assets/app-icon.webp",
+            frame: `assets/heroes/hq_${Math.max(1, Math.min(18, Number(quality) || 1))}.webp`
+        };
+    }
+
+    function getEquipIconUrl(equipCfg) {
+        const imgId = equipCfg && equipCfg.img ? equipCfg.img : "20001";
+        return `assets/equips/equip_${imgId}.webp`;
+    }
+
+    function getActiveAccountHerosSnapshot(acc) {
+        if (!acc) return null;
+        const fromCol = (acc.last_heros && Array.isArray(acc.last_heros.heros)) ? acc.last_heros : null;
+        const fromSettings = state.accountHerosMap[acc.id] || null;
+        if (fromCol && fromSettings) {
+            return String(fromCol.updated_at || "") >= String(fromSettings.updated_at || "") ? fromCol : fromSettings;
+        }
+        return fromCol || fromSettings || null;
+    }
+
+    function renderNinjaTab() {
+        const gridEl = $("ninjas-grid");
+        const badgeEl = $("ninja-count-badge");
+        const hintEl = $("ninja-account-hint");
+        if (!gridEl) return;
+
+        const acc = getActiveAccount();
+        if (!acc) {
+            if (badgeEl) badgeEl.textContent = "0 Ninja";
+            if (hintEl) hintEl.textContent = "Chưa chọn tài khoản";
+            gridEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Hãy thêm và chọn tài khoản game trước.</div>`;
+            return;
+        }
+
+        const snap = getActiveAccountHerosSnapshot(acc);
+        if (!snap || !Array.isArray(snap.heros) || snap.heros.length === 0) {
+            if (badgeEl) badgeEl.textContent = "Chưa đồng bộ";
+            if (hintEl) hintEl.textContent = `${acc.label} (S${acc.server_id}) • Bấm Đồng bộ hoặc Kiểm tra để tải danh sách Ninja`;
+            gridEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Chưa có dữ liệu Ninja cho <b>${escapeHtml(acc.label)}</b>.<br/>Hãy bấm nút <b>Đồng bộ</b> ở góc trên (hoặc nút Kiểm tra ở tab Săn Mảnh) để tải toàn bộ Ninja về.</div>`;
+            return;
+        }
+
+        const st = getNinjaStatic();
+        const kw = ($("ninja-search-input") ? $("ninja-search-input").value : "").trim().toLowerCase();
+        const filterMode = $("ninja-filter-select") ? $("ninja-filter-select").value : "all";
+
+        const heros = snap.heros.slice().sort((a, b) => {
+            const qDiff = (Number(b.q) || 0) - (Number(a.q) || 0);
+            if (qDiff !== 0) return qDiff;
+            const lvDiff = (Number(b.lv) || 0) - (Number(a.lv) || 0);
+            if (lvDiff !== 0) return lvDiff;
+            return (Number(a.id) || 0) - (Number(b.id) || 0);
+        });
+
+        if (badgeEl) badgeEl.textContent = `${heros.length} Ninja`;
+        if (hintEl) {
+            const timeTxt = snap.updated_at ? ` • Cập nhật ${formatDate(snap.updated_at)}` : "";
+            hintEl.textContent = `${acc.label} (S${acc.server_id})${timeTxt}`;
+        }
+
+        const filtered = heros.filter((h) => {
+            const hCfg = st.heroes[String(h.id)];
+            const name = hCfg ? hCfg.name : `Ninja #${h.id}`;
+            if (kw && !name.toLowerCase().includes(kw) && !String(h.id).includes(kw)) return false;
+            const learned = Array.isArray(h.eq) ? h.eq.reduce((s, v) => s + (Number(v) ? 1 : 0), 0) : 0;
+            const hasSlots = Boolean(st.qualities[`${h.id}_${h.q}`]);
+            if (filterMode === "missing" && (!hasSlots || learned >= 6)) return false;
+            if (filterMode === "full" && learned < 6) return false;
+            return true;
+        });
+
+        if (filtered.length === 0) {
+            gridEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Không có Ninja nào khớp bộ lọc.</div>`;
+            return;
+        }
+
+        gridEl.innerHTML = filtered.map((h) => {
+            const hCfg = st.heroes[String(h.id)];
+            const name = hCfg ? hCfg.name : `Ninja #${h.id}`;
+            const qMeta = getNinjaQualityMeta(h.q);
+            const urls = getNinjaHeadUrl(h.id, h.q);
+            const learned = Array.isArray(h.eq) ? h.eq.reduce((s, v) => s + (Number(v) ? 1 : 0), 0) : 0;
+            const hasSlots = Boolean(st.qualities[`${h.id}_${h.q}`]);
+            const eqBadge = hasSlots ? `${learned}/6` : "MAX";
+            const eqDoneCls = (!hasSlots || learned >= 6) ? "done" : "";
+
+            return `
+                <button type="button" class="ninja-card nq-tier-${qMeta.tier}" data-ninja-id="${h.id}">
+                    <div class="ninja-avatar-wrap">
+                        <img class="ninja-avatar-img" src="${urls.primary}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.onerror=null;this.src='${urls.fallback}';" />
+                        <img class="ninja-avatar-frame" src="${urls.frame}" alt="" loading="lazy" onerror="this.style.display='none'" />
+                        <span class="ninja-lv-pill">Lv.${Number(h.lv) || 1}</span>
+                        <span class="ninja-eq-count ${eqDoneCls}">${eqBadge}</span>
+                    </div>
+                    <div class="ninja-name">${escapeHtml(name)}</div>
+                    <div class="ninja-rank-pill nq-pill-${qMeta.tier}">${escapeHtml(qMeta.shortLabel)}</div>
+                </button>
+            `;
+        }).join("");
+    }
+
+    function openNinjaDetailModal(heroId) {
+        const acc = getActiveAccount();
+        const snap = getActiveAccountHerosSnapshot(acc);
+        if (!acc || !snap || !Array.isArray(snap.heros)) return;
+
+        const hero = snap.heros.find((x) => Number(x.id) === Number(heroId));
+        if (!hero) return;
+        state.selectedNinjaId = Number(hero.id);
+
+        const st = getNinjaStatic();
+        const hCfg = st.heroes[String(hero.id)];
+        const name = hCfg ? hCfg.name : `Ninja #${hero.id}`;
+        const qMeta = getNinjaQualityMeta(hero.q);
+        const urls = getNinjaHeadUrl(hero.id, hero.q);
+
+        const heroInfoEl = $("ninja-modal-hero-info");
+        if (heroInfoEl) {
+            heroInfoEl.innerHTML = `
+                <div class="ninja-avatar-wrap" style="margin-bottom:0;width:58px;height:58px;">
+                    <img class="ninja-avatar-img" src="${urls.primary}" alt="" onerror="this.onerror=null;this.src='${urls.fallback}';" />
+                    <img class="ninja-avatar-frame" src="${urls.frame}" alt="" onerror="this.style.display='none'" />
+                    <span class="ninja-lv-pill">Lv.${Number(hero.lv) || 1}</span>
+                </div>
+                <div class="ninja-modal-hero-meta">
+                    <div class="ninja-modal-hero-title">${escapeHtml(name)}</div>
+                    <div><span class="ninja-rank-pill nq-pill-${qMeta.tier}">${escapeHtml(qMeta.label)}</span></div>
+                </div>
+            `;
+        }
+
+        const slotIds = st.qualities[`${hero.id}_${hero.q}`] || [];
+        const slotsEl = $("ninja-modal-slots");
+        const bagItems = snap.items || {};
+        const bagEquips = snap.equips || {};
+        const queuedSet = new Set(
+            (state.targets || [])
+                .filter((t) => Number(t.current_qty) < Number(t.target_qty))
+                .map((t) => Number(t.fragment_id))
+        );
+
+        if (!slotIds.length) {
+            slotsEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Ninja này đã đạt bậc tối đa!</div>`;
+        } else {
+            slotsEl.innerHTML = slotIds.map((eid, idx) => {
+                const learned = Boolean(hero.eq && Number(hero.eq[idx]) === 1);
+                const eqCfg = st.equips[String(eid)] || { name: `Thuật #${eid}`, img: "20001", q: 1, lv: 1, fid: 0, famt: 0 };
+                const eqIcon = getEquipIconUrl(eqCfg);
+
+                if (learned) {
+                    return `
+                        <div class="ninja-slot-tile learned">
+                            <div class="ninja-slot-box q-ring-${eqCfg.q || 1}">
+                                <img src="${eqIcon}" alt="${escapeHtml(eqCfg.name)}" loading="lazy" onerror="this.style.opacity='0.25'" />
+                                <span class="ninja-slot-check">✓</span>
+                            </div>
+                            <div class="ninja-slot-name">${escapeHtml(eqCfg.name)}</div>
+                        </div>
+                    `;
+                }
+
+                const huntFragId = eqCfg.fid > 0 ? Number(eqCfg.fid) : Number(eid);
+                const isQueued = queuedSet.has(huntFragId);
+                const haveFull = Number(bagEquips[String(eid)]) || 0;
+                const haveFrag = eqCfg.fid > 0 ? (Number(bagItems[String(eqCfg.fid)]) || 0) : 0;
+                const canCraftNow = haveFull > 0 || (eqCfg.fid > 0 && eqCfg.famt > 0 && haveFrag >= eqCfg.famt);
+
+                let tagHtml = "";
+                if (isQueued) {
+                    tagHtml = `<span class="ninja-slot-tag">Đang săn</span>`;
+                } else if (canCraftNow) {
+                    tagHtml = `<span class="ninja-slot-tag ready">Đủ mảnh</span>`;
+                }
+
+                return `
+                    <button type="button" class="ninja-slot-tile missing" data-slot-idx="${idx}" data-equip-id="${eid}">
+                        ${tagHtml}
+                        <div class="ninja-slot-box ninja-slot-plus-box">+</div>
+                        <div class="ninja-slot-name">${escapeHtml(eqCfg.name)}</div>
+                    </button>
+                `;
+            }).join("");
+        }
+
+        $("ninja-detail-modal").classList.remove("hidden");
+    }
+
+    function openNinjaQueuePopup(equipId, slotIdx) {
+        const acc = getActiveAccount();
+        const snap = getActiveAccountHerosSnapshot(acc);
+        if (!acc || !snap) return;
+
+        const st = getNinjaStatic();
+        const eqCfg = st.equips[String(equipId)];
+        if (!eqCfg) return;
+
+        const isFragBased = Number(eqCfg.fid) > 0;
+        const huntId = isFragBased ? Number(eqCfg.fid) : Number(equipId);
+        const needForOne = isFragBased ? Math.max(1, Number(eqCfg.famt) || 1) : 1;
+        const haveInBag = isFragBased
+            ? (Number((snap.items || {})[String(eqCfg.fid)]) || 0)
+            : (Number((snap.equips || {})[String(equipId)]) || 0);
+        const haveFullEquip = Number((snap.equips || {})[String(equipId)]) || 0;
+
+        const existingTarget = (state.targets || []).find((t) => Number(t.fragment_id) === huntId);
+        let suggestedQty = needForOne;
+        if (existingTarget && Number(existingTarget.target_qty) >= needForOne) {
+            suggestedQty = Number(existingTarget.target_qty) + needForOne;
+        } else if (haveInBag >= needForOne) {
+            suggestedQty = haveInBag + needForOne;
+        }
+
+        state.pendingQueueSlot = {
+            equipId: Number(equipId),
+            slotIdx: Number(slotIdx),
+            eqCfg,
+            isFragBased,
+            huntId,
+            haveInBag,
+            existingTarget
+        };
+
+        const fragCat = state.catalogMap[huntId];
+        const fragTitle = isFragBased
+            ? (fragCat ? formatFragmentLabel(fragCat) : `${eqCfg.name} (Mảnh)`)
+            : `${eqCfg.name} (Rơi trực tiếp)`;
+
+        const fullNote = (isFragBased && haveFullEquip > 0)
+            ? `<div style="color:#16a34a;font-weight:700;">✓ Trong túi đang có sẵn ${haveFullEquip} thuật hoàn chỉnh!</div>`
+            : "";
+        const queueNote = existingTarget
+            ? `<div style="color:#0284c7;font-weight:600;">Đang có trong hàng đợi: ${existingTarget.current_qty}/${existingTarget.target_qty} mảnh</div>`
+            : "";
+
+        $("ninja-queue-body").innerHTML = `
+            <div class="ninja-queue-equip-card">
+                <img src="${getEquipIconUrl(eqCfg)}" alt="${escapeHtml(eqCfg.name)}" onerror="this.src='${getFragmentIconUrl(huntId)}'" />
+                <div class="ninja-queue-meta">
+                    <strong style="font-size:0.92rem;">${escapeHtml(eqCfg.name)}</strong>
+                    <span class="muted">Yêu cầu Ninja Lv.${eqCfg.lv || 1} • ${escapeHtml(fragTitle)}</span>
+                    <span>Trong túi hiện có: <b>${haveInBag} / ${needForOne}</b> ${isFragBased ? "mảnh" : "thuật"}</span>
+                    ${fullNote}
+                    ${queueNote}
+                </div>
+            </div>
+        `;
+
+        $("nq-target-qty").value = String(suggestedQty);
+        $("nq-min-drop").value = String(existingTarget ? (Number(existingTarget.min_drop) || 1) : 1);
+        $("ninja-queue-modal").classList.remove("hidden");
+    }
+
+    if ($("ninja-search-input")) $("ninja-search-input").addEventListener("input", renderNinjaTab);
+    if ($("ninja-filter-select")) $("ninja-filter-select").addEventListener("change", renderNinjaTab);
+    if ($("btn-sync-ninjas")) {
+        $("btn-sync-ninjas").addEventListener("click", () => {
+            const checkBtn = $("btn-check-sp");
+            if (checkBtn && !checkBtn.disabled) {
+                checkBtn.click();
+            } else {
+                showToast("Đang đồng bộ hoặc chưa chọn tài khoản!", true);
+            }
+        });
+    }
+
+    if ($("ninjas-grid")) {
+        $("ninjas-grid").addEventListener("click", (e) => {
+            const card = e.target.closest("[data-ninja-id]");
+            if (!card) return;
+            openNinjaDetailModal(Number(card.dataset.ninjaId));
+        });
+    }
+
+    if ($("ninja-modal-slots")) {
+        $("ninja-modal-slots").addEventListener("click", (e) => {
+            const slotBtn = e.target.closest("[data-equip-id]");
+            if (!slotBtn) return;
+            openNinjaQueuePopup(Number(slotBtn.dataset.equipId), Number(slotBtn.dataset.slotIdx));
+        });
+    }
+
+    const closeNinjaDetailModal = () => $("ninja-detail-modal") && $("ninja-detail-modal").classList.add("hidden");
+    const closeNinjaQueueModal = () => {
+        if ($("ninja-queue-modal")) $("ninja-queue-modal").classList.add("hidden");
+        state.pendingQueueSlot = null;
+    };
+
+    if ($("btn-close-ninja-modal")) $("btn-close-ninja-modal").addEventListener("click", closeNinjaDetailModal);
+    if ($("ninja-detail-modal")) {
+        $("ninja-detail-modal").addEventListener("click", (e) => {
+            if (e.target === $("ninja-detail-modal")) closeNinjaDetailModal();
+        });
+    }
+
+    if ($("btn-close-queue-modal")) $("btn-close-queue-modal").addEventListener("click", closeNinjaQueueModal);
+    if ($("btn-cancel-queue-modal")) $("btn-cancel-queue-modal").addEventListener("click", closeNinjaQueueModal);
+    if ($("ninja-queue-modal")) {
+        $("ninja-queue-modal").addEventListener("click", (e) => {
+            if (e.target === $("ninja-queue-modal")) closeNinjaQueueModal();
+        });
+    }
+
+    if ($("ninja-queue-form")) {
+        $("ninja-queue-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const pending = state.pendingQueueSlot;
+            if (!pending || !state.activeAccountId) return;
+
+            const target_qty = Math.max(1, Number($("nq-target-qty").value) || 1);
+            const min_drop = Math.max(1, Number($("nq-min-drop").value) || 1);
+            const btn = $("btn-submit-queue-modal");
+            btn.disabled = true;
+            btn.textContent = "Đang thêm...";
+
+            try {
+                // Nếu là thuật rơi trực tiếp (chưa có trong fragment_catalog), tự động bổ sung vào fragment_catalog trước để thỏa khóa ngoại
+                if (!state.catalogMap[pending.huntId]) {
+                    const catPayload = {
+                        id: pending.huntId,
+                        name: pending.eqCfg.name,
+                        drop_chapters: Array.isArray(pending.eqCfg.drops) ? pending.eqCfg.drops : [],
+                        story_chapters: [],
+                        quality: Number(pending.eqCfg.q) || 1,
+                        merge_equip_id: pending.equipId,
+                        forge_amount: 1
+                    };
+                    const { error: catErr } = await state.sb.from("fragment_catalog").upsert([catPayload], { onConflict: "id" });
+                    if (catErr) throw catErr;
+                    await loadCatalog();
+                }
+
+                const maxOrder = (state.targets || []).reduce((m, t) => Math.max(m, Number(t.sort_order) || 0), 0);
+                const payload = {
+                    account_id: state.activeAccountId,
+                    fragment_id: pending.huntId,
+                    target_qty,
+                    current_qty: pending.haveInBag,
+                    min_drop,
+                    sort_order: pending.existingTarget ? pending.existingTarget.sort_order : (maxOrder + 1),
+                    updated_at: new Date().toISOString()
+                };
+
+                const { error } = await state.sb
+                    .from("hunt_targets")
+                    .upsert([payload], { onConflict: "account_id,fragment_id" });
+                if (error) throw error;
+
+                await loadTargets();
+                showToast(`Đã đưa [${pending.eqCfg.name}] (Mục tiêu: ${target_qty}) vào hàng đợi săn mảnh!`);
+                closeNinjaQueueModal();
+                if (state.selectedNinjaId) openNinjaDetailModal(state.selectedNinjaId);
+            } catch (err) {
+                showToast(`Lỗi thêm vào hàng đợi: ${err.message}`, true);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "+ Đưa vào hàng đợi";
+            }
+        });
+    }
     $("btn-claim-free-sp-daily").addEventListener("click", dispatchClaimFreeSp);
 
     initMobilePortraitLock();

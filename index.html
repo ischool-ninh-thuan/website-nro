@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=18" />
+    <link rel="stylesheet" href="styles.css?v=19" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -114,16 +114,14 @@
                     </span>
                     <span class="tab-label">Phúc Lợi</span>
                 </button>
-                <button class="tab-btn" data-tab="catalog">
+                <button class="tab-btn" data-tab="ninjas">
                     <span class="tab-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="3" width="7" height="7" rx="1.8" />
-                            <rect x="14" y="3" width="7" height="7" rx="1.8" />
-                            <rect x="3" y="14" width="7" height="7" rx="1.8" />
-                            <rect x="14" y="14" width="7" height="7" rx="1.8" />
+                            <polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2" />
+                            <circle cx="12" cy="12" r="2.2" />
                         </svg>
                     </span>
-                    <span class="tab-label">Kho Mảnh</span>
+                    <span class="tab-label">Ninja</span>
                 </button>
                 <button class="tab-btn" data-tab="accounts">
                     <span class="tab-icon">
@@ -196,18 +194,6 @@
                             <div class="hero-exp-fill" id="hero-exp-fill" style="width:0%"></div>
                         </div>
                         <span class="hero-exp-text" id="hero-exp-text">-- / -- EXP</span>
-                    </div>
-
-                    <!-- Nhận Thể Lực Miễn Phí (Nhiệm Vụ Ngày: 12h / 18h / 21h) -->
-                    <div class="free-sp-quick-box" id="free-sp-quick-box">
-                        <div class="free-sp-head">
-                            <div class="free-sp-brand">
-                                <img src="assets/zones/sp.webp" alt="SP" class="free-sp-icon" />
-                                <span>Nhận Thể Lực</span>
-                            </div>
-                            <button type="button" id="btn-claim-free-sp-hero" class="btn btn-tinted btn-sm">Nhận SP</button>
-                        </div>
-                        <div class="free-sp-slots" id="free-sp-hero-slots"></div>
                     </div>
 
                     <!-- Theo dõi số lượt Đấu Trường hôm nay (mốc 20 trận mỗi đấu trường) -->
@@ -356,8 +342,18 @@
                                 <img id="target-frag-preview" src="assets/fragments/30101.webp" alt="" loading="lazy" />
                             </div>
                             <div class="field grow">
-                                <label for="target-fragment-select">Chọn mảnh thuật</label>
-                                <select id="target-fragment-select" required></select>
+                                <label for="target-frag-picker-btn">Chọn mảnh thuật</label>
+                                <select id="target-fragment-select" class="hidden" required></select>
+                                <div class="frag-picker" id="target-frag-picker">
+                                    <button type="button" class="frag-picker-btn" id="target-frag-picker-btn" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="frag-picker-btn-text" id="target-frag-picker-label">-- Chọn mảnh thuật --</span>
+                                        <span class="frag-picker-chevron">▾</span>
+                                    </button>
+                                    <div class="frag-picker-menu hidden" id="target-frag-picker-menu" role="listbox">
+                                        <input type="search" class="frag-picker-search" id="target-frag-picker-search" placeholder="Tìm tên mảnh thuật..." autocomplete="off" />
+                                        <div class="frag-picker-list" id="target-frag-picker-list"></div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         <div class="quick-inputs-row">
@@ -627,58 +623,36 @@
             </section>
 
             <!-- ===================================================
-                 TAB 4: DANH MỤC MẢNH THUẬT (KHO MẢNH)
+                 TAB NINJA: DANH SÁCH NINJA & 6 Ô THUẬT
                  =================================================== -->
-            <section id="tab-catalog" class="tab-panel">
+            <section id="tab-ninjas" class="tab-panel">
                 <div class="ios-page-head">
-                    <h1>Kho Mảnh</h1>
-                    <span class="badge badge-info">100 mảnh</span>
+                    <h1>Ninja</h1>
+                    <span id="ninja-count-badge" class="badge badge-info">0 Ninja</span>
                 </div>
 
-                <div class="card catalog-action-bar sticky-bar">
-                    <div class="action-bar-top">
-                        <div>
-                            <strong>Đã chọn <span id="catalog-selected-count" class="text-info">0</span> mảnh</strong>
-                            <div class="muted" id="catalog-target-hint">Chạm vào mảnh bên dưới để chọn nhiều mảnh</div>
-                        </div>
-                        <button id="btn-clear-selected" class="btn btn-ghost btn-sm hidden">Bỏ chọn</button>
+                <div class="card ninja-toolbar-card">
+                    <div class="ninja-toolbar-top">
+                        <span class="muted" id="ninja-account-hint">Chưa chọn tài khoản</span>
+                        <button type="button" id="btn-sync-ninjas" class="btn btn-tinted btn-sm">Đồng bộ</button>
                     </div>
-                    <div class="action-bar-controls">
-                        <div class="mini-field">
-                            <span>SL</span>
-                            <input id="catalog-bulk-qty" type="number" min="1" value="10" title="Số lượng mục tiêu" />
-                        </div>
-                        <div class="mini-field">
-                            <span>Min</span>
-                            <input id="catalog-bulk-min-drop" type="number" min="1" max="5" value="1" title="Min mảnh mỗi trận" />
-                        </div>
-                        <button id="btn-bulk-add-targets" class="btn btn-primary" disabled>+ Mục tiêu</button>
-                        <button id="btn-bulk-add-defaults" class="btn btn-tinted" disabled>+ Mặc định</button>
-                    </div>
-                </div>
-
-                <div class="card">
-                    <div class="catalog-filter-bar">
+                    <div class="ninja-filter-row">
                         <div class="ios-search-wrap">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="11" cy="11" r="7" />
                                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
                             </svg>
-                            <input id="catalog-search" type="search" placeholder="Tìm tên mảnh thuật..." />
+                            <input id="ninja-search-input" type="search" placeholder="Tìm tên Ninja..." autocomplete="off" />
                         </div>
-                        <select id="catalog-quality-filter" aria-label="Lọc theo phẩm chất">
-                            <option value="all">Tất cả phẩm chất</option>
-                            <option value="5">Vàng (5)</option>
-                            <option value="4">Tím (4)</option>
-                            <option value="3">Lam (3)</option>
-                            <option value="2">Lục (2)</option>
-                            <option value="1">Trắng (1)</option>
-                            <option value="6">Đỏ (6)</option>
+                        <select id="ninja-filter-select" aria-label="Lọc trạng thái thuật">
+                            <option value="all">Tất cả</option>
+                            <option value="missing">Còn thiếu thuật</option>
+                            <option value="full">Đủ 6/6 thuật</option>
                         </select>
                     </div>
-
-                    <div id="catalog-tbody" class="catalog-grid"></div>
                 </div>
+
+                <div id="ninjas-grid" class="ninja-grid"></div>
             </section>
 
             <!-- ===================================================
@@ -792,13 +766,53 @@
                 </div>
             </section>
         </main>
+
+        <!-- MODAL 1: CHI TIẾT NINJA & 6 Ô THUẬT -->
+        <div id="ninja-detail-modal" class="ninja-modal-backdrop hidden" role="dialog" aria-modal="true">
+            <div class="ninja-modal-sheet">
+                <div class="ninja-modal-head">
+                    <div class="ninja-modal-hero" id="ninja-modal-hero-info"></div>
+                    <button type="button" class="ninja-modal-close" id="btn-close-ninja-modal" aria-label="Đóng">✕</button>
+                </div>
+                <div class="ninja-slots-subtitle">6 Thuật Bậc Hiện Tại (chạm ô dấu + xanh để săn mảnh)</div>
+                <div class="ninja-slots-grid" id="ninja-modal-slots"></div>
+            </div>
+        </div>
+
+        <!-- MODAL 2: POPUP THÊM THUẬT VÀO HÀNG ĐỢI SĂN MẢNH -->
+        <div id="ninja-queue-modal" class="ninja-modal-backdrop ninja-queue-backdrop hidden" role="dialog" aria-modal="true">
+            <div class="ninja-modal-sheet ninja-queue-sheet">
+                <div class="ninja-modal-head">
+                    <strong class="ninja-queue-title">Thêm vào hàng đợi săn mảnh</strong>
+                    <button type="button" class="ninja-modal-close" id="btn-close-queue-modal" aria-label="Đóng">✕</button>
+                </div>
+                <div id="ninja-queue-body" class="ninja-queue-body"></div>
+                <form id="ninja-queue-form" class="ninja-queue-form">
+                    <div class="quick-inputs-row">
+                        <div class="field">
+                            <label for="nq-target-qty">Mục tiêu mảnh</label>
+                            <input id="nq-target-qty" type="number" min="1" value="10" required />
+                        </div>
+                        <div class="field">
+                            <label for="nq-min-drop">Min/trận</label>
+                            <input id="nq-min-drop" type="number" min="1" max="5" value="1" required />
+                        </div>
+                    </div>
+                    <div class="ninja-queue-actions">
+                        <button type="button" id="btn-cancel-queue-modal" class="btn btn-ghost">Đóng</button>
+                        <button type="submit" id="btn-submit-queue-modal" class="btn btn-green-cta">+ Đưa vào hàng đợi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     </div>
 
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
-    <script src="app.js?v=18"></script>
+    <script src="data/ninja_data.js"></script>
+    <script src="app.js?v=19"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {
