@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=14" />
+    <link rel="stylesheet" href="styles.css?v=16" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -194,7 +194,7 @@
                         <div class="free-sp-head">
                             <div class="free-sp-brand">
                                 <img src="assets/zones/sp.webp" alt="SP" class="free-sp-icon" />
-                                <span>Nhận Thể Lực miễn phí</span>
+                                <span>Nhận Thể Lực</span>
                             </div>
                             <button type="button" id="btn-claim-free-sp-hero" class="btn btn-tinted btn-sm">Nhận SP</button>
                         </div>
@@ -570,10 +570,7 @@
                     <div class="free-sp-head">
                         <div class="free-sp-brand">
                             <img src="assets/zones/sp.webp" alt="SP" class="free-sp-icon" />
-                            <div>
-                                <div class="free-sp-title">Nhiệm Vụ Ngày — Nhận Thể Lực</div>
-                                <div class="muted">12:00–14:00 (+120 SP) • 18:00–20:00 (+60 SP) • 21:00–24:00 (+60 SP)</div>
-                            </div>
+                            <span class="free-sp-title">Nhận Thể Lực</span>
                         </div>
                         <button type="button" id="btn-claim-free-sp-daily" class="btn btn-primary btn-sm">Nhận SP</button>
                     </div>
@@ -598,7 +595,7 @@
                             <strong>Đã chọn <span id="daily-selected-count" class="text-info">0</span> mốc thưởng</strong>
                             <span class="muted">Chạm các mốc đã đạt bên dưới để chọn nhận riêng</span>
                         </div>
-                        <div class="sweep-action-btns">
+                        <div class="sweep-action-btns daily-action-btns">
                             <button type="button" id="btn-claim-selected-daily" class="btn btn-primary" disabled>
                                 Nhận đã chọn
                             </button>
@@ -792,6 +789,6 @@
 
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
-    <script src="app.js?v=14"></script>
+    <script src="app.js?v=15"></script>
 </body>
 </html>

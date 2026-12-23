@@ -1063,13 +1063,28 @@ select:focus {
 }
 
 .free-sp-slot.is-open {
-    background: var(--ios-green-soft);
-    border-color: rgba(3, 161, 14, 0.35);
-    box-shadow: 0 0 0 2px rgba(3, 161, 14, 0.1);
+    background: linear-gradient(135deg, #fff8dc 0%, #ffe9a8 100%);
+    border: 2px solid #f59e0b;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28);
+}
+
+.free-sp-slot.is-open .free-sp-slot-time {
+    color: #92400e;
+}
+
+.free-sp-slot.is-open .free-sp-slot-val {
+    color: #b45309;
 }
 
 .free-sp-slot.is-open .free-sp-slot-state {
-    color: var(--ios-green);
+    display: inline-block;
+    margin-top: 2px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ios-green-fill);
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(3, 161, 14, 0.28);
 }
 
 .free-sp-slot.is-claimed {
@@ -1633,9 +1648,24 @@ select:focus {
 }
 
 .sweep-action-btns .btn {
-    flex: 1;
+    flex: 1 1 120px;
     min-width: 0;
-    padding: 10px 12px;
+    padding: 10px 10px;
+    font-size: 0.85rem;
+    white-space: normal;
+    line-height: 1.2;
+    text-align: center;
+}
+
+.daily-action-btns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.daily-action-btns #btn-toggle-all-daily-groups:last-child,
+.daily-action-btns #btn-toggle-all-daily-groups:has(+ .hidden) {
+    grid-column: 1 / -1;
 }
 
 .sweep-tile-foot {
@@ -2235,10 +2265,36 @@ details[open] .settings-summary .chevron {
     transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s var(--spring);
 }
 
+.daily-group-right .badge-done {
+    background: linear-gradient(135deg, #03a10e 0%, #008009 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(3, 161, 14, 0.3);
+}
+
+#daily-claimable-badge.badge-done {
+    background: linear-gradient(135deg, #f56300 0%, #d94e00 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(245, 99, 0, 0.3);
+}
+
 .daily-item-row.claimable {
     cursor: pointer;
-    background: var(--ios-green-soft);
-    border-color: rgba(3, 161, 14, 0.28);
+    background: linear-gradient(135deg, #fff9e6 0%, #ffefc2 100%);
+    border: 1.5px solid #f59e0b;
+    border-left: 4px solid #f56300;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.22);
+}
+
+.daily-item-row.claimable .daily-item-side .badge-done {
+    background: linear-gradient(135deg, #03a10e 0%, #008009 100%);
+    color: #ffffff;
+    padding: 4px 10px;
+    box-shadow: 0 2px 6px rgba(3, 161, 14, 0.28);
+}
+
+.daily-item-row.claimable .reward-pill {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: rgba(217, 119, 6, 0.28);
 }
 
 .daily-item-row.claimable:active {
@@ -2246,13 +2302,20 @@ details[open] .settings-summary .chevron {
 }
 
 .daily-item-row.selected {
-    background: rgba(0, 113, 227, 0.08);
-    border-color: var(--ios-blue);
-    box-shadow: 0 0 0 2px rgba(0, 113, 227, 0.14);
+    background: linear-gradient(135deg, #eef6ff 0%, #dbeeff 100%);
+    border: 1.5px solid var(--ios-blue);
+    border-left: 4px solid var(--ios-blue);
+    box-shadow: 0 4px 14px rgba(0, 113, 227, 0.22);
+}
+
+.daily-item-row.selected .daily-item-side .badge-done {
+    background: var(--ios-blue);
+    box-shadow: 0 2px 6px rgba(0, 113, 227, 0.3);
 }
 
 .daily-item-row.claimed {
-    opacity: 0.68;
+    opacity: 0.56;
+    background: #f7f7f9;
 }
 
 .daily-item-main {

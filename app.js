@@ -2110,7 +2110,7 @@
         }
         if (btnDaily) {
             btnDaily.disabled = !acc || !openSlot;
-            btnDaily.textContent = openSlot ? `Nhận +${openSlot.sp} SP ngay` : "Ngoài khung giờ";
+            btnDaily.textContent = openSlot ? `Nhận +${openSlot.sp} SP` : "Ngoài khung giờ";
         }
         return openSlot;
     }
