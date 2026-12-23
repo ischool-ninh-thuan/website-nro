@@ -1347,6 +1347,41 @@
         }
     });
 
+    $("btn-run-arena").addEventListener("click", async () => {
+        const acc = getActiveAccount();
+        const onlyActive = $("chk-only-active-acc").checked;
+
+        if (onlyActive && !acc) {
+            showToast("Vui lòng chọn 1 tài khoản game trước!", true);
+            return;
+        }
+
+        const targetDesc = onlyActive ? `[${acc.label}]` : "tất cả tài khoản đang bật";
+        if (!confirm(`Đánh 1 lượt cả 3 Đấu Trường (Thường + Giới Hạn + Kage, ưu tiên đội hình Thủ) cho ${targetDesc}?`)) {
+            return;
+        }
+
+        const btn = $("btn-run-arena");
+        const note = $("action-progress-note");
+        btn.disabled = true;
+        try {
+            await triggerGithubWorkflow({
+                mode: "arena_all",
+                target_account_id: onlyActive ? acc.id : "",
+                buy_sp_count: "0",
+                force_plunder: false
+            });
+            note.textContent = `Đã gửi lệnh đánh 3 Đấu Trường cho ${targetDesc}! Kết quả từng đấu trường sẽ hiện trong tab Lịch sử Hoạt động.`;
+            note.classList.remove("hidden");
+            showToast("Đã kích hoạt Đánh 3 Đấu Trường!");
+            setTimeout(fetchLatestGithubRunStatus, 3000);
+        } catch (err) {
+            showToast(err.message, true);
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
     // =========================================================
     // TAB CÀN QUÉT HÀNG NGÀY (RỪNG / THÍ LUYỆN / VĨ THÚ / TRANH BÁ)
     // =========================================================
@@ -1355,7 +1390,8 @@
         sweep_san_bat: "Càn Quét Rừng Săn Bắt",
         sweep_thi_luyen: "Càn Quét Thí Luyện",
         sweep_vi_thu: "Càn Quét Vĩ Thú",
-        sweep_tranh_ba: "Càn Quét Tranh Bá"
+        sweep_tranh_ba: "Càn Quét Tranh Bá",
+        arena_all: "Đánh 3 Đấu Trường (Thường + Giới Hạn + Kage)"
     };
 
     document.querySelectorAll("[data-sweep-mode]").forEach((btn) => {
