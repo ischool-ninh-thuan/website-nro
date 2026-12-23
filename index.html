@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Học Viện Ninja — Quản Lý Mảnh Thuật</title>
-    <link rel="stylesheet" href="styles.css?v=2" />
+    <link rel="stylesheet" href="styles.css?v=3" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -67,6 +67,60 @@
 
             <!-- TAB 1: MỤC TIÊU & TIẾN ĐỘ -->
             <section id="tab-targets" class="tab-panel active">
+                <div class="card action-center-card">
+                    <div class="card-header wrap">
+                        <div>
+                            <h2>Điều khiển &amp; Mua Thể Lực</h2>
+                            <div class="sp-status-line" id="sp-status-summary">Chưa chọn tài khoản</div>
+                        </div>
+                        <div class="action-center-top-btns">
+                            <span id="gh-run-status-pill" class="badge badge-off hidden">Chưa rõ trạng thái</span>
+                            <button id="btn-check-sp" class="btn btn-outline">Kiểm tra</button>
+                        </div>
+                    </div>
+
+                    <div class="sp-calc-grid">
+                        <div class="field">
+                            <label>Số lượt mua thêm Thể Lực</label>
+                            <div class="stepper">
+                                <button type="button" id="btn-sp-dec" class="btn btn-outline stepper-btn">-</button>
+                                <input id="buy-sp-count" type="number" min="0" max="41" value="0" />
+                                <button type="button" id="btn-sp-inc" class="btn btn-outline stepper-btn">+</button>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label for="sp-per-frag-input">Ước tính SP / 1 mảnh</label>
+                            <input id="sp-per-frag-input" type="number" min="1" max="30" value="8" />
+                        </div>
+                        <div class="sp-calc-summary" id="sp-calc-summary">
+                            <div>Kim Cương cần: <strong id="calc-kc-cost" class="text-warning">0 KC</strong></div>
+                            <div>Thể lực cộng thêm: <strong id="calc-added-sp" class="text-info">+0 SP</strong></div>
+                            <div>Tổng Thể lực: <strong id="calc-total-sp">0 SP</strong></div>
+                            <div>Dự kiến săn được: <strong id="calc-est-frags" class="text-success">~0 mảnh</strong></div>
+                        </div>
+                    </div>
+
+                    <div id="sp-forecast-box" class="forecast-box hidden">
+                        <div class="forecast-title">Dự kiến phân bổ theo thứ tự mảnh đang cần tìm:</div>
+                        <div id="sp-forecast-list" class="forecast-list"></div>
+                    </div>
+
+                    <div class="action-run-bar">
+                        <label class="inline-check">
+                            <input type="checkbox" id="chk-only-active-acc" checked />
+                            Chỉ chạy tài khoản đang chọn
+                        </label>
+                        <label class="inline-check">
+                            <input type="checkbox" id="chk-force-plunder" />
+                            Cướp cứ điểm ngay
+                        </label>
+                        <div class="action-run-btns">
+                            <button id="btn-run-action" class="btn btn-primary">▶ Chạy săn mảnh</button>
+                        </div>
+                    </div>
+                    <div id="action-progress-note" class="muted hidden" style="margin-top: 8px;"></div>
+                </div>
+
                 <div class="stats-grid" id="target-stats">
                     <div class="stat-card">
                         <div class="stat-label">Tổng mục tiêu</div>
@@ -281,6 +335,33 @@
                         </table>
                     </div>
                 </div>
+
+                <div class="card">
+                    <details id="gh-settings-details">
+                        <summary class="settings-summary">Cài đặt GitHub Actions Token (để bấm Kiểm tra / Mua SP / Chạy từ Website)</summary>
+                        <form id="gh-settings-form" class="grid-form" style="margin-top: 14px;">
+                            <div class="field">
+                                <label for="gh-owner">GitHub Owner</label>
+                                <input id="gh-owner" type="text" value="hien-huynh" required />
+                            </div>
+                            <div class="field">
+                                <label for="gh-repo">Repository</label>
+                                <input id="gh-repo" type="text" value="auto-stamina" required />
+                            </div>
+                            <div class="field">
+                                <label for="gh-workflow">Workflow file</label>
+                                <input id="gh-workflow" type="text" value="stamina.yml" required />
+                            </div>
+                            <div class="field">
+                                <label for="gh-pat">GitHub Fine-grained PAT (Actions: Read &amp; Write)</label>
+                                <input id="gh-pat" type="password" placeholder="github_pat_..." />
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">Lưu cấu hình GitHub</button>
+                            </div>
+                        </form>
+                    </details>
+                </div>
             </section>
 
             <!-- TAB 4: LỊCH SỬ HOẠT ĐỘNG -->
@@ -315,6 +396,6 @@
 
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
-    <script src="app.js?v=2"></script>
+    <script src="app.js?v=3"></script>
 </body>
 </html>

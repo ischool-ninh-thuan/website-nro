@@ -8,6 +8,31 @@
         6: "Đỏ"
     };
 
+    // 41 mốc mua Thể Lực chuẩn theo ConfigData.json (goods2 id=1001, 1 KC = 1 SP)
+    const SP_BUY_TIERS = [
+        { lan: 1, sp: 75, kc: 75, vip: 0 }, { lan: 2, sp: 90, kc: 90, vip: 0 },
+        { lan: 3, sp: 95, kc: 95, vip: 0 }, { lan: 4, sp: 105, kc: 105, vip: 0 },
+        { lan: 5, sp: 110, kc: 110, vip: 0 }, { lan: 6, sp: 120, kc: 120, vip: 3 },
+        { lan: 7, sp: 125, kc: 125, vip: 3 }, { lan: 8, sp: 135, kc: 135, vip: 4 },
+        { lan: 9, sp: 140, kc: 140, vip: 4 }, { lan: 10, sp: 150, kc: 150, vip: 5 },
+        { lan: 11, sp: 155, kc: 155, vip: 5 }, { lan: 12, sp: 165, kc: 165, vip: 6 },
+        { lan: 13, sp: 170, kc: 170, vip: 6 }, { lan: 14, sp: 180, kc: 180, vip: 7 },
+        { lan: 15, sp: 185, kc: 185, vip: 7 }, { lan: 16, sp: 195, kc: 195, vip: 8 },
+        { lan: 17, sp: 200, kc: 200, vip: 8 }, { lan: 18, sp: 210, kc: 210, vip: 9 },
+        { lan: 19, sp: 215, kc: 215, vip: 9 }, { lan: 20, sp: 225, kc: 225, vip: 10 },
+        { lan: 21, sp: 230, kc: 230, vip: 10 }, { lan: 22, sp: 240, kc: 240, vip: 11 },
+        { lan: 23, sp: 245, kc: 245, vip: 11 }, { lan: 24, sp: 255, kc: 255, vip: 12 },
+        { lan: 25, sp: 260, kc: 260, vip: 12 }, { lan: 26, sp: 270, kc: 270, vip: 13 },
+        { lan: 27, sp: 275, kc: 275, vip: 13 }, { lan: 28, sp: 285, kc: 285, vip: 14 },
+        { lan: 29, sp: 290, kc: 290, vip: 14 }, { lan: 30, sp: 300, kc: 300, vip: 15 },
+        { lan: 31, sp: 305, kc: 305, vip: 15 }, { lan: 32, sp: 310, kc: 310, vip: 16 },
+        { lan: 33, sp: 315, kc: 315, vip: 16 }, { lan: 34, sp: 320, kc: 320, vip: 17 },
+        { lan: 35, sp: 325, kc: 325, vip: 17 }, { lan: 36, sp: 330, kc: 330, vip: 18 },
+        { lan: 37, sp: 335, kc: 335, vip: 18 }, { lan: 38, sp: 340, kc: 340, vip: 19 },
+        { lan: 39, sp: 345, kc: 345, vip: 19 }, { lan: 40, sp: 350, kc: 350, vip: 20 },
+        { lan: 41, sp: 355, kc: 355, vip: 20 }
+    ];
+
     const state = {
         sb: null,
         user: null,
@@ -18,7 +43,14 @@
         activeAccountId: "",
         targets: [],
         defaults: [],
-        logs: []
+        logs: [],
+        ghSettings: {
+            owner: "hien-huynh",
+            repo: "auto-stamina",
+            workflow: "stamina.yml",
+            pat: ""
+        },
+        checkingPollTimer: null
     };
 
     const $ = (id) => document.getElementById(id);
@@ -149,8 +181,27 @@
     // LOAD DATA FROM SUPABASE
     // =========================================================
     async function loadAllData() {
-        await Promise.all([loadCatalog(), loadAccounts()]);
+        await Promise.all([loadCatalog(), loadAccounts(), loadGhSettings()]);
         await Promise.all([loadTargets(), loadDefaults(), loadLogs()]);
+        renderActionCenter();
+        fetchLatestGithubRunStatus();
+    }
+
+    async function loadGhSettings() {
+        const { data, error } = await state.sb.from("app_settings").select("*");
+        if (error) return;
+        const map = Object.create(null);
+        for (const r of (data || [])) map[r.key] = r.value;
+
+        state.ghSettings.owner = map.github_owner || "hien-huynh";
+        state.ghSettings.repo = map.github_repo || "auto-stamina";
+        state.ghSettings.workflow = map.github_workflow || "stamina.yml";
+        state.ghSettings.pat = map.github_pat || "";
+
+        $("gh-owner").value = state.ghSettings.owner;
+        $("gh-repo").value = state.ghSettings.repo;
+        $("gh-workflow").value = state.ghSettings.workflow;
+        $("gh-pat").value = state.ghSettings.pat;
     }
 
     async function loadCatalog() {
@@ -198,6 +249,7 @@
 
         renderAccountSelectors();
         renderAccountsTable();
+        renderActionCenter();
     }
 
     async function loadTargets() {
@@ -222,6 +274,7 @@
 
         state.targets = data || [];
         renderTargetsTable();
+        updateSpCalculator();
     }
 
     async function loadDefaults() {
@@ -245,6 +298,7 @@
 
         state.defaults = data || [];
         renderDefaultsTable();
+        updateSpCalculator();
     }
 
     async function loadLogs() {
@@ -902,8 +956,329 @@
             else {
                 showToast("Đã xóa tài khoản.");
                 await loadAccounts();
-                await loadTargets();
+                await Promise.all([loadTargets(), loadDefaults()]);
             }
+        }
+    });
+
+    // =========================================================
+    // ACTION CENTER: KIỂM TRA SP, TÍNH TOÁN MUA THỂ LỰC & KÍCH HOẠT ACTIONS
+    // =========================================================
+    function getActiveAccount() {
+        return state.accounts.find((a) => a.id === state.activeAccountId) || null;
+    }
+
+    function renderActionCenter() {
+        const acc = getActiveAccount();
+        const statusEl = $("sp-status-summary");
+        if (!acc) {
+            statusEl.textContent = "Chưa có tài khoản game — hãy thêm tài khoản trước.";
+            $("btn-check-sp").disabled = true;
+            $("btn-run-action").disabled = true;
+            updateSpCalculator();
+            return;
+        }
+
+        $("btn-check-sp").disabled = false;
+        $("btn-run-action").disabled = false;
+
+        const sp = Number(acc.last_sp) || 0;
+        const stone = Number(acc.last_stone) || 0;
+        const bought = Number(acc.last_sp_bought) || 0;
+        const maxBuy = Number(acc.last_sp_max_buy) || 5;
+        const checkedStr = acc.last_checked_at ? ` • Cập nhật ${formatDate(acc.last_checked_at)}` : " • Chưa kiểm tra trực tiếp";
+        statusEl.textContent = `${sp} SP • ${bought}/${maxBuy} lượt mua • ${stone.toLocaleString("vi-VN")} KC${checkedStr}`;
+
+        const remainSlots = Math.max(0, maxBuy - bought);
+        const inp = $("buy-sp-count");
+        inp.max = String(remainSlots);
+        if (Number(inp.value) > remainSlots) inp.value = String(remainSlots);
+        if (Number(inp.value) < 0) inp.value = "0";
+
+        updateSpCalculator();
+    }
+
+    function computeBuySpPreview(acc, buyCount, spPerFrag) {
+        const curSp = acc ? (Number(acc.last_sp) || 0) : 0;
+        const curStone = acc ? (Number(acc.last_stone) || 0) : 0;
+        const bought = acc ? (Number(acc.last_sp_bought) || 0) : 0;
+        const maxBuy = acc ? (Number(acc.last_sp_max_buy) || 5) : 5;
+        const remainSlots = Math.max(0, maxBuy - bought);
+        const actualCount = Math.min(Math.max(0, buyCount), remainSlots);
+
+        let kcCost = 0;
+        let addedSp = 0;
+        for (let i = 1; i <= actualCount; i++) {
+            const tierIdx = bought + i - 1;
+            const tier = SP_BUY_TIERS[tierIdx];
+            if (!tier) break;
+            kcCost += tier.kc;
+            addedSp += tier.sp;
+        }
+
+        const totalSp = curSp + addedSp;
+        const estFrags = spPerFrag > 0 ? Math.floor(totalSp / spPerFrag) : 0;
+        return { actualCount, remainSlots, kcCost, addedSp, totalSp, curStone, estFrags };
+    }
+
+    function updateSpCalculator() {
+        const acc = getActiveAccount();
+        const buyCount = Math.max(0, Number($("buy-sp-count").value) || 0);
+        const spPerFrag = Math.max(1, Number($("sp-per-frag-input").value) || 8);
+        const calc = computeBuySpPreview(acc, buyCount, spPerFrag);
+
+        const kcEl = $("calc-kc-cost");
+        kcEl.textContent = `${calc.kcCost.toLocaleString("vi-VN")} KC`;
+        if (acc && acc.last_checked_at && calc.kcCost > calc.curStone) {
+            kcEl.style.color = "#f87171";
+            kcEl.textContent += " (Không đủ KC!)";
+        } else {
+            kcEl.style.color = "";
+        }
+
+        $("calc-added-sp").textContent = `+${calc.addedSp} SP`;
+        $("calc-total-sp").textContent = `${calc.totalSp} SP`;
+        $("calc-est-frags").textContent = `~${calc.estFrags} mảnh`;
+
+        const runBtn = $("btn-run-action");
+        if (calc.actualCount > 0) {
+            runBtn.textContent = `⚡ Mua ${calc.actualCount} lượt (+${calc.addedSp} SP) & Chạy săn mảnh`;
+        } else {
+            runBtn.textContent = "▶ Chạy săn mảnh";
+        }
+
+        // Phân bổ số mảnh dự kiến theo thứ tự mục tiêu đang săn -> mảnh mặc định
+        const forecastBox = $("sp-forecast-box");
+        const forecastList = $("sp-forecast-list");
+        let leftFrags = calc.estFrags;
+        const rowsHtml = [];
+
+        const pendingTargets = state.targets.filter((t) => (Number(t.current_qty) || 0) < (Number(t.target_qty) || 0));
+        for (const t of pendingTargets) {
+            const frag = state.catalogMap[t.fragment_id];
+            const name = frag ? frag.name : `Mảnh #${t.fragment_id}`;
+            const qClass = frag ? `q-${frag.quality}` : "";
+            const cur = Number(t.current_qty) || 0;
+            const goal = Number(t.target_qty) || 0;
+            const missing = Math.max(0, goal - cur);
+            const gain = Math.min(missing, leftFrags);
+            leftFrags -= gain;
+            const afterQty = cur + gain;
+            const doneMark = afterQty >= goal ? " ✓ Đủ" : "";
+
+            rowsHtml.push(`
+                <div class="forecast-item">
+                    <span class="${qClass}"><strong>${escapeHtml(name)}</strong></span>
+                    <span>+${gain} mảnh → ${afterQty}/${goal}${doneMark}</span>
+                </div>
+            `);
+        }
+
+        if (leftFrags > 0 && state.defaults.length > 0) {
+            const firstDef = state.defaults[0];
+            const defFrag = state.catalogMap[firstDef.fragment_id];
+            const defName = defFrag ? formatFragmentLabel(defFrag) : `Mảnh #${firstDef.fragment_id}`;
+            rowsHtml.push(`
+                <div class="forecast-item">
+                    <span class="muted">Dư chuyển sang Mảnh mặc định (${escapeHtml(defName)}...)</span>
+                    <span class="text-info"><strong>+${leftFrags} mảnh</strong></span>
+                </div>
+            `);
+        }
+
+        if (rowsHtml.length > 0) {
+            forecastList.innerHTML = rowsHtml.join("");
+            forecastBox.classList.remove("hidden");
+        } else {
+            forecastBox.classList.add("hidden");
+        }
+    }
+
+    $("btn-sp-dec").addEventListener("click", () => {
+        const inp = $("buy-sp-count");
+        inp.value = String(Math.max(0, (Number(inp.value) || 0) - 1));
+        updateSpCalculator();
+    });
+
+    $("btn-sp-inc").addEventListener("click", () => {
+        const inp = $("buy-sp-count");
+        const maxVal = Number(inp.max);
+        const nextVal = (Number(inp.value) || 0) + 1;
+        inp.value = String(Number.isFinite(maxVal) && maxVal >= 0 ? Math.min(maxVal, nextVal) : nextVal);
+        updateSpCalculator();
+    });
+
+    $("buy-sp-count").addEventListener("input", updateSpCalculator);
+    $("sp-per-frag-input").addEventListener("input", updateSpCalculator);
+
+    $("gh-settings-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const now = new Date().toISOString();
+        const rows = [
+            { key: "github_owner", value: $("gh-owner").value.trim() || "hien-huynh", updated_at: now },
+            { key: "github_repo", value: $("gh-repo").value.trim() || "auto-stamina", updated_at: now },
+            { key: "github_workflow", value: $("gh-workflow").value.trim() || "stamina.yml", updated_at: now },
+            { key: "github_pat", value: $("gh-pat").value.trim(), updated_at: now }
+        ];
+        const { error } = await state.sb.from("app_settings").upsert(rows, { onConflict: "key" });
+        if (error) {
+            showToast(`Lỗi lưu cấu hình GitHub: ${error.message}`, true);
+            return;
+        }
+        await loadGhSettings();
+        showToast("Đã lưu cấu hình GitHub Actions!");
+        fetchLatestGithubRunStatus();
+    });
+
+    async function triggerGithubWorkflow(inputs) {
+        const { owner, repo, workflow, pat } = state.ghSettings;
+        if (!pat) {
+            document.querySelector('.tab-btn[data-tab="accounts"]').click();
+            $("gh-settings-details").open = true;
+            $("gh-pat").focus();
+            throw new Error("Chưa nhập GitHub PAT! Hãy dán Fine-grained PAT vào mục Cài đặt GitHub Actions.");
+        }
+
+        const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`;
+        const res = await fetch(url, {
+            method: "POST",
+            headers: {
+                Accept: "application/vnd.github+json",
+                Authorization: `Bearer ${pat}`,
+                "Content-Type": "application/json",
+                "X-GitHub-Api-Version": "2022-11-28"
+            },
+            body: JSON.stringify({ ref: "main", inputs })
+        });
+
+        if (!res.ok) {
+            const errTxt = await res.text();
+            throw new Error(`GitHub API lỗi HTTP ${res.status}: ${errTxt}`);
+        }
+    }
+
+    async function fetchLatestGithubRunStatus() {
+        const pill = $("gh-run-status-pill");
+        const { owner, repo, workflow, pat } = state.ghSettings;
+        if (!pat) {
+            pill.classList.add("hidden");
+            return;
+        }
+        try {
+            const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/${encodeURIComponent(workflow)}/runs?per_page=1`;
+            const res = await fetch(url, {
+                headers: {
+                    Accept: "application/vnd.github+json",
+                    Authorization: `Bearer ${pat}`,
+                    "X-GitHub-Api-Version": "2022-11-28"
+                }
+            });
+            if (!res.ok) return;
+            const json = await res.json();
+            const run = json && Array.isArray(json.workflow_runs) ? json.workflow_runs[0] : null;
+            if (!run) return;
+
+            pill.classList.remove("hidden", "badge-done", "badge-pending", "badge-err", "badge-off");
+            if (run.status === "in_progress" || run.status === "queued") {
+                pill.classList.add("badge-pending");
+                pill.textContent = "Actions: Đang chạy...";
+            } else if (run.conclusion === "success") {
+                pill.classList.add("badge-done");
+                pill.textContent = "Actions: Hoàn tất";
+            } else {
+                pill.classList.add("badge-err");
+                pill.textContent = `Actions: ${run.conclusion || run.status}`;
+            }
+        } catch (_e) {}
+    }
+
+    $("btn-check-sp").addEventListener("click", async () => {
+        const acc = getActiveAccount();
+        if (!acc) return;
+
+        const btn = $("btn-check-sp");
+        const note = $("action-progress-note");
+        const prevCheckedAt = acc.last_checked_at || "";
+
+        btn.disabled = true;
+        btn.textContent = "Đang kiểm tra...";
+        note.textContent = "Đã gửi yêu cầu kiểm tra tới GitHub Actions — đang đợi kết quả (thường mất ~15-25 giây)...";
+        note.classList.remove("hidden");
+
+        try {
+            await triggerGithubWorkflow({
+                mode: "check_sp",
+                target_account_id: acc.id,
+                buy_sp_count: "0",
+                force_plunder: false
+            });
+            showToast(`Đã gửi lệnh kiểm tra SP cho [${acc.label}]!`);
+
+            clearInterval(state.checkingPollTimer);
+            let tries = 0;
+            state.checkingPollTimer = setInterval(async () => {
+                tries++;
+                fetchLatestGithubRunStatus();
+                const { data } = await state.sb.from("game_accounts").select("*").eq("id", acc.id).single();
+                if (data && data.last_checked_at && data.last_checked_at !== prevCheckedAt) {
+                    clearInterval(state.checkingPollTimer);
+                    await Promise.all([loadAccounts(), loadTargets()]);
+                    btn.disabled = false;
+                    btn.textContent = "Kiểm tra";
+                    note.classList.add("hidden");
+                    showToast(`Đã cập nhật: ${data.last_sp} SP • ${data.last_sp_bought}/${data.last_sp_max_buy} lượt mua!`);
+                    return;
+                }
+                if (tries >= 24) {
+                    clearInterval(state.checkingPollTimer);
+                    btn.disabled = false;
+                    btn.textContent = "Kiểm tra";
+                    note.textContent = "Hết thời gian chờ tự động — bạn có thể bấm Làm mới sau vài giây.";
+                }
+            }, 3000);
+        } catch (err) {
+            showToast(err.message, true);
+            btn.disabled = false;
+            btn.textContent = "Kiểm tra";
+            note.classList.add("hidden");
+        }
+    });
+
+    $("btn-run-action").addEventListener("click", async () => {
+        const acc = getActiveAccount();
+        const onlyActive = $("chk-only-active-acc").checked;
+        const forcePlunder = $("chk-force-plunder").checked;
+        const buyCount = Math.max(0, Number($("buy-sp-count").value) || 0);
+
+        if ((onlyActive || buyCount > 0) && !acc) {
+            showToast("Vui lòng chọn 1 tài khoản game trước!", true);
+            return;
+        }
+
+        const spPerFrag = Math.max(1, Number($("sp-per-frag-input").value) || 8);
+        const calc = computeBuySpPreview(acc, buyCount, spPerFrag);
+        if (calc.actualCount > 0) {
+            const ok = confirm(`Xác nhận mua ${calc.actualCount} lượt Thể Lực (+${calc.addedSp} SP, tốn ${calc.kcCost} KC) cho [${acc.label}] rồi chạy săn mảnh?`);
+            if (!ok) return;
+        }
+
+        const btn = $("btn-run-action");
+        btn.disabled = true;
+        try {
+            await triggerGithubWorkflow({
+                mode: "normal",
+                target_account_id: (onlyActive || calc.actualCount > 0) ? acc.id : "",
+                buy_sp_count: String(calc.actualCount),
+                force_plunder: Boolean(forcePlunder)
+            });
+            $("buy-sp-count").value = "0";
+            updateSpCalculator();
+            showToast("Đã kích hoạt GitHub Actions chạy thành công!");
+            setTimeout(fetchLatestGithubRunStatus, 3000);
+        } catch (err) {
+            showToast(err.message, true);
+        } finally {
+            btn.disabled = false;
         }
     });
 

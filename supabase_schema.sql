@@ -25,6 +25,12 @@ create table if not exists public.game_accounts (
     game_pass text not null,
     server_id int not null check (server_id >= 1 and server_id <= 10),
     is_active boolean not null default true,
+    last_sp int not null default 0,
+    last_stone int not null default 0,
+    last_vip_lv int not null default 0,
+    last_sp_bought int not null default 0,
+    last_sp_max_buy int not null default 5,
+    last_checked_at timestamptz,
     created_at timestamptz not null default now()
 );
 
@@ -67,6 +73,13 @@ create table if not exists public.run_logs (
     summary text not null default ''
 );
 
+-- 6. Cài đặt ứng dụng (lưu GitHub PAT để kích hoạt Actions từ Website, bảo vệ bằng RLS)
+create table if not exists public.app_settings (
+    key text primary key,
+    value text not null default '',
+    updated_at timestamptz not null default now()
+);
+
 -- Cấp quyền thao tác bảng cho role authenticated và service_role (RLS vẫn bảo vệ dữ liệu)
 grant usage on schema public to anon, authenticated, service_role;
 grant select, insert, update, delete on public.fragment_catalog to authenticated, service_role;
@@ -74,6 +87,7 @@ grant select, insert, update, delete on public.game_accounts to authenticated, s
 grant select, insert, update, delete on public.hunt_targets to authenticated, service_role;
 grant select, insert, update, delete on public.default_fragments to authenticated, service_role;
 grant select, insert, update, delete on public.run_logs to authenticated, service_role;
+grant select, insert, update, delete on public.app_settings to authenticated, service_role;
 
 -- Bật Row Level Security (chỉ tài khoản đã đăng nhập Supabase Auth mới được truy cập từ Web)
 alter table public.fragment_catalog enable row level security;
@@ -81,6 +95,7 @@ alter table public.game_accounts enable row level security;
 alter table public.hunt_targets enable row level security;
 alter table public.default_fragments enable row level security;
 alter table public.run_logs enable row level security;
+alter table public.app_settings enable row level security;
 
 drop policy if exists "authenticated_all_fragment_catalog" on public.fragment_catalog;
 create policy "authenticated_all_fragment_catalog"
@@ -105,4 +120,9 @@ create policy "authenticated_all_default_fragments"
 drop policy if exists "authenticated_all_run_logs" on public.run_logs;
 create policy "authenticated_all_run_logs"
     on public.run_logs for all to authenticated
+    using (true) with check (true);
+
+drop policy if exists "authenticated_all_app_settings" on public.app_settings;
+create policy "authenticated_all_app_settings"
+    on public.app_settings for all to authenticated
     using (true) with check (true);
