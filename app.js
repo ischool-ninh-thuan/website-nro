@@ -349,9 +349,14 @@
     $("btn-refresh").addEventListener("click", loadAllData);
 
     function renderCatalogSelect() {
-        const optsHtml = state.catalog.length === 0
+        const sortedCatalog = state.catalog.slice().sort((a, b) => {
+            const qDiff = (Number(b.quality) || 0) - (Number(a.quality) || 0);
+            if (qDiff !== 0) return qDiff;
+            return (Number(b.id) || 0) - (Number(a.id) || 0);
+        });
+        const optsHtml = sortedCatalog.length === 0
             ? `<option value="">-- Chưa nạp danh mục mảnh --</option>`
-            : state.catalog
+            : sortedCatalog
                 .map((c) => `<option value="${c.id}">${escapeHtml(formatFragmentLabel(c))}</option>`)
                 .join("");
 
