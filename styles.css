@@ -1663,6 +1663,16 @@ select:focus {
     gap: 8px;
 }
 
+.daily-action-btns #btn-claim-all-daily {
+    background: linear-gradient(135deg, #03a10e 0%, #008009 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(3, 161, 14, 0.28);
+}
+
+.daily-action-btns #btn-claim-all-daily:hover:not(:disabled) {
+    background: linear-gradient(135deg, #02930c 0%, #007008 100%);
+}
+
 .daily-action-btns #btn-toggle-all-daily-groups:last-child,
 .daily-action-btns #btn-toggle-all-daily-groups:has(+ .hidden) {
     grid-column: 1 / -1;

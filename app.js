@@ -1900,8 +1900,8 @@
         "huân chương": "assets/items/huan_chuong.webp",
         "xương thú lớn": "assets/items/xuong_thu_lon.webp",
         "xương thần": "assets/items/xuong_than.webp",
-        "thâm ý nhẫn thuật": "assets/fragments/30104.webp",
-        "bí kíp ninja": "assets/fragments/30105.webp"
+        "thâm ý nhẫn thuật": "assets/items/tham_y.webp",
+        "bí kíp ninja": "assets/items/bi_kip.webp"
     };
 
     function formatCompactQty(qtyStr) {
