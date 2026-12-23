@@ -35,6 +35,8 @@ create table if not exists public.hunt_targets (
     fragment_id bigint not null references public.fragment_catalog(id) on delete cascade,
     target_qty int not null check (target_qty > 0),
     current_qty int not null default 0 check (current_qty >= 0),
+    min_drop int not null default 1 check (min_drop >= 1),
+    sort_order int not null default 0,
     updated_at timestamptz not null default now(),
     unique (account_id, fragment_id)
 );
@@ -44,6 +46,7 @@ create table if not exists public.default_fragments (
     id uuid primary key default gen_random_uuid(),
     account_id uuid not null references public.game_accounts(id) on delete cascade,
     fragment_id bigint not null references public.fragment_catalog(id) on delete cascade,
+    min_drop int not null default 1 check (min_drop >= 1),
     sort_order int not null default 0,
     created_at timestamptz not null default now(),
     unique (account_id, fragment_id)

@@ -211,6 +211,8 @@
             .from("hunt_targets")
             .select("*")
             .eq("account_id", state.activeAccountId)
+            .order("sort_order", { ascending: true })
+            .order("updated_at", { ascending: true })
             .order("fragment_id", { ascending: true });
 
         if (error) {
@@ -374,26 +376,31 @@
         $("stat-missing-qty").textContent = totalMissing;
 
         if (state.targets.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" class="muted" style="text-align:center;">Chưa có mục tiêu nào cho tài khoản này.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="9" class="muted" style="text-align:center;">Chưa có mục tiêu nào cho tài khoản này.</td></tr>`;
             return;
         }
 
-        tbody.innerHTML = state.targets.map((t) => {
+        tbody.innerHTML = state.targets.map((t, idx) => {
             const frag = state.catalogMap[t.fragment_id];
             const name = frag ? frag.name : `Mảnh #${t.fragment_id}`;
             const qClass = frag ? `q-${frag.quality}` : "";
             const cur = Number(t.current_qty) || 0;
             const goal = Number(t.target_qty) || 0;
+            const minDrop = Math.max(1, Number(t.min_drop) || 1);
             const missing = Math.max(0, goal - cur);
             const pct = goal > 0 ? Math.min(100, Math.round((cur / goal) * 100)) : 100;
             const isDone = missing === 0;
 
             return `
                 <tr>
+                    <td data-label="Thứ tự"><strong>#${idx + 1}</strong></td>
                     <td data-label="Tên mảnh thuật" class="${qClass}"><strong>${escapeHtml(name)}</strong></td>
                     <td data-label="Hiện có">${cur}</td>
                     <td data-label="Mục tiêu">
                         <input type="number" min="1" class="qty-inline" value="${goal}" data-target-qty="${t.id}" />
+                    </td>
+                    <td data-label="Min/trận">
+                        <input type="number" min="1" max="5" class="qty-inline" value="${minDrop}" data-target-min="${t.id}" />
                     </td>
                     <td data-label="Còn thiếu"><strong>${missing}</strong></td>
                     <td data-label="Tiến độ">
@@ -410,6 +417,8 @@
                         </span>
                     </td>
                     <td data-label="Thao tác" class="actions-cell">
+                        <button class="btn btn-outline btn-sm" data-move-target="${t.id}" data-dir="-1" ${idx === 0 ? "disabled" : ""}>↑</button>
+                        <button class="btn btn-outline btn-sm" data-move-target="${t.id}" data-dir="1" ${idx === state.targets.length - 1 ? "disabled" : ""}>↓</button>
                         <button class="btn btn-outline btn-sm" data-save-target="${t.id}">Cập nhật</button>
                         <button class="btn btn-danger-outline btn-sm" data-del-target="${t.id}">Xóa</button>
                     </td>
@@ -460,7 +469,7 @@
     function renderDefaultsTable() {
         const tbody = $("defaults-tbody");
         if (state.defaults.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="3" class="muted" style="text-align:center;">Chưa có mảnh mặc định nào cho tài khoản này.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="4" class="muted" style="text-align:center;">Chưa có mảnh mặc định nào cho tài khoản này.</td></tr>`;
             return;
         }
 
@@ -468,13 +477,18 @@
             const frag = state.catalogMap[d.fragment_id];
             const label = frag ? formatFragmentLabel(frag) : `Mảnh #${d.fragment_id}`;
             const qClass = frag ? `q-${frag.quality}` : "";
+            const minDrop = Math.max(1, Number(d.min_drop) || 1);
             return `
                 <tr>
                     <td data-label="Thứ tự"><strong>#${idx + 1}</strong></td>
                     <td data-label="Tên mảnh thuật" class="${qClass}"><strong>${escapeHtml(label)}</strong></td>
+                    <td data-label="Min/trận">
+                        <input type="number" min="1" max="5" class="qty-inline" value="${minDrop}" data-default-min="${d.id}" />
+                    </td>
                     <td data-label="Thao tác" class="actions-cell">
                         <button class="btn btn-outline btn-sm" data-move-default="${d.id}" data-dir="-1" ${idx === 0 ? "disabled" : ""}>↑</button>
                         <button class="btn btn-outline btn-sm" data-move-default="${d.id}" data-dir="1" ${idx === state.defaults.length - 1 ? "disabled" : ""}>↓</button>
+                        <button class="btn btn-outline btn-sm" data-save-default="${d.id}">Lưu</button>
                         <button class="btn btn-danger-outline btn-sm" data-del-default="${d.id}">Xóa</button>
                     </td>
                 </tr>
@@ -550,6 +564,9 @@
 
         const fragment_id = Number($("target-fragment-select").value);
         const target_qty = Math.max(1, Number($("target-qty-input").value) || 1);
+        const min_drop = Math.max(1, Number($("target-min-drop-input").value) || 1);
+        const existing = state.targets.find((t) => Number(t.fragment_id) === fragment_id);
+        const maxOrder = state.targets.reduce((m, t) => Math.max(m, Number(t.sort_order) || 0), 0);
 
         const { error } = await state.sb
             .from("hunt_targets")
@@ -557,6 +574,8 @@
                 account_id: state.activeAccountId,
                 fragment_id,
                 target_qty,
+                min_drop,
+                sort_order: existing ? existing.sort_order : maxOrder + 1,
                 updated_at: new Date().toISOString()
             }, { onConflict: "account_id,fragment_id" });
 
@@ -569,20 +588,43 @@
     });
 
     $("targets-tbody").addEventListener("click", async (e) => {
+        const moveId = e.target.dataset.moveTarget;
         const saveId = e.target.dataset.saveTarget;
         const delId = e.target.dataset.delTarget;
 
+        if (moveId) {
+            const dir = Number(e.target.dataset.dir);
+            const idx = state.targets.findIndex((t) => t.id === moveId);
+            const swapIdx = idx + dir;
+            if (idx < 0 || swapIdx < 0 || swapIdx >= state.targets.length) return;
+
+            const cur = state.targets[idx];
+            const other = state.targets[swapIdx];
+            const [r1, r2] = await Promise.all([
+                state.sb.from("hunt_targets").update({ sort_order: swapIdx + 1 }).eq("id", cur.id),
+                state.sb.from("hunt_targets").update({ sort_order: idx + 1 }).eq("id", other.id)
+            ]);
+            if (r1.error || r2.error) {
+                showToast(`Lỗi đổi thứ tự: ${(r1.error || r2.error).message}`, true);
+            } else {
+                await loadTargets();
+            }
+            return;
+        }
+
         if (saveId) {
-            const inp = document.querySelector(`input[data-target-qty="${saveId}"]`);
-            const qty = Math.max(1, Number(inp ? inp.value : 1) || 1);
+            const inpQty = document.querySelector(`input[data-target-qty="${saveId}"]`);
+            const inpMin = document.querySelector(`input[data-target-min="${saveId}"]`);
+            const qty = Math.max(1, Number(inpQty ? inpQty.value : 1) || 1);
+            const minDrop = Math.max(1, Number(inpMin ? inpMin.value : 1) || 1);
             const { error } = await state.sb
                 .from("hunt_targets")
-                .update({ target_qty: qty, updated_at: new Date().toISOString() })
+                .update({ target_qty: qty, min_drop: minDrop, updated_at: new Date().toISOString() })
                 .eq("id", saveId);
 
             if (error) showToast(`Lỗi cập nhật: ${error.message}`, true);
             else {
-                showToast("Đã cập nhật số lượng mục tiêu!");
+                showToast("Đã cập nhật mục tiêu & min mảnh!");
                 await loadTargets();
             }
         }
@@ -629,11 +671,18 @@
         if (ids.length === 0) return;
 
         const target_qty = Math.max(1, Number($("catalog-bulk-qty").value) || 1);
+        const min_drop = Math.max(1, Number($("catalog-bulk-min-drop").value) || 1);
+        let maxOrder = state.targets.reduce((m, t) => Math.max(m, Number(t.sort_order) || 0), 0);
+        const existingMap = Object.create(null);
+        for (const t of state.targets) existingMap[t.fragment_id] = t;
+
         const now = new Date().toISOString();
         const payload = ids.map((fragment_id) => ({
             account_id: state.activeAccountId,
             fragment_id,
             target_qty,
+            min_drop,
+            sort_order: existingMap[fragment_id] ? existingMap[fragment_id].sort_order : ++maxOrder,
             updated_at: now
         }));
 
@@ -669,12 +718,14 @@
         if (ids.length === 0) return;
 
         let maxOrder = state.defaults.reduce((m, d) => Math.max(m, Number(d.sort_order) || 0), 0);
+        const min_drop = Math.max(1, Number($("catalog-bulk-min-drop").value) || 1);
         const existingMap = Object.create(null);
         for (const d of state.defaults) existingMap[d.fragment_id] = d;
 
         const payload = ids.map((fragment_id) => ({
             account_id: state.activeAccountId,
             fragment_id,
+            min_drop,
             sort_order: existingMap[fragment_id] ? existingMap[fragment_id].sort_order : ++maxOrder
         }));
 
@@ -706,6 +757,7 @@
             return;
         }
         const fragment_id = Number($("default-fragment-select").value);
+        const min_drop = Math.max(1, Number($("default-min-drop-input").value) || 1);
         const existing = state.defaults.find((d) => Number(d.fragment_id) === fragment_id);
         const maxOrder = state.defaults.reduce((m, d) => Math.max(m, Number(d.sort_order) || 0), 0);
 
@@ -714,6 +766,7 @@
             .upsert({
                 account_id: state.activeAccountId,
                 fragment_id,
+                min_drop,
                 sort_order: existing ? existing.sort_order : maxOrder + 1
             }, { onConflict: "account_id,fragment_id" });
 
@@ -727,7 +780,23 @@
 
     $("defaults-tbody").addEventListener("click", async (e) => {
         const moveId = e.target.dataset.moveDefault;
+        const saveId = e.target.dataset.saveDefault;
         const delId = e.target.dataset.delDefault;
+
+        if (saveId) {
+            const inpMin = document.querySelector(`input[data-default-min="${saveId}"]`);
+            const minDrop = Math.max(1, Number(inpMin ? inpMin.value : 1) || 1);
+            const { error } = await state.sb
+                .from("default_fragments")
+                .update({ min_drop: minDrop })
+                .eq("id", saveId);
+            if (error) showToast(`Lỗi lưu min mảnh: ${error.message}`, true);
+            else {
+                showToast("Đã cập nhật min mảnh mặc định!");
+                await loadDefaults();
+            }
+            return;
+        }
 
         if (moveId) {
             const dir = Number(e.target.dataset.dir);

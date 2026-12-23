@@ -96,9 +96,13 @@
                             <label for="target-fragment-select">Chọn mảnh thuật</label>
                             <select id="target-fragment-select" required></select>
                         </div>
-                        <div class="field" style="width: 150px;">
-                            <label for="target-qty-input">Số lượng mục tiêu</label>
+                        <div class="field" style="width: 140px;">
+                            <label for="target-qty-input">Mục tiêu</label>
                             <input id="target-qty-input" type="number" min="1" value="10" required />
+                        </div>
+                        <div class="field" style="width: 120px;">
+                            <label for="target-min-drop-input">Min mảnh/trận</label>
+                            <input id="target-min-drop-input" type="number" min="1" max="5" value="1" required />
                         </div>
                         <button type="submit" class="btn btn-primary" style="align-self: flex-end;">Lưu mục tiêu</button>
                     </form>
@@ -113,9 +117,11 @@
                         <table>
                             <thead>
                                 <tr>
+                                    <th>Thứ tự</th>
                                     <th>Tên mảnh thuật</th>
                                     <th>Hiện có</th>
                                     <th>Mục tiêu</th>
+                                    <th>Min/trận</th>
                                     <th>Còn thiếu</th>
                                     <th>Tiến độ</th>
                                     <th>Trạng thái</th>
@@ -139,6 +145,10 @@
                             <label for="default-fragment-select">Chọn mảnh mặc định</label>
                             <select id="default-fragment-select" required></select>
                         </div>
+                        <div class="field" style="width: 120px;">
+                            <label for="default-min-drop-input">Min mảnh/trận</label>
+                            <input id="default-min-drop-input" type="number" min="1" max="5" value="1" required />
+                        </div>
                         <button type="submit" class="btn btn-outline" style="align-self: flex-end;">+ Thêm mặc định</button>
                     </form>
                     <div class="table-wrap">
@@ -147,6 +157,7 @@
                                 <tr>
                                     <th>Thứ tự</th>
                                     <th>Tên mảnh thuật</th>
+                                    <th>Min/trận</th>
                                     <th>Thao tác</th>
                                 </tr>
                             </thead>
@@ -165,7 +176,8 @@
                             <div class="muted" id="catalog-target-hint">Chạm vào mảnh bên dưới để chọn nhiều mảnh cùng lúc</div>
                         </div>
                         <div class="action-bar-controls">
-                            <input id="catalog-bulk-qty" type="number" min="1" value="10" title="Số lượng mục tiêu" />
+                            <input id="catalog-bulk-qty" type="number" min="1" value="10" title="Số lượng mục tiêu" placeholder="SL" />
+                            <input id="catalog-bulk-min-drop" type="number" min="1" max="5" value="1" title="Min mảnh mỗi trận" placeholder="Min" />
                             <button id="btn-bulk-add-targets" class="btn btn-primary" disabled>+ Thêm mục tiêu</button>
                             <button id="btn-bulk-add-defaults" class="btn btn-outline" disabled>+ Đặt mặc định</button>
                             <button id="btn-clear-selected" class="btn btn-outline hidden">Bỏ chọn</button>
