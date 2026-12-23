@@ -402,6 +402,9 @@
         $("catalog-target-hint").textContent = curAcc
             ? `Áp dụng cho: ${curAcc.label} (Server ${curAcc.server_id}) • Chạm vào mảnh để chọn`
             : "Chạm vào mảnh bên dưới để chọn nhiều mảnh cùng lúc";
+        $("sweep-account-hint").textContent = curAcc
+            ? `Tài khoản đang chọn: ${curAcc.label} (Server ${curAcc.server_id}) • Dùng trực tiếp Sweep của game`
+            : "Hãy thêm tài khoản game ở tab Tài khoản Game";
 
         logSel.innerHTML = `<option value="all">Tất cả tài khoản</option>` + state.accounts
             .map((a) => `<option value="${a.id}">${escapeHtml(a.label)} (S${a.server_id})</option>`)
@@ -1342,6 +1345,55 @@
         } finally {
             btn.disabled = false;
         }
+    });
+
+    // =========================================================
+    // TAB CÀN QUÉT HÀNG NGÀY (RỪNG / THÍ LUYỆN / VĨ THÚ / TRANH BÁ)
+    // =========================================================
+    const SWEEP_LABELS = {
+        sweep_all: "Càn Quét Tất Cả",
+        sweep_san_bat: "Càn Quét Rừng Săn Bắt",
+        sweep_thi_luyen: "Càn Quét Thí Luyện",
+        sweep_vi_thu: "Càn Quét Vĩ Thú",
+        sweep_tranh_ba: "Càn Quét Tranh Bá"
+    };
+
+    document.querySelectorAll("[data-sweep-mode]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const mode = btn.dataset.sweepMode;
+            const onlyActive = $("chk-sweep-only-active").checked;
+            const acc = getActiveAccount();
+
+            if (onlyActive && !acc) {
+                showToast("Vui lòng chọn 1 tài khoản game trước!", true);
+                return;
+            }
+
+            const label = SWEEP_LABELS[mode] || mode;
+            const targetDesc = onlyActive ? `[${acc.label}]` : "tất cả tài khoản đang bật";
+            if (!confirm(`Kích hoạt "${label}" cho ${targetDesc}?`)) return;
+
+            const allSweepBtns = document.querySelectorAll("[data-sweep-mode]");
+            allSweepBtns.forEach((b) => { b.disabled = true; });
+            const note = $("sweep-status-note");
+
+            try {
+                await triggerGithubWorkflow({
+                    mode,
+                    target_account_id: onlyActive ? acc.id : "",
+                    buy_sp_count: "0",
+                    force_plunder: false
+                });
+                note.textContent = `Đã gửi lệnh "${label}" cho ${targetDesc} tới GitHub Actions! Kết quả sẽ được ghi trong tab Lịch sử Hoạt động sau khi chạy xong.`;
+                note.classList.remove("hidden");
+                showToast(`Đã kích hoạt ${label}!`);
+                setTimeout(fetchLatestGithubRunStatus, 3000);
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                allSweepBtns.forEach((b) => { b.disabled = false; });
+            }
+        });
     });
 
     bootstrap();

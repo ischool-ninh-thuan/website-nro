@@ -645,6 +645,46 @@ tbody tr:hover {
     font-size: 0.95rem;
 }
 
+/* Sweep Daily Tab */
+.sweep-all-btn {
+    padding: 13px 16px;
+    font-size: 0.98rem;
+    margin-bottom: 14px;
+}
+
+.sweep-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.sweep-tile {
+    text-align: left;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.sweep-tile:hover {
+    border-color: var(--info);
+    background: rgba(56, 189, 248, 0.08);
+}
+
+.sweep-tile:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.sweep-tile-title {
+    font-weight: 700;
+    font-size: 0.96rem;
+    margin-bottom: 4px;
+}
+
 /* =========================================================
    MOBILE-FIRST RESPONSIVE OPTIMIZATION
    ========================================================= */
@@ -763,6 +803,10 @@ tbody tr:hover {
     }
 
     .sp-calc-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .sweep-grid {
         grid-template-columns: 1fr;
     }
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Học Viện Ninja — Quản Lý Mảnh Thuật</title>
-    <link rel="stylesheet" href="styles.css?v=3" />
+    <link rel="stylesheet" href="styles.css?v=4" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -57,6 +57,7 @@
 
         <nav class="tab-bar">
             <button class="tab-btn active" data-tab="targets">Mục tiêu &amp; Tiến độ</button>
+            <button class="tab-btn" data-tab="sweep">Càn Quét</button>
             <button class="tab-btn" data-tab="catalog">Danh mục Mảnh (100)</button>
             <button class="tab-btn" data-tab="accounts">Tài khoản Game</button>
             <button class="tab-btn" data-tab="logs">Lịch sử Hoạt động</button>
@@ -221,7 +222,48 @@
                 </div>
             </section>
 
-            <!-- TAB 2: DANH MỤC MẢNH THUẬT -->
+            <!-- TAB 2: CÀN QUÉT HÀNG NGÀY -->
+            <section id="tab-sweep" class="tab-panel">
+                <div class="card action-center-card">
+                    <div class="card-header wrap">
+                        <div>
+                            <h2>Càn Quét Hàng Ngày</h2>
+                            <div class="muted" id="sweep-account-hint">Dùng trực tiếp Càn quét (Sweep) • Hết Thẻ Càn Quét tự dừng, không dùng KC</div>
+                        </div>
+                        <label class="inline-check">
+                            <input type="checkbox" id="chk-sweep-only-active" checked />
+                            Chỉ chạy tài khoản đang chọn
+                        </label>
+                    </div>
+
+                    <button class="btn btn-primary btn-full sweep-all-btn" data-sweep-mode="sweep_all">
+                        ⚡ Càn Quét Tất Cả (Rừng + Thí Luyện + Vĩ Thú + Tranh Bá)
+                    </button>
+
+                    <div class="sweep-grid">
+                        <button class="sweep-tile" data-sweep-mode="sweep_san_bat">
+                            <div class="sweep-tile-title">🌲 Càn Quét Rừng Săn Bắt</div>
+                            <div class="muted">Vũ Chi Cốc • Rừng Khủng Bố (từ cao xuống thấp đến hết lượt)</div>
+                        </button>
+                        <button class="sweep-tile" data-sweep-mode="sweep_thi_luyen">
+                            <div class="sweep-tile-title">⚔️ Càn Quét Thí Luyện</div>
+                            <div class="muted">Thác Chân Thật • Thần Điện Cóc • Đội Nữ Ninja</div>
+                        </button>
+                        <button class="sweep-tile" data-sweep-mode="sweep_vi_thu">
+                            <div class="sweep-tile-title">🦊 Càn Quét Vĩ Thú</div>
+                            <div class="muted">Nhất Vĩ → Cửu Vĩ (từ ải cao nhất đã mở đến hết lượt)</div>
+                        </button>
+                        <button class="sweep-tile" data-sweep-mode="sweep_tranh_ba">
+                            <div class="sweep-tile-title">🏆 Càn Quét Tranh Bá</div>
+                            <div class="muted">Quét &amp; nhận rương liên tục • Max ải tự làm mới độ khó Khó</div>
+                        </button>
+                    </div>
+
+                    <div id="sweep-status-note" class="muted hidden" style="margin-top: 12px;"></div>
+                </div>
+            </section>
+
+            <!-- TAB 3: DANH MỤC MẢNH THUẬT -->
             <section id="tab-catalog" class="tab-panel">
                 <div class="card catalog-action-bar">
                     <div class="action-bar-top">
@@ -396,6 +438,6 @@
 
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
-    <script src="app.js?v=4"></script>
+    <script src="app.js?v=5"></script>
 </body>
 </html>
