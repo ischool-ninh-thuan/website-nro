@@ -38,15 +38,9 @@
 
     const BaseClass = makeClassExtend();
     const noop = () => {};
-    let noopProxy;
-    noopProxy = new Proxy(noop, {
-        get: (_t, k) => {
-            if (k === "extend") return BaseClass.extend;
-            if (k === Symbol.toPrimitive) return () => 0;
-            return noopProxy;
-        },
-        apply: () => noopProxy,
-        construct: () => noopProxy
+    const noopProxy = new Proxy(noop, {
+        get: (_t, k) => (k === "extend" ? BaseClass.extend : noop),
+        apply: () => undefined
     });
 
     const colorFn = (r, g, b, a) => ({ r, g, b, a });
@@ -79,7 +73,7 @@
         sys: { isNative: false, os: "web", localStorage: { getItem: () => null, setItem: noop } },
         director: {
             getWinSize: () => ({ width: 1136, height: 640 }),
-            getRunningScene: () => noopProxy,
+            getRunningScene: () => null,
             getScheduler: () => ({ scheduleUpdateForTarget: noop, unscheduleUpdateForTarget: noop })
         },
         loader: { loadTxt: noop, loadJs: noop, cache: {} },
@@ -87,7 +81,7 @@
         textureCache: noopProxy,
         audioEngine: noopProxy
     };
-    ccBase.Node.create = () => noopProxy;
+    ccBase.Node.create = () => ({ setPosition: noop, addChild: noop, removeFromParent: noop, runAction: noop });
 
     self.window = self;
     self.cc = new Proxy(ccBase, {
@@ -114,7 +108,7 @@
     self.EventDispatcher = { shared: () => ({ addListener: noop, removeListenerByDelgate: noop, dispatchEvent: noop }) };
     self.Netty = { shared: () => ({ sendPackage: noop }) };
     self.Loading = { add: noop, remove: noop };
-    self.NumUnit = new Proxy({}, { get: () => noopProxy });
+    self.NumUnit = new Proxy({}, { get: () => noop });
     self.juggler = { add: noop, remove: noop, delayCall: noop };
     self.Cache = { getServerTime: () => Date.now(), FAIL: 0, FAIl: 0, WIN_STAR: 1, WIN_WORD: 2 };
     self.BaseLayer = BaseClass.extend({});
@@ -145,9 +139,6 @@ async function ensureEngineLoaded() {
         if (!cfgRes.ok) throw new Error(`Không tải được engine/config.json (HTTP ${cfgRes.status})`);
         const rawText = await cfgRes.text();
         self.Config.initData(rawText);
-        // Tối ưu CPU: bỏ mã hóa chuỗi chống hack zip_deflate/zip_inflate trong RAM (kết quả toán học giữ nguyên 100%)
-        self.zip_deflate = (e) => Number(e) || 0;
-        self.zip_inflate = (e) => Number(e) || 0;
         if (!self.BATTLE_POSITION) self.BATTLE_POSITION = { x: -390.5, y: 250 };
         if (!self.WINSIZE) self.WINSIZE = { width: 1136, height: 640 };
         engineReady = true;

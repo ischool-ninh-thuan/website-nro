@@ -48,6 +48,7 @@
         rankingHeroCatalog: [],
         rankingSimResults: Object.create(null),
         rankingSimPower: 0,
+        rankingLoadedCacheKey: "",
         rankingWorkerPool: [],
         rankingWorkerSyncedKeys: [],
         rankingQueue: [],
@@ -538,6 +539,7 @@
         state.dailyOpenState = Object.create(null);
         state.rankingCustomLineup = { normal: null, limited: null };
         state.rankingSimResults = Object.create(null);
+        state.rankingLoadedCacheKey = "";
         state.rankingWorkerSyncedKeys = [];
         state.rankingQueue = [];
         renderAccountSelectors();
@@ -1860,6 +1862,7 @@
                 if (data && data.last_checked_at && data.last_checked_at !== prevCheckedAt) {
                     clearInterval(state.checkingPollTimer);
                     state.rankingSimResults = Object.create(null);
+                    state.rankingLoadedCacheKey = "";
                     state.rankingWorkerSyncedKeys = [];
                     state.rankingQueue = [];
                     await Promise.all([loadAccounts(), loadTargets(), loadGhSettings(), loadArenaTop20Entries()]);
@@ -3159,7 +3162,7 @@
             const size = getWorkerPoolSize();
             const pool = [];
             for (let i = 0; i < size; i++) {
-                const w = new Worker("engine/battleWorker.js?v=3");
+                const w = new Worker("engine/battleWorker.js?v=4");
                 w.onmessage = (ev) => handleBattleWorkerMessage(ev.data || {}, i);
                 w.onerror = (err) => {
                     console.error(`[WORKER-${i}-ERR]`, err);
@@ -3261,7 +3264,65 @@
         });
     }
 
-    function triggerRealEngineSimulation(acc, forceReinit = false) {
+    const RANK_SIM_CACHE_PREFIX = "nro_rank_sim_v4|";
+
+    function getRankingSimCacheKey(acc, mode) {
+        if (!acc || !acc.id) return "";
+        const raw = acc.last_arena_top20 || {};
+        const upd = String(raw.updated_at || "");
+        const ids = sortIdsFrontToBack(getActiveRankingLineupIds(acc, mode)).join(",");
+        const selVal = $("rank-trials-select") ? $("rank-trials-select").value : "adaptive";
+        return `${RANK_SIM_CACHE_PREFIX}${acc.id}|${mode}|${upd}|${ids}|${selVal}`;
+    }
+
+    function restoreRankingSimCache(acc, mode) {
+        const key = getRankingSimCacheKey(acc, mode);
+        if (!key) return false;
+        if (state.rankingLoadedCacheKey === key) return true;
+        state.rankingLoadedCacheKey = key;
+        state.rankingSimResults = Object.create(null);
+        try {
+            const raw = localStorage.getItem(key);
+            if (!raw) return false;
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.results && typeof parsed.results === "object") {
+                state.rankingSimResults = parsed.results;
+                if (Number(parsed.myTeamPower) > 0) state.rankingSimPower = Number(parsed.myTeamPower);
+                return true;
+            }
+        } catch (_e) {}
+        return false;
+    }
+
+    function saveRankingSimCache(acc, mode) {
+        const key = getRankingSimCacheKey(acc, mode);
+        if (!key) return;
+        try {
+            localStorage.setItem(key, JSON.stringify({
+                results: state.rankingSimResults,
+                myTeamPower: state.rankingSimPower,
+                savedAt: Date.now()
+            }));
+            // Dọn cache cũ nếu vượt quá 12 bản lưu
+            const allKeys = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith(RANK_SIM_CACHE_PREFIX)) {
+                    let ts = 0;
+                    try { ts = Number(JSON.parse(localStorage.getItem(k) || "{}").savedAt) || 0; } catch (_e) {}
+                    allKeys.push({ k, ts });
+                }
+            }
+            if (allKeys.length > 12) {
+                allKeys.sort((a, b) => a.ts - b.ts);
+                for (let i = 0; i < allKeys.length - 12; i++) {
+                    localStorage.removeItem(allKeys[i].k);
+                }
+            }
+        } catch (_e) {}
+    }
+
+    function triggerRealEngineSimulation(acc, forceReinit = false, forceClearCache = false) {
         if (!acc) return;
         const mode = state.rankingMode;
         const bs = acc.last_battle_state && typeof acc.last_battle_state === "object" ? acc.last_battle_state : null;
@@ -3277,7 +3338,14 @@
         if (forceReinit) state.rankingWorkerSyncedKeys = new Array(pool.length).fill("");
 
         const reqId = ++state.rankingWorkerReqId;
-        state.rankingSimResults = Object.create(null);
+        const cacheKey = getRankingSimCacheKey(acc, mode);
+        if (forceClearCache) {
+            state.rankingSimResults = Object.create(null);
+            state.rankingLoadedCacheKey = cacheKey;
+            try { if (cacheKey) localStorage.removeItem(cacheKey); } catch (_e) {}
+        } else {
+            restoreRankingSimCache(acc, mode);
+        }
 
         // Đảm bảo Worker #0 dựng Hero Catalog cho popup Xếp đội hình nếu chưa có
         if (state.rankingHeroCatalog.length === 0 || forceReinit) {
@@ -3293,15 +3361,26 @@
         const myPlayerId = Number(rawTop.my_player_id || (bs.playerAttr && (bs.playerAttr.player_id || bs.playerAttr.id)) || 0);
         const myRank = Number((rawTop[mode] && rawTop[mode].my_rank) || 0);
 
-        // Đánh dấu ngay bản thân trong Top 20 (không cần chấm)
         for (const opp of entries) {
             if (myPlayerId > 0 && Number(opp.fighter_id) === myPlayerId) {
                 state.rankingSimResults[opp.rank] = { rank: opp.rank, fighter_id: opp.fighter_id, wins: trials, total: trials, winRate: 100, elapsedMs: 0, ok: true, isMe: true };
             }
         }
 
-        const orderedOpps = buildSmartPriorityQueue(entries, myRank, myPlayerId);
-        state.rankingQueue = orderedOpps.map((opponent) => ({
+        // Chỉ đưa vào hàng đợi những đối thủ CHƯA có trong cache (hỗ trợ resume khi chấm dở!)
+        const allOrdered = buildSmartPriorityQueue(entries, myRank, myPlayerId);
+        const missingOpps = allOrdered.filter((opp) => !(state.rankingSimResults[opp.rank] && state.rankingSimResults[opp.rank].ok));
+
+        if (missingOpps.length === 0) {
+            const prog = $("rank-sim-progress");
+            if (prog) prog.classList.add("hidden");
+            const seedInfo = $("rank-seed-info");
+            if (seedInfo) seedInfo.textContent = "Đã nạp từ cache (Engine thật • Auto Skill)";
+            renderRankingTab(acc, false);
+            return;
+        }
+
+        state.rankingQueue = missingOpps.map((opponent) => ({
             accKey,
             battleState: bs,
             attackHeroIds: atkIds,
@@ -3310,18 +3389,18 @@
             adaptive,
             seedSalt: state.rankingSeedOffset
         }));
-        state.rankingDoneCount = 0;
-        state.rankingTotalCount = state.rankingQueue.length;
+        state.rankingDoneCount = allOrdered.length - missingOpps.length;
+        state.rankingTotalCount = allOrdered.length;
         state.rankingSimStartedAt = performance.now();
 
         const prog = $("rank-sim-progress");
         const progTxt = $("rank-sim-progress-text");
         const progFill = $("rank-sim-progress-fill");
+        const initPct = state.rankingTotalCount > 0 ? Math.max(5, Math.round((state.rankingDoneCount / state.rankingTotalCount) * 100)) : 5;
         if (prog) prog.classList.remove("hidden");
-        if (progTxt) progTxt.textContent = `Đang chấm song song ${pool.length} luồng (ưu tiên quanh hạng #${myRank || "?"}): 0/${state.rankingTotalCount}...`;
-        if (progFill) progFill.style.width = "5%";
+        if (progTxt) progTxt.textContent = `Đang chấm song song ${pool.length} luồng (ưu tiên quanh hạng #${myRank || "?"}): ${state.rankingDoneCount}/${state.rankingTotalCount}...`;
+        if (progFill) progFill.style.width = `${initPct}%`;
 
-        // Khởi chạy song song trên toàn bộ Worker Pool
         for (let i = 0; i < pool.length; i++) {
             dispatchNextFromQueue(i, reqId);
         }
@@ -3345,6 +3424,7 @@
 
             if (msg.isDeep) {
                 state.rankingSimResults[msg.entry.rank] = msg.entry;
+                saveRankingSimCache(getActiveAccount(), state.rankingMode);
                 const prog = $("rank-sim-progress");
                 if (prog) prog.classList.add("hidden");
                 renderRankingTab(getActiveAccount(), false);
@@ -3355,6 +3435,7 @@
             if (msg.reqId && msg.reqId !== state.rankingWorkerReqId) return;
 
             state.rankingSimResults[msg.entry.rank] = msg.entry;
+            saveRankingSimCache(getActiveAccount(), state.rankingMode);
             state.rankingDoneCount++;
             const pct = state.rankingTotalCount > 0 ? Math.round((state.rankingDoneCount / state.rankingTotalCount) * 100) : 100;
             const prog = $("rank-sim-progress");
@@ -3480,11 +3561,23 @@
             `;
         }
 
-        // Chỉ khởi chạy Web Worker khi tab BXH đang mở (lazy-load, giữ trang đầu mở tức thì)
+        // Nạp kết quả đã lưu trong localStorage (0ms) nếu khớp BXH + đội hình + số trận
+        restoreRankingSimCache(acc, mode);
+
+        // Chỉ khởi chạy Web Worker khi tab BXH đang mở và còn đối thủ chưa có trong cache
         const isRankTabOpen = Boolean($("tab-ranking") && $("tab-ranking").classList.contains("active"));
         const hasRealEntries = dbEntries.length > 0 && hasBattleState;
-        if (autoTriggerSim && isRankTabOpen && hasRealEntries && Object.keys(state.rankingSimResults).length === 0) {
-            triggerRealEngineSimulation(acc, false);
+        const missingCount = hasRealEntries
+            ? dbEntries.filter((opp) => !(myPlayerId > 0 && Number(opp.fighter_id) === myPlayerId) && !(state.rankingSimResults[opp.rank] && state.rankingSimResults[opp.rank].ok)).length
+            : 0;
+        if (hasRealEntries && missingCount === 0) {
+            const seedInfo = $("rank-seed-info");
+            if (seedInfo && !seedInfo.textContent.includes("s")) {
+                seedInfo.textContent = "Đã lưu cache (Engine thật • Auto Skill)";
+            }
+        }
+        if (autoTriggerSim && isRankTabOpen && hasRealEntries && missingCount > 0) {
+            triggerRealEngineSimulation(acc, false, false);
         }
 
         let beatableCount = 0;
@@ -3693,10 +3786,9 @@
     if ($("btn-resim-ranking")) {
         $("btn-resim-ranking").addEventListener("click", () => {
             state.rankingSeedOffset++;
-            state.rankingSimResults = Object.create(null);
             const acc = getActiveAccount();
+            triggerRealEngineSimulation(acc, false, true);
             renderRankingTab(acc, false);
-            triggerRealEngineSimulation(acc, false);
         });
     }
 
