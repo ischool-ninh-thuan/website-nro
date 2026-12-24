@@ -1411,12 +1411,14 @@
     function renderActionCenter() {
         const acc = getActiveAccount();
         const statusEl = $("sp-status-summary");
+        const spBuyLimitEl = $("sp-buy-limit-text");
         const heroSpEl = $("hero-sp-val");
         const heroKcEl = $("hero-kc-val");
         const heroGoldEl = $("hero-gold-val");
         const heroLvRow = $("hero-level-row");
         if (!acc) {
-            statusEl.textContent = "Chưa có tài khoản game — hãy thêm tài khoản trước.";
+            if (statusEl) statusEl.textContent = "Chưa có tài khoản game — hãy thêm tài khoản trước.";
+            if (spBuyLimitEl) spBuyLimitEl.textContent = "";
             if (heroSpEl) heroSpEl.textContent = "-- SP";
             if (heroKcEl) heroKcEl.textContent = "-- KC";
             if (heroGoldEl) heroGoldEl.textContent = "-- Vàng";
@@ -1476,11 +1478,15 @@
             }
         }
 
-        const sourceStr = spInfo.baseTimeIso
-            ? `${spInfo.sourceLabel} lúc ${formatDate(spInfo.baseTimeIso)}`
-            : "Chưa có dữ liệu SP";
-
-        statusEl.textContent = `${bought}/${maxBuy} lượt mua SP • ${sourceStr}`;
+        if (spBuyLimitEl) {
+            spBuyLimitEl.textContent = `(${bought}/${maxBuy})`;
+        }
+        if (statusEl) {
+            const sourceStr = spInfo.baseTimeIso
+                ? `${spInfo.sourceLabel} lúc ${formatDate(spInfo.baseTimeIso)}`
+                : "Chưa có dữ liệu SP";
+            statusEl.textContent = `${bought}/${maxBuy} lượt mua SP • ${sourceStr}`;
+        }
         renderArenaStats(acc);
 
         const remainSlots = Math.max(0, maxBuy - bought);

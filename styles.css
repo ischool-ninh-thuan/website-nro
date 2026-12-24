@@ -981,7 +981,7 @@ select:focus {
 }
 
 .hero-level-row {
-    margin-top: 10px;
+    margin-top: 0;
     padding: 9px 12px;
     border-radius: 13px;
     background: var(--surface-elevated);
@@ -1275,6 +1275,11 @@ select:focus {
     align-items: center;
     gap: 8px;
     flex-shrink: 0;
+}
+
+.sp-buy-limit-text {
+    font-weight: 600;
+    color: var(--text-secondary);
 }
 
 .sp-buy-toggle-badge {
@@ -3389,11 +3394,13 @@ details[open] .settings-summary .chevron {
 
     body:not(.phone-portrait-locked) .hero-top {
         flex-direction: row;
+        flex-wrap: wrap;
         align-items: center;
     }
 
     body:not(.phone-portrait-locked) .hero-metrics {
         flex: 1;
+        order: 1;
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
@@ -3408,6 +3415,12 @@ details[open] .settings-summary .chevron {
     body:not(.phone-portrait-locked) .hero-top #btn-check-sp {
         width: auto;
         flex-shrink: 0;
+        order: 2;
+    }
+
+    body:not(.phone-portrait-locked) .hero-level-row {
+        flex: 1 0 100%;
+        order: 3;
     }
 
     body:not(.phone-portrait-locked) .sp-calc-summary {
