@@ -1241,81 +1241,129 @@ select:focus {
     margin-top: 14px;
 }
 
-.sp-buy-toggle {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 12px 14px;
-    background: var(--surface-elevated);
-    border: 1px solid var(--glass-border);
-    border-radius: 16px;
-    font-family: inherit;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--text);
-    cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, transform 0.14s var(--spring);
-    -webkit-tap-highlight-color: transparent;
-}
-
-.sp-buy-toggle:active {
-    transform: scale(0.99);
-    background: var(--surface-tertiary);
-}
-
-.sp-buy-collapsible.is-open .sp-buy-toggle {
-    border-color: rgba(0, 113, 227, 0.25);
-    background: rgba(0, 113, 227, 0.045);
-}
-
-.sp-buy-toggle-right {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-}
-
-.sp-buy-limit-text {
-    font-weight: 600;
-    color: var(--text-secondary);
-}
-
-.sp-buy-toggle-badge {
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: var(--ios-blue);
-    background: var(--ios-blue-soft);
-    padding: 3px 8px;
-    border-radius: 999px;
-}
-
-.sp-buy-caret {
-    color: var(--text-secondary);
-    transition: transform 0.2s var(--spring), color 0.15s ease;
-    flex-shrink: 0;
-}
-
-.sp-buy-collapsible.is-open .sp-buy-caret {
-    transform: rotate(180deg);
-    color: var(--ios-blue);
-}
-
-.sp-buy-body {
-    display: none;
-}
-
-.sp-buy-collapsible.is-open .sp-buy-body {
-    display: block;
-}
-
 .sp-calc-panel {
-    margin-top: 10px;
     background: var(--surface-elevated);
     border: 1px solid var(--glass-border);
     border-radius: 16px;
     padding: 12px;
+}
+
+.sp-buy-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.sp-buy-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.sp-buy-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    object-fit: cover;
+}
+
+.sp-buy-main-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.sp-buy-preview {
+    flex: 1;
+    min-width: 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.sp-preview-cost {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--ios-orange);
+    white-space: nowrap;
+}
+
+.sp-preview-gain {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ios-green);
+    white-space: nowrap;
+}
+
+.sp-details-toggle {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--glass-border);
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.14s var(--spring);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.sp-details-toggle:active {
+    transform: scale(0.94);
+    background: var(--surface-tertiary);
+}
+
+.sp-buy-collapsible.is-open .sp-details-toggle {
+    border-color: rgba(0, 113, 227, 0.28);
+    background: var(--ios-blue-soft);
+    color: var(--ios-blue);
+}
+
+.sp-buy-caret {
+    transition: transform 0.2s var(--spring);
+}
+
+.sp-buy-collapsible.is-open .sp-buy-caret {
+    transform: rotate(180deg);
+}
+
+.sp-buy-details {
+    display: none;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--separator);
+}
+
+.sp-buy-collapsible.is-open .sp-buy-details {
+    display: block;
+}
+
+.sp-frag-rate-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.sp-frag-rate-row label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.sp-frag-rate-input {
+    width: 84px;
+    height: 36px;
 }
 
 .sp-calc-inputs {
@@ -3424,7 +3472,7 @@ details[open] .settings-summary .chevron {
     }
 
     body:not(.phone-portrait-locked) .sp-calc-summary {
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(2, 1fr);
     }
 
     body:not(.phone-portrait-locked) .action-run-btns {

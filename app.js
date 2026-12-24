@@ -1418,7 +1418,7 @@
         const heroLvRow = $("hero-level-row");
         if (!acc) {
             if (statusEl) statusEl.textContent = "Chưa có tài khoản game — hãy thêm tài khoản trước.";
-            if (spBuyLimitEl) spBuyLimitEl.textContent = "";
+            if (spBuyLimitEl) spBuyLimitEl.textContent = "0/5 lượt";
             if (heroSpEl) heroSpEl.textContent = "-- SP";
             if (heroKcEl) heroKcEl.textContent = "-- KC";
             if (heroGoldEl) heroGoldEl.textContent = "-- Vàng";
@@ -1479,7 +1479,7 @@
         }
 
         if (spBuyLimitEl) {
-            spBuyLimitEl.textContent = `(${bought}/${maxBuy})`;
+            spBuyLimitEl.textContent = `${bought}/${maxBuy} lượt`;
         }
         if (statusEl) {
             const sourceStr = spInfo.baseTimeIso
@@ -1538,13 +1538,13 @@
         const kcEl = $("gold-calc-kc");
         const gainEl = $("gold-calc-gain");
         const buyBtn = $("btn-buy-gold");
-        if (!inp || !limitPill || !kcEl || !gainEl || !buyBtn) return;
+        if (!inp || !limitPill || !kcEl || !gainEl) return;
 
         if (!acc) {
             limitPill.textContent = "0/5 lượt";
             kcEl.textContent = "0 KC";
             gainEl.textContent = "+0 Vàng";
-            buyBtn.disabled = true;
+            if (buyBtn) buyBtn.disabled = true;
             return;
         }
 
@@ -1561,8 +1561,10 @@
             kcEl.style.color = "";
         }
         gainEl.textContent = `+${calc.baseGold.toLocaleString("vi-VN")} Vàng`;
-        buyBtn.disabled = calc.actualCount <= 0;
-        buyBtn.textContent = calc.actualCount > 0 ? `Mua ${calc.actualCount} lần Vàng` : "Hết lượt mua";
+        if (buyBtn) {
+            buyBtn.disabled = calc.actualCount <= 0;
+            buyBtn.textContent = calc.actualCount > 0 ? `Mua ${calc.actualCount} lần Vàng` : "Hết lượt mua";
+        }
     }
 
     function computeBuySpPreview(acc, buyCount, spPerFrag) {
@@ -1667,17 +1669,6 @@
         } else {
             forecastBox.classList.add("hidden");
         }
-
-        const spToggleBadge = $("sp-buy-toggle-badge");
-        if (spToggleBadge) {
-            if (buyCount > 0) {
-                spToggleBadge.textContent = `+${buyCount} lượt`;
-                spToggleBadge.classList.remove("hidden");
-            } else {
-                spToggleBadge.textContent = "";
-                spToggleBadge.classList.add("hidden");
-            }
-        }
     }
 
     (function initSpBuyCollapsible() {
@@ -1728,7 +1719,7 @@
 
     $("buy-gold-count").addEventListener("input", updateGoldBuyPreview);
 
-    $("btn-buy-gold").addEventListener("click", async () => {
+    if ($("btn-buy-gold")) $("btn-buy-gold").addEventListener("click", async () => {
         const acc = getActiveAccount();
         if (!acc) {
             showToast("Vui lòng chọn 1 tài khoản game trước!", true);
