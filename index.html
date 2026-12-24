@@ -812,9 +812,9 @@
                         <span class="muted" id="rank-seed-info">Battle Engine thật (Auto Skill)</span>
                         <div class="rank-sim-controls">
                             <select id="rank-trials-select" class="rank-trials-sel" aria-label="Số trận chấm">
-                                <option value="15" selected>15 trận</option>
-                                <option value="25">25 trận</option>
-                                <option value="50">50 trận</option>
+                                <option value="adaptive" selected>Thông minh (5→15)</option>
+                                <option value="10">10 trận</option>
+                                <option value="20">20 trận</option>
                             </select>
                             <button type="button" id="btn-resim-ranking" class="btn btn-outline btn-sm">Chấm lại</button>
                         </div>
@@ -928,7 +928,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=21"></script>
+    <script src="app.js?v=23"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

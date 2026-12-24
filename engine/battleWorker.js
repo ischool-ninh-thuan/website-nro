@@ -145,6 +145,9 @@ async function ensureEngineLoaded() {
         if (!cfgRes.ok) throw new Error(`Không tải được engine/config.json (HTTP ${cfgRes.status})`);
         const rawText = await cfgRes.text();
         self.Config.initData(rawText);
+        // Tối ưu CPU: bỏ mã hóa chuỗi chống hack zip_deflate/zip_inflate trong RAM (kết quả toán học giữ nguyên 100%)
+        self.zip_deflate = (e) => Number(e) || 0;
+        self.zip_inflate = (e) => Number(e) || 0;
         if (!self.BATTLE_POSITION) self.BATTLE_POSITION = { x: -390.5, y: 250 };
         if (!self.WINSIZE) self.WINSIZE = { width: 1136, height: 640 };
         engineReady = true;
@@ -252,36 +255,50 @@ function syncBattleState(battleState) {
     return catalog;
 }
 
-function buildEnemyHerosFromRaw(rawDefHeros, entryMeta) {
-    const rawStr = typeof rawDefHeros === "string" ? rawDefHeros : JSON.stringify(rawDefHeros || []);
-    const vo = new self.PkVo({
-        rank: Number(entryMeta.rank) || 1,
-        fighter_id: Number(entryMeta.fighter_id) || 0,
-        player_name: String(entryMeta.player_name || ""),
-        player_lv: Number(entryMeta.player_lv) || 1,
-        fight_value: Number(entryMeta.fight_value) || 0,
-        def_heros: rawStr
-    });
-    if ((!vo.def_heros || vo.def_heros.length === 0) && typeof vo.updateDefHeros === "function") {
-        vo.updateDefHeros(rawStr);
+function buildEnemyHerosFromRaw(rawDefHeros) {
+    let arr = [];
+    if (Array.isArray(rawDefHeros)) {
+        arr = rawDefHeros;
+    } else if (typeof rawDefHeros === "string" && rawDefHeros.trim().startsWith("[")) {
+        try {
+            const parsed = JSON.parse(rawDefHeros);
+            if (Array.isArray(parsed)) arr = parsed;
+        } catch (_e) {}
     }
-    return Array.isArray(vo.def_heros) ? vo.def_heros : [];
+
+    const out = [];
+    for (const item of arr) {
+        if (!item || typeof item !== "object") continue;
+        const hid = Number(item.hero_id || item.id) || 0;
+        const cfg = self.Config && self.Config.hero ? self.Config.hero[hid] : null;
+        if (!cfg) continue;
+        const r = new self.Hero(cfg);
+        if (item.hasOwnProperty("has_awake")) r.has_awake = item.has_awake ? 1 : 0;
+        r.initUpdate(item);
+        r.status = self.Hero.HERO_HAD;
+        out.push(r);
+    }
+    return out;
 }
 
 // Chạy giả lập N trận Đấu Trường chuẩn (khóa Auto _runningout = 1 khớp 100% cơ chế ArenaFight của Server)
-function simulateArenaMatchReal(atkHerosRaw, defHerosRaw, trials = 25, seedSalt = 1) {
+// Hỗ trợ adaptive (dừng sớm): nếu 5 trận đầu thắng trắng 5/5 hoặc thua trắng 0/5 thì dừng ngay; kèo cân mới chạy đủ maxTrials.
+function simulateArenaMatchReal(atkHerosRaw, defHerosRaw, trials = 15, seedSalt = 1, adaptive = false) {
     if (!Array.isArray(atkHerosRaw) || atkHerosRaw.length === 0 || !Array.isArray(defHerosRaw) || defHerosRaw.length === 0) {
         return { wins: 0, total: 0, winRate: 0, elapsedMs: 0, ok: false };
     }
 
     const atkSorted = sortArenaLineupFrontToBack(atkHerosRaw);
     const defSorted = sortArenaLineupFrontToBack(defHerosRaw);
-    const total = Math.max(1, Math.min(100, Number(trials) || 25));
+    const maxTotal = Math.max(1, Math.min(100, Number(trials) || 15));
+    const quickStopAt = adaptive ? Math.min(5, maxTotal) : 0;
     const t0 = performance.now();
     let wins = 0;
+    let played = 0;
+    let earlyStopped = false;
 
     try {
-        for (let i = 1; i <= total; i++) {
+        for (let i = 1; i <= maxTotal; i++) {
             let uid = 0;
             const bm = new self.BattleModle();
             bm.attackGroup = [];
@@ -314,18 +331,26 @@ function simulateArenaMatchReal(atkHerosRaw, defHerosRaw, trials = 25, seedSalt 
             bmg.runOutBattle();
 
             if (bm.result) wins++;
+            played = i;
+
+            if (quickStopAt > 0 && i === quickStopAt && (wins === 0 || wins === quickStopAt)) {
+                earlyStopped = true;
+                break;
+            }
         }
     } catch (err) {
-        return { wins: 0, total, winRate: 0, elapsedMs: Math.round(performance.now() - t0), ok: false, error: String(err && err.message ? err.message : err) };
+        return { wins: 0, total: played || maxTotal, winRate: 0, elapsedMs: Math.round(performance.now() - t0), ok: false, error: String(err && err.message ? err.message : err) };
     } finally {
         try { if (typeof self.BattleManager.destroyInstance === "function") self.BattleManager.destroyInstance(); } catch (_e) {}
     }
 
+    const total = played || maxTotal;
     return {
         wins,
         total,
         winRate: Math.round((wins / total) * 100),
         elapsedMs: Math.round(performance.now() - t0),
+        earlyStopped,
         ok: true
     };
 }
@@ -375,14 +400,15 @@ self.onmessage = async (ev) => {
             const tAll = performance.now();
 
             for (let i = 0; i < opponents.length; i++) {
-                if (myToken !== activeRunToken) return; // Có yêu cầu mới -> hủy lượt cũ
+                await new Promise((r) => setTimeout(r, 0));
+                if (myToken !== activeRunToken) return; // Có yêu cầu mới -> hủy lượt cũ ngay lập tức
                 const opp = opponents[i];
                 const isMe = myPlayerId > 0 && Number(opp.fighter_id) === myPlayerId;
                 let sim;
                 if (isMe) {
                     sim = { wins: trials, total: trials, winRate: 100, elapsedMs: 0, ok: true, isMe: true };
                 } else {
-                    const defHeros = buildEnemyHerosFromRaw(opp.raw_def_heros, opp);
+                    const defHeros = buildEnemyHerosFromRaw(opp.raw_def_heros);
                     sim = simulateArenaMatchReal(atkHeros, defHeros, trials, seedSalt + opp.rank);
                 }
                 const entryRes = {
@@ -408,6 +434,40 @@ self.onmessage = async (ev) => {
                 myTeamPower,
                 totalElapsedMs: Math.round(performance.now() - tAll),
                 results
+            });
+            return;
+        }
+
+        if (msg.type === "simulate_one") {
+            await ensureEngineLoaded();
+            if (msg.battleState) syncBattleState(msg.battleState);
+
+            const heroById = Object.create(null);
+            for (const h of (self.gamePlayer.getHeros || [])) {
+                heroById[String(Number(h.config ? h.config.id : h.id))] = h;
+            }
+            const atkHeros = [];
+            for (const rawId of (Array.isArray(msg.attackHeroIds) ? msg.attackHeroIds : [])) {
+                const h = heroById[String(Number(rawId))];
+                if (h && atkHeros.length < 5) atkHeros.push(h);
+            }
+            const myTeamPower = atkHeros.reduce((s, h) => s + getHeroFightPower(h), 0);
+            const opp = msg.opponent;
+            const trials = Math.max(5, Math.min(50, Number(msg.trials) || 15));
+            const adaptive = Boolean(msg.adaptive);
+            const defHeros = buildEnemyHerosFromRaw(opp && opp.raw_def_heros);
+            const sim = simulateArenaMatchReal(atkHeros, defHeros, trials, (Number(msg.seedSalt) || 1) + Number(opp.rank || 1), adaptive);
+            self.postMessage({
+                type: "sim_one_done",
+                reqId: msg.reqId,
+                workerIdx: msg.workerIdx,
+                isDeep: Boolean(msg.isDeep),
+                myTeamPower,
+                entry: {
+                    rank: Number(opp.rank),
+                    fighter_id: Number(opp.fighter_id),
+                    ...sim
+                }
             });
         }
     } catch (err) {

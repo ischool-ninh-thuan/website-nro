@@ -48,9 +48,13 @@
         rankingHeroCatalog: [],
         rankingSimResults: Object.create(null),
         rankingSimPower: 0,
-        rankingWorker: null,
+        rankingWorkerPool: [],
+        rankingWorkerSyncedKeys: [],
+        rankingQueue: [],
+        rankingDoneCount: 0,
+        rankingTotalCount: 0,
+        rankingSimStartedAt: 0,
         rankingWorkerReqId: 0,
-        rankingWorkerSyncedAccKey: "",
         lpTroopFilter: 0,
         lpDraftIds: [],
         accountHerosMap: Object.create(null),
@@ -534,7 +538,8 @@
         state.dailyOpenState = Object.create(null);
         state.rankingCustomLineup = { normal: null, limited: null };
         state.rankingSimResults = Object.create(null);
-        state.rankingWorkerSyncedAccKey = "";
+        state.rankingWorkerSyncedKeys = [];
+        state.rankingQueue = [];
         renderAccountSelectors();
         await Promise.all([loadTargets(), loadDefaults(), loadArenaTop20Entries()]);
         renderActionCenter();
@@ -1855,7 +1860,8 @@
                 if (data && data.last_checked_at && data.last_checked_at !== prevCheckedAt) {
                     clearInterval(state.checkingPollTimer);
                     state.rankingSimResults = Object.create(null);
-                    state.rankingWorkerSyncedAccKey = "";
+                    state.rankingWorkerSyncedKeys = [];
+                    state.rankingQueue = [];
                     await Promise.all([loadAccounts(), loadTargets(), loadGhSettings(), loadArenaTop20Entries()]);
                     renderActionCenter();
                     renderNinjaTab();
@@ -3131,21 +3137,53 @@
         }
     }
 
-    function ensureBattleWorker() {
-        if (state.rankingWorker) return state.rankingWorker;
-        const w = new Worker("engine/battleWorker.js?v=1");
-        w.onmessage = (ev) => handleBattleWorkerMessage(ev.data || {});
-        w.onerror = (err) => {
-            console.error("[WORKER-ERR]", err);
+    function getWorkerPoolSize() {
+        const cores = Number(navigator.hardwareConcurrency) || 4;
+        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "");
+        const maxPool = isMobile ? 4 : 6;
+        return Math.max(2, Math.min(maxPool, cores - 1));
+    }
+
+    function ensureBattleWorkerPool() {
+        if (state.rankingWorkerPool.length > 0) return state.rankingWorkerPool;
+        if (window.location && window.location.protocol === "file:") {
             const prog = $("rank-sim-progress");
             const txt = $("rank-sim-progress-text");
             if (prog && txt) {
                 prog.classList.remove("hidden");
-                txt.textContent = `Lỗi Battle Engine Worker: ${err.message || "không tải được"}`;
+                txt.textContent = "Trình duyệt chặn Web Worker khi mở trực tiếp file:// — hãy mở qua http://localhost hoặc GitHub Pages.";
             }
-        };
-        state.rankingWorker = w;
-        return w;
+            return null;
+        }
+        try {
+            const size = getWorkerPoolSize();
+            const pool = [];
+            for (let i = 0; i < size; i++) {
+                const w = new Worker("engine/battleWorker.js?v=3");
+                w.onmessage = (ev) => handleBattleWorkerMessage(ev.data || {}, i);
+                w.onerror = (err) => {
+                    console.error(`[WORKER-${i}-ERR]`, err);
+                    const prog = $("rank-sim-progress");
+                    const txt = $("rank-sim-progress-text");
+                    if (prog && txt) {
+                        prog.classList.remove("hidden");
+                        txt.textContent = `Lỗi Battle Engine Worker: ${err.message || "không tải được"}`;
+                    }
+                };
+                pool.push(w);
+            }
+            state.rankingWorkerPool = pool;
+            state.rankingWorkerSyncedKeys = new Array(size).fill("");
+            return pool;
+        } catch (err) {
+            const prog = $("rank-sim-progress");
+            const txt = $("rank-sim-progress-text");
+            if (prog && txt) {
+                prog.classList.remove("hidden");
+                txt.textContent = `Không khởi tạo được Web Worker: ${err.message || err}`;
+            }
+            return null;
+        }
     }
 
     function getActiveRankingLineupIds(acc, mode) {
@@ -3182,6 +3220,47 @@
         });
     }
 
+    function buildSmartPriorityQueue(entries, myRank, myPlayerId) {
+        const list = (Array.isArray(entries) ? entries : []).slice();
+        const anchor = myRank > 0 ? myRank : 15;
+        list.sort((a, b) => {
+            const ra = Number(a.rank) || 99;
+            const rb = Number(b.rank) || 99;
+            const aAbove = ra < anchor ? 0 : 1;
+            const bAbove = rb < anchor ? 0 : 1;
+            // Ưu tiên đối thủ ngay trên hạng của bạn (ví dụ hạng 10 -> chấm 9, 8, 7, 6... trước)
+            if (aAbove !== bAbove) return aAbove - bAbove;
+            const distA = Math.abs(ra - anchor);
+            const distB = Math.abs(rb - anchor);
+            if (distA !== distB) return distA - distB;
+            return ra - rb;
+        });
+        return list.filter((opp) => !(myPlayerId > 0 && Number(opp.fighter_id) === myPlayerId));
+    }
+
+    function dispatchNextFromQueue(workerIdx, reqId) {
+        if (reqId !== state.rankingWorkerReqId) return;
+        const nextTask = state.rankingQueue.shift();
+        if (!nextTask) return;
+        const w = state.rankingWorkerPool[workerIdx];
+        if (!w) return;
+
+        const needSync = state.rankingWorkerSyncedKeys[workerIdx] !== nextTask.accKey;
+        if (needSync) state.rankingWorkerSyncedKeys[workerIdx] = nextTask.accKey;
+
+        w.postMessage({
+            type: "simulate_one",
+            reqId,
+            workerIdx,
+            battleState: needSync ? nextTask.battleState : null,
+            attackHeroIds: nextTask.attackHeroIds,
+            opponent: nextTask.opponent,
+            trials: nextTask.trials,
+            adaptive: nextTask.adaptive,
+            seedSalt: nextTask.seedSalt
+        });
+    }
+
     function triggerRealEngineSimulation(acc, forceReinit = false) {
         if (!acc) return;
         const mode = state.rankingMode;
@@ -3191,42 +3270,64 @@
             return;
         }
 
-        const w = ensureBattleWorker();
+        const pool = ensureBattleWorkerPool();
+        if (!pool || pool.length === 0) return;
+
         const accKey = `${acc.id}_${bs.updated_at || ""}`;
-        const needInit = forceReinit || state.rankingWorkerSyncedAccKey !== accKey || state.rankingHeroCatalog.length === 0;
+        if (forceReinit) state.rankingWorkerSyncedKeys = new Array(pool.length).fill("");
+
+        const reqId = ++state.rankingWorkerReqId;
+        state.rankingSimResults = Object.create(null);
+
+        // Đảm bảo Worker #0 dựng Hero Catalog cho popup Xếp đội hình nếu chưa có
+        if (state.rankingHeroCatalog.length === 0 || forceReinit) {
+            state.rankingWorkerSyncedKeys[0] = accKey;
+            pool[0].postMessage({ type: "init_account", reqId, battleState: bs });
+        }
+
+        const atkIds = getActiveRankingLineupIds(acc, mode);
+        const selVal = $("rank-trials-select") ? $("rank-trials-select").value : "adaptive";
+        const adaptive = selVal === "adaptive";
+        const trials = adaptive ? 15 : (Number(selVal) || 10);
+        const rawTop = acc.last_arena_top20 || {};
+        const myPlayerId = Number(rawTop.my_player_id || (bs.playerAttr && (bs.playerAttr.player_id || bs.playerAttr.id)) || 0);
+        const myRank = Number((rawTop[mode] && rawTop[mode].my_rank) || 0);
+
+        // Đánh dấu ngay bản thân trong Top 20 (không cần chấm)
+        for (const opp of entries) {
+            if (myPlayerId > 0 && Number(opp.fighter_id) === myPlayerId) {
+                state.rankingSimResults[opp.rank] = { rank: opp.rank, fighter_id: opp.fighter_id, wins: trials, total: trials, winRate: 100, elapsedMs: 0, ok: true, isMe: true };
+            }
+        }
+
+        const orderedOpps = buildSmartPriorityQueue(entries, myRank, myPlayerId);
+        state.rankingQueue = orderedOpps.map((opponent) => ({
+            accKey,
+            battleState: bs,
+            attackHeroIds: atkIds,
+            opponent,
+            trials,
+            adaptive,
+            seedSalt: state.rankingSeedOffset
+        }));
+        state.rankingDoneCount = 0;
+        state.rankingTotalCount = state.rankingQueue.length;
+        state.rankingSimStartedAt = performance.now();
 
         const prog = $("rank-sim-progress");
         const progTxt = $("rank-sim-progress-text");
         const progFill = $("rank-sim-progress-fill");
         if (prog) prog.classList.remove("hidden");
-        if (progTxt) progTxt.textContent = needInit ? "Đang nạp Battle Engine thật của game (lần đầu ~2-4s)..." : "Đang chấm điểm Top 20 bằng Battle Engine thật (Auto Skill)...";
-        if (progFill) progFill.style.width = "6%";
+        if (progTxt) progTxt.textContent = `Đang chấm song song ${pool.length} luồng (ưu tiên quanh hạng #${myRank || "?"}): 0/${state.rankingTotalCount}...`;
+        if (progFill) progFill.style.width = "5%";
 
-        const reqId = ++state.rankingWorkerReqId;
-        state.rankingSimResults = Object.create(null);
-
-        if (needInit) {
-            state.rankingWorkerSyncedAccKey = accKey;
-            w.postMessage({ type: "init_account", reqId, battleState: bs });
+        // Khởi chạy song song trên toàn bộ Worker Pool
+        for (let i = 0; i < pool.length; i++) {
+            dispatchNextFromQueue(i, reqId);
         }
-
-        const atkIds = getActiveRankingLineupIds(acc, mode);
-        const trials = Number($("rank-trials-select") ? $("rank-trials-select").value : 15) || 15;
-        const myPlayerId = Number((acc.last_arena_top20 && acc.last_arena_top20.my_player_id) || (bs.playerAttr && (bs.playerAttr.player_id || bs.playerAttr.id)) || 0);
-
-        w.postMessage({
-            type: "simulate_top20",
-            reqId,
-            battleState: null,
-            attackHeroIds: atkIds,
-            opponents: entries,
-            trials,
-            seedSalt: state.rankingSeedOffset,
-            myPlayerId
-        });
     }
 
-    function handleBattleWorkerMessage(msg) {
+    function handleBattleWorkerMessage(msg, workerIdx = 0) {
         if (msg.type === "status") {
             const txt = $("rank-sim-progress-text");
             if (txt && msg.text) txt.textContent = msg.text;
@@ -3239,27 +3340,37 @@
             return;
         }
 
-        if (msg.reqId && msg.reqId !== state.rankingWorkerReqId) return;
-
-        if (msg.type === "sim_progress" && msg.entry) {
-            state.rankingSimResults[msg.entry.rank] = msg.entry;
+        if (msg.type === "sim_one_done" && msg.entry) {
             if (msg.myTeamPower > 0) state.rankingSimPower = msg.myTeamPower;
-            const pct = msg.total > 0 ? Math.round((msg.done / msg.total) * 100) : 100;
+
+            if (msg.isDeep) {
+                state.rankingSimResults[msg.entry.rank] = msg.entry;
+                const prog = $("rank-sim-progress");
+                if (prog) prog.classList.add("hidden");
+                renderRankingTab(getActiveAccount(), false);
+                showToast(`Chấm kỹ Top #${msg.entry.rank}: ${msg.entry.winRate}% (${msg.entry.wins}/${msg.entry.total} trận)!`);
+                return;
+            }
+
+            if (msg.reqId && msg.reqId !== state.rankingWorkerReqId) return;
+
+            state.rankingSimResults[msg.entry.rank] = msg.entry;
+            state.rankingDoneCount++;
+            const pct = state.rankingTotalCount > 0 ? Math.round((state.rankingDoneCount / state.rankingTotalCount) * 100) : 100;
+            const prog = $("rank-sim-progress");
             const progTxt = $("rank-sim-progress-text");
             const progFill = $("rank-sim-progress-fill");
-            if (progTxt) progTxt.textContent = `Đang chấm Battle Engine thật (Auto Skill): ${msg.done}/${msg.total} đối thủ...`;
-            if (progFill) progFill.style.width = `${pct}%`;
-            renderRankingTab(getActiveAccount(), false);
-            return;
-        }
 
-        if (msg.type === "sim_done") {
-            if (msg.myTeamPower > 0) state.rankingSimPower = msg.myTeamPower;
-            const prog = $("rank-sim-progress");
-            if (prog) prog.classList.add("hidden");
-            const seedInfo = $("rank-seed-info");
-            const trials = Number($("rank-trials-select") ? $("rank-trials-select").value : 15) || 15;
-            if (seedInfo) seedInfo.textContent = `Engine thật (Auto Skill) • ${trials} trận/người • ${((msg.totalElapsedMs || 0) / 1000).toFixed(1)}s`;
+            if (state.rankingDoneCount >= state.rankingTotalCount) {
+                if (prog) prog.classList.add("hidden");
+                const totalSec = ((performance.now() - state.rankingSimStartedAt) / 1000).toFixed(1);
+                const seedInfo = $("rank-seed-info");
+                if (seedInfo) seedInfo.textContent = `Engine thật (${state.rankingWorkerPool.length} luồng • Auto Skill) • ${totalSec}s`;
+            } else {
+                if (progTxt) progTxt.textContent = `Đang chấm song song ${state.rankingWorkerPool.length} luồng: ${state.rankingDoneCount}/${state.rankingTotalCount} đối thủ...`;
+                if (progFill) progFill.style.width = `${pct}%`;
+                dispatchNextFromQueue(workerIdx, msg.reqId);
+            }
             renderRankingTab(getActiveAccount(), false);
             return;
         }
@@ -3439,6 +3550,7 @@
                         <div class="rank-wr-bar">
                             <div class="rank-wr-fill" style="width:${hasResult ? wr : 0}%;background:${barColor}"></div>
                         </div>
+                        ${!isMe && hasRealEntries ? `<button type="button" class="btn btn-tinted btn-sm" style="margin-top:8px;width:100%;" data-sim-deep-rank="${opp.rank}">Chấm kỹ 25 trận riêng người này</button>` : ""}
                     </div>
                 </div>
             `;
@@ -3464,10 +3576,14 @@
         }
 
         if (state.rankingHeroCatalog.length === 0) {
-            const w = ensureBattleWorker();
+            const pool = ensureBattleWorkerPool();
+            if (!pool || !pool[0]) {
+                showToast("Hãy mở qua http://localhost hoặc GitHub Pages để dùng Battle Engine!", true);
+                return;
+            }
             const reqId = ++state.rankingWorkerReqId;
-            state.rankingWorkerSyncedAccKey = `${acc.id}_${bs.updated_at || ""}`;
-            w.postMessage({ type: "init_account", reqId, battleState: bs });
+            state.rankingWorkerSyncedKeys[0] = `${acc.id}_${bs.updated_at || ""}`;
+            pool[0].postMessage({ type: "init_account", reqId, battleState: bs });
             showToast("Đang nạp danh sách Ninja từ Battle Engine (~2 giây)...");
             setTimeout(() => {
                 if (state.rankingHeroCatalog.length > 0) openLineupPickerModal();
@@ -3679,6 +3795,44 @@
 
     if ($("ranking-top20-list")) {
         $("ranking-top20-list").addEventListener("click", (e) => {
+            const deepBtn = e.target.closest("[data-sim-deep-rank]");
+            if (deepBtn) {
+                e.stopPropagation();
+                const rk = Number(deepBtn.dataset.simDeepRank);
+                const acc = getActiveAccount();
+                const entries = state.rankingEntriesByMode[state.rankingMode] || [];
+                const opp = entries.find((x) => Number(x.rank) === rk);
+                if (!acc || !opp) return;
+                const pool = ensureBattleWorkerPool();
+                if (!pool || !pool[0]) {
+                    showToast("Hãy mở qua http://localhost hoặc GitHub Pages để chấm Battle Engine!", true);
+                    return;
+                }
+                const bs = acc.last_battle_state;
+                const accKey = `${acc.id}_${(bs && bs.updated_at) || ""}`;
+                const needSync = state.rankingWorkerSyncedKeys[0] !== accKey;
+                if (needSync) state.rankingWorkerSyncedKeys[0] = accKey;
+                const reqId = ++state.rankingWorkerReqId;
+                const prog = $("rank-sim-progress");
+                const progTxt = $("rank-sim-progress-text");
+                const progFill = $("rank-sim-progress-fill");
+                if (prog) prog.classList.remove("hidden");
+                if (progTxt) progTxt.textContent = `Đang chấm kỹ 25 trận vs Top #${rk} [${opp.player_name}]...`;
+                if (progFill) progFill.style.width = "50%";
+                pool[0].postMessage({
+                    type: "simulate_one",
+                    reqId,
+                    workerIdx: 0,
+                    isDeep: true,
+                    battleState: needSync ? bs : null,
+                    attackHeroIds: getActiveRankingLineupIds(acc, state.rankingMode),
+                    opponent: opp,
+                    trials: 25,
+                    adaptive: false,
+                    seedSalt: ++state.rankingSeedOffset
+                });
+                return;
+            }
             const card = e.target.closest("[data-rank-card]");
             if (card) card.classList.toggle("expanded");
         });
