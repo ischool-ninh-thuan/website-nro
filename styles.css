@@ -1237,8 +1237,76 @@ select:focus {
     color: var(--ios-green);
 }
 
-.sp-calc-panel {
+.sp-buy-collapsible {
     margin-top: 14px;
+}
+
+.sp-buy-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.14s var(--spring);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.sp-buy-toggle:active {
+    transform: scale(0.99);
+    background: var(--surface-tertiary);
+}
+
+.sp-buy-collapsible.is-open .sp-buy-toggle {
+    border-color: rgba(0, 113, 227, 0.25);
+    background: rgba(0, 113, 227, 0.045);
+}
+
+.sp-buy-toggle-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.sp-buy-toggle-badge {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--ios-blue);
+    background: var(--ios-blue-soft);
+    padding: 3px 8px;
+    border-radius: 999px;
+}
+
+.sp-buy-caret {
+    color: var(--text-secondary);
+    transition: transform 0.2s var(--spring), color 0.15s ease;
+    flex-shrink: 0;
+}
+
+.sp-buy-collapsible.is-open .sp-buy-caret {
+    transform: rotate(180deg);
+    color: var(--ios-blue);
+}
+
+.sp-buy-body {
+    display: none;
+}
+
+.sp-buy-collapsible.is-open .sp-buy-body {
+    display: block;
+}
+
+.sp-calc-panel {
+    margin-top: 10px;
     background: var(--surface-elevated);
     border: 1px solid var(--glass-border);
     border-radius: 16px;

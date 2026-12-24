@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=22" />
+    <link rel="stylesheet" href="styles.css?v=23" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -236,46 +236,60 @@
                         </div>
                     </div>
 
-                    <!-- Bộ tính toán mua Thể Lực -->
-                    <div class="sp-calc-panel">
-                        <div class="sp-calc-inputs">
-                            <div class="calc-control">
-                                <label>Mua thêm lượt SP</label>
-                                <div class="ios-stepper">
-                                    <button type="button" id="btn-sp-dec" class="stepper-btn" aria-label="Giảm">−</button>
-                                    <input id="buy-sp-count" type="number" min="0" max="41" value="0" />
-                                    <button type="button" id="btn-sp-inc" class="stepper-btn" aria-label="Tăng">+</button>
+                    <!-- Bộ tính toán mua Thể Lực (mặc định đóng trên mobile) -->
+                    <div class="sp-buy-collapsible" id="sp-buy-collapsible">
+                        <button type="button" id="btn-toggle-sp-buy" class="sp-buy-toggle" aria-expanded="false" aria-controls="sp-buy-body">
+                            <span class="sp-buy-toggle-label">Mua thêm lượt SP</span>
+                            <span class="sp-buy-toggle-right">
+                                <span id="sp-buy-toggle-badge" class="sp-buy-toggle-badge hidden"></span>
+                                <svg class="sp-buy-caret" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                                    <path d="M2 4l4 4.5L10 4z" fill="currentColor" />
+                                </svg>
+                            </span>
+                        </button>
+
+                        <div class="sp-buy-body" id="sp-buy-body">
+                            <div class="sp-calc-panel">
+                                <div class="sp-calc-inputs">
+                                    <div class="calc-control">
+                                        <label>Mua thêm lượt SP</label>
+                                        <div class="ios-stepper">
+                                            <button type="button" id="btn-sp-dec" class="stepper-btn" aria-label="Giảm">−</button>
+                                            <input id="buy-sp-count" type="number" min="0" max="41" value="0" />
+                                            <button type="button" id="btn-sp-inc" class="stepper-btn" aria-label="Tăng">+</button>
+                                        </div>
+                                    </div>
+                                    <div class="calc-control compact">
+                                        <label for="sp-per-frag-input">SP / mảnh</label>
+                                        <input id="sp-per-frag-input" type="number" min="1" max="30" value="8" class="ios-num-input" />
+                                    </div>
+                                </div>
+
+                                <div class="sp-calc-summary" id="sp-calc-summary">
+                                    <div class="calc-pill">
+                                        <span class="calc-pill-lbl">Tốn KC</span>
+                                        <strong id="calc-kc-cost" class="text-warning">0 KC</strong>
+                                    </div>
+                                    <div class="calc-pill">
+                                        <span class="calc-pill-lbl">Cộng thêm</span>
+                                        <strong id="calc-added-sp" class="text-info">+0 SP</strong>
+                                    </div>
+                                    <div class="calc-pill">
+                                        <span class="calc-pill-lbl">Tổng SP</span>
+                                        <strong id="calc-total-sp">0 SP</strong>
+                                    </div>
+                                    <div class="calc-pill">
+                                        <span class="calc-pill-lbl">Dự kiến</span>
+                                        <strong id="calc-est-frags" class="text-success">~0 mảnh</strong>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="calc-control compact">
-                                <label for="sp-per-frag-input">SP / mảnh</label>
-                                <input id="sp-per-frag-input" type="number" min="1" max="30" value="8" class="ios-num-input" />
+
+                            <div id="sp-forecast-box" class="forecast-box hidden">
+                                <div class="forecast-title">Phân bổ dự kiến theo thứ tự ưu tiên</div>
+                                <div id="sp-forecast-list" class="forecast-list"></div>
                             </div>
                         </div>
-
-                        <div class="sp-calc-summary" id="sp-calc-summary">
-                            <div class="calc-pill">
-                                <span class="calc-pill-lbl">Tốn KC</span>
-                                <strong id="calc-kc-cost" class="text-warning">0 KC</strong>
-                            </div>
-                            <div class="calc-pill">
-                                <span class="calc-pill-lbl">Cộng thêm</span>
-                                <strong id="calc-added-sp" class="text-info">+0 SP</strong>
-                            </div>
-                            <div class="calc-pill">
-                                <span class="calc-pill-lbl">Tổng SP</span>
-                                <strong id="calc-total-sp">0 SP</strong>
-                            </div>
-                            <div class="calc-pill">
-                                <span class="calc-pill-lbl">Dự kiến</span>
-                                <strong id="calc-est-frags" class="text-success">~0 mảnh</strong>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div id="sp-forecast-box" class="forecast-box hidden">
-                        <div class="forecast-title">Phân bổ dự kiến theo thứ tự ưu tiên</div>
-                        <div id="sp-forecast-list" class="forecast-list"></div>
                     </div>
 
                     <!-- Bộ Mua Vàng (ShopGold) -->
@@ -966,7 +980,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=27"></script>
+    <script src="app.js?v=28"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

@@ -1661,7 +1661,33 @@
         } else {
             forecastBox.classList.add("hidden");
         }
+
+        const spToggleBadge = $("sp-buy-toggle-badge");
+        if (spToggleBadge) {
+            if (buyCount > 0) {
+                spToggleBadge.textContent = `+${buyCount} lượt`;
+                spToggleBadge.classList.remove("hidden");
+            } else {
+                spToggleBadge.textContent = "";
+                spToggleBadge.classList.add("hidden");
+            }
+        }
     }
+
+    (function initSpBuyCollapsible() {
+        const wrap = $("sp-buy-collapsible");
+        const btn = $("btn-toggle-sp-buy");
+        if (!wrap || !btn) return;
+        const isDesktop = window.innerWidth >= 768 && !document.body.classList.contains("phone-portrait-locked");
+        if (isDesktop) {
+            wrap.classList.add("is-open");
+            btn.setAttribute("aria-expanded", "true");
+        }
+        btn.addEventListener("click", () => {
+            const open = wrap.classList.toggle("is-open");
+            btn.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+    })();
 
     $("btn-sp-dec").addEventListener("click", () => {
         const inp = $("buy-sp-count");
