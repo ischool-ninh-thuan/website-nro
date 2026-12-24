@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=19" />
+    <link rel="stylesheet" href="styles.css?v=20" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -113,6 +113,19 @@
                         <span id="tab-daily-dot" class="tab-dot hidden"></span>
                     </span>
                     <span class="tab-label">Phúc Lợi</span>
+                </button>
+                <button class="tab-btn" data-tab="ranking">
+                    <span class="tab-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                            <path d="M4 22h16" />
+                            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                        </svg>
+                    </span>
+                    <span class="tab-label">BXH</span>
                 </button>
                 <button class="tab-btn" data-tab="ninjas">
                     <span class="tab-icon">
@@ -751,6 +764,55 @@
             </section>
 
             <!-- ===================================================
+                 TAB BXH TOP 20 & PHÂN TÍCH TỈ LỆ THẮNG
+                 =================================================== -->
+            <section id="tab-ranking" class="tab-panel">
+                <div class="ios-page-head">
+                    <h1>BXH Top 20</h1>
+                    <button type="button" id="btn-refresh-ranking" class="btn btn-tinted btn-sm">Cập nhật BXH</button>
+                </div>
+
+                <div class="ios-segmented" role="tablist" aria-label="Chọn đấu trường">
+                    <button type="button" class="ios-seg-btn active" data-rank-mode="normal">Đấu Trường Thường</button>
+                    <button type="button" class="ios-seg-btn" data-rank-mode="limited">Đấu Trường Giới Hạn</button>
+                </div>
+
+                <div class="card rank-summary-card" id="rank-summary-card">
+                    <div class="rank-summary-head">
+                        <div>
+                            <div class="rank-summary-title">Đội hình Thủ hiện tại của bạn</div>
+                            <div class="muted" id="rank-updated-label">Chưa đồng bộ dữ liệu BXH</div>
+                        </div>
+                        <span class="badge badge-info" id="rank-my-rank-pill">Hạng --</span>
+                    </div>
+
+                    <div class="rank-my-team-row" id="rank-my-team-row"></div>
+
+                    <div class="rank-kpi-grid">
+                        <div class="rank-kpi-box">
+                            <span class="rank-kpi-lbl">Thắng được</span>
+                            <strong id="rank-kpi-beatable" class="text-success">--/20</strong>
+                        </div>
+                        <div class="rank-kpi-box">
+                            <span class="rank-kpi-lbl">Mục tiêu Top</span>
+                            <strong id="rank-kpi-target" class="text-info">--</strong>
+                        </div>
+                        <div class="rank-kpi-box">
+                            <span class="rank-kpi-lbl">Tỉ lệ thắng TB</span>
+                            <strong id="rank-kpi-avgwr">--%</strong>
+                        </div>
+                    </div>
+
+                    <div class="rank-sim-bar">
+                        <span class="muted" id="rank-seed-info">Mô phỏng 100 trận / đối thủ (JS Seed)</span>
+                        <button type="button" id="btn-resim-ranking" class="btn btn-outline btn-sm">Chạy lại Seed</button>
+                    </div>
+                </div>
+
+                <div id="ranking-top20-list" class="rank-list"></div>
+            </section>
+
+            <!-- ===================================================
                  TAB 5: LỊCH SỬ HOẠT ĐỘNG
                  =================================================== -->
             <section id="tab-logs" class="tab-panel">
@@ -812,7 +874,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=19"></script>
+    <script src="app.js?v=20"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

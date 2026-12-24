@@ -457,7 +457,7 @@ body.phone-portrait-locked .container {
     max-width: 1040px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(7, 1fr);
     min-height: var(--tabbar-h);
 }
 
@@ -470,8 +470,8 @@ body.phone-portrait-locked .container {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 7px 2px 6px;
+    gap: 2px;
+    padding: 7px 1px 6px;
     cursor: pointer;
     font-family: inherit;
     transition: color 0.18s ease, transform 0.15s var(--spring);
@@ -483,16 +483,16 @@ body.phone-portrait-locked .container {
 
 .tab-btn .tab-icon {
     position: relative;
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
 }
 
 .tab-btn .tab-icon svg {
-    width: 20px;
-    height: 20px;
+    width: 19px;
+    height: 19px;
 }
 
 .tab-dot {
@@ -507,9 +507,9 @@ body.phone-portrait-locked .container {
 }
 
 .tab-btn .tab-label {
-    font-size: 0.62rem;
+    font-size: 0.56rem;
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     white-space: nowrap;
 }
 
@@ -2478,6 +2478,347 @@ details[open] .settings-summary .chevron {
 .daily-item-row.selected .daily-select-circle {
     border-color: var(--ios-blue);
     background: var(--ios-blue);
+}
+
+/* =========================================================
+   TAB BXH TOP 20 & PHÂN TÍCH TỈ LỆ THẮNG (APPLE MOBILE-FIRST)
+   ========================================================= */
+.ios-segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--surface-tertiary);
+    margin-bottom: 14px;
+}
+
+.ios-seg-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 9px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ios-seg-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.rank-summary-card {
+    background:
+        radial-gradient(circle at 96% 0%, rgba(0, 113, 227, 0.07), transparent 48%),
+        var(--surface);
+}
+
+.rank-summary-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.rank-summary-title {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.rank-my-team-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--glass-border);
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.rank-my-power {
+    font-family: var(--font-display);
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--ios-orange);
+    white-space: nowrap;
+}
+
+.rank-hero-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.rank-mini-hero {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #161617;
+    flex-shrink: 0;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+}
+
+.rank-mini-hero img.rh-head {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.rank-mini-hero img.rh-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+}
+
+.rank-mini-hero .rh-lv {
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    padding: 0 3px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #ffffff;
+    font-size: 0.56rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.rank-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.rank-kpi-box {
+    background: var(--surface-elevated);
+    border: 1px solid var(--glass-border);
+    border-radius: 13px;
+    padding: 9px 8px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.rank-kpi-lbl {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.rank-kpi-box strong {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.rank-sim-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.rank-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.rank-opp-card {
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 13px 14px;
+    box-shadow: var(--shadow-card);
+    border: 1.5px solid var(--glass-border);
+    cursor: pointer;
+    transition: border-color 0.16s ease, transform 0.12s var(--spring);
+}
+
+.rank-opp-card:active {
+    transform: scale(0.99);
+}
+
+.rank-opp-card.is-me {
+    border-color: var(--ios-blue);
+    background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 100%);
+}
+
+.rank-opp-card.win-high {
+    border-left: 4px solid var(--ios-green-fill);
+}
+
+.rank-opp-card.win-mid {
+    border-left: 4px solid #f59e0b;
+}
+
+.rank-opp-card.win-low {
+    border-left: 4px solid var(--ios-red);
+}
+
+.rank-opp-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.rank-opp-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.rank-medal {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 800;
+    flex-shrink: 0;
+    background: var(--surface-elevated);
+    color: var(--text-alt);
+    border: 1px solid var(--glass-border);
+}
+
+.rank-medal.top-1 {
+    background: linear-gradient(135deg, #ffd43b 0%, #f59f00 100%);
+    color: #ffffff;
+    border-color: transparent;
+    box-shadow: 0 2px 8px rgba(245, 159, 0, 0.35);
+}
+
+.rank-medal.top-2 {
+    background: linear-gradient(135deg, #adb5bd 0%, #6c757d 100%);
+    color: #ffffff;
+    border-color: transparent;
+}
+
+.rank-medal.top-3 {
+    background: linear-gradient(135deg, #e08e5a 0%, #b55d2c 100%);
+    color: #ffffff;
+    border-color: transparent;
+}
+
+.rank-opp-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.rank-opp-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.rank-opp-meta {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.winrate-pill {
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 800;
+    flex-shrink: 0;
+    color: #ffffff;
+}
+
+.winrate-pill.high {
+    background: linear-gradient(135deg, #03a10e 0%, #008009 100%);
+    box-shadow: 0 2px 6px rgba(3, 161, 14, 0.25);
+}
+
+.winrate-pill.mid {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
+}
+
+.winrate-pill.low {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+}
+
+.winrate-pill.me {
+    background: var(--ios-blue);
+}
+
+.rank-opp-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.rank-opp-detail {
+    display: none;
+    margin-top: 11px;
+    padding-top: 10px;
+    border-top: 1px solid var(--separator);
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+.rank-opp-card.expanded .rank-opp-detail {
+    display: block;
+}
+
+.rank-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.rank-detail-item {
+    background: var(--surface-elevated);
+    border-radius: 10px;
+    padding: 6px 8px;
+}
+
+.rank-wr-bar {
+    height: 7px;
+    border-radius: 999px;
+    background: var(--surface-tertiary);
+    overflow: hidden;
+}
+
+.rank-wr-fill {
+    height: 100%;
+    border-radius: 999px;
 }
 
 /* =========================================================

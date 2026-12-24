@@ -41,6 +41,8 @@
         selectedCatalogIds: Object.create(null),
         selectedDailyIds: new Set(),
         dailyOpenState: Object.create(null),
+        rankingMode: "normal",
+        rankingSeedOffset: 1,
         accountHerosMap: Object.create(null),
         selectedNinjaId: 0,
         pendingQueueSlot: null,
@@ -1386,6 +1388,7 @@
             updateSpCalculator();
             updateGoldBuyPreview();
             renderDailyWelfare(null);
+            renderRankingTab(null);
             return;
         }
 
@@ -1461,6 +1464,7 @@
         updateSpCalculator();
         updateGoldBuyPreview();
         renderDailyWelfare(acc);
+        renderRankingTab(acc);
     }
 
     // Công thức chuẩn goods2 id=2001 trong ConfigData.json: lần n tốn min(2000, n*10) KC -> nhận tối thiểu price*1000 Vàng
@@ -3089,6 +3093,289 @@
         });
     }
     $("btn-claim-free-sp-daily").addEventListener("click", dispatchClaimFreeSp);
+
+    // =========================================================
+    // TAB BXH TOP 20 & MÔ PHỎNG JS TÍNH TỈ LỆ THẮNG
+    // =========================================================
+    function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+            a |= 0;
+            a = (a + 0x6D2B79F5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    function buildCombatUnits(teamHeros, teamPower) {
+        const list = Array.isArray(teamHeros) ? teamHeros.filter((h) => h && Number(h.id) > 0) : [];
+        if (list.length === 0) {
+            const p = Math.max(1000, Number(teamPower) || 50000);
+            return [{ hp: p * 1.4, atk: p * 0.28, def: p * 0.12, crit: 0.16, q: 10, lv: 75 }];
+        }
+        const weights = list.map((h) => {
+            const lv = Math.max(1, Number(h.lv) || 1);
+            const q = Math.max(1, Number(h.q) || 1);
+            const star = Math.max(1, Number(h.star) || 1);
+            const directP = Number(h.power) || 0;
+            return directP > 0 ? directP : (lv * (1 + q * 0.22) * (1 + star * 0.08));
+        });
+        const sumW = weights.reduce((s, w) => s + w, 0) || 1;
+        const effectiveTotal = Math.max(1000, Number(teamPower) || (sumW * 120));
+
+        return list.map((h, i) => {
+            const lv = Math.max(1, Number(h.lv) || 1);
+            const q = Math.max(1, Number(h.q) || 1);
+            const star = Math.max(1, Number(h.star) || 1);
+            const share = weights[i] / sumW;
+            const unitPower = Number(h.power) > 0 ? Number(h.power) : (effectiveTotal * share);
+            return {
+                hp: unitPower * (2.6 + q * 0.06),
+                atk: unitPower * (0.48 + star * 0.025 + q * 0.015),
+                def: unitPower * (0.18 + q * 0.01),
+                crit: Math.min(0.45, 0.12 + q * 0.012 + star * 0.01),
+                q,
+                lv
+            };
+        });
+    }
+
+    // Mô phỏng 100 trận đấu 5v5 có seed trên trình duyệt để ước tính tỉ lệ thắng
+    function simulateArenaMatchup(myHeros, myPower, oppHeros, oppPower, seedInt) {
+        const myUnits = buildCombatUnits(myHeros, myPower);
+        const oppUnits = buildCombatUnits(oppHeros, oppPower);
+        const totalRuns = 100;
+        const rng = mulberry32(seedInt);
+        let wins = 0;
+
+        for (let run = 0; run < totalRuns; run++) {
+            const aTeam = myUnits.map((u) => ({ ...u, curHp: u.hp }));
+            const bTeam = oppUnits.map((u) => ({ ...u, curHp: u.hp }));
+
+            for (let round = 1; round <= 12; round++) {
+                const aliveA = aTeam.filter((u) => u.curHp > 0);
+                const aliveB = bTeam.filter((u) => u.curHp > 0);
+                if (aliveA.length === 0 || aliveB.length === 0) break;
+
+                const ultMul = (round % 3 === 0) ? 1.48 : 1.0;
+
+                for (const atkUnit of aliveA) {
+                    const targets = bTeam.filter((u) => u.curHp > 0);
+                    if (targets.length === 0) break;
+                    const tgt = targets[Math.floor(rng() * targets.length)];
+                    const critMul = rng() < atkUnit.crit ? 1.55 : 1.0;
+                    const jitter = 0.88 + rng() * 0.24;
+                    const rawDmg = atkUnit.atk * ultMul * critMul * jitter;
+                    const dmg = Math.max(rawDmg * 0.25, rawDmg - tgt.def * 0.65);
+                    tgt.curHp -= dmg;
+                }
+
+                for (const defUnit of bTeam.filter((u) => u.curHp > 0)) {
+                    const targets = aTeam.filter((u) => u.curHp > 0);
+                    if (targets.length === 0) break;
+                    const tgt = targets[Math.floor(rng() * targets.length)];
+                    const critMul = rng() < defUnit.crit ? 1.55 : 1.0;
+                    const jitter = 0.88 + rng() * 0.24;
+                    const rawDmg = defUnit.atk * ultMul * critMul * jitter;
+                    const dmg = Math.max(rawDmg * 0.25, rawDmg - tgt.def * 0.65);
+                    tgt.curHp -= dmg;
+                }
+            }
+
+            const aHpLeft = aTeam.reduce((s, u) => s + Math.max(0, u.curHp), 0);
+            const bHpLeft = bTeam.reduce((s, u) => s + Math.max(0, u.curHp), 0);
+            if (bHpLeft <= 0 || aHpLeft > bHpLeft) wins++;
+        }
+
+        const avgQ = (arr) => arr.length ? arr.reduce((s, x) => s + (Number(x.q) || 1), 0) / arr.length : 0;
+        const avgLv = (arr) => arr.length ? arr.reduce((s, x) => s + (Number(x.lv) || 1), 0) / arr.length : 0;
+        return {
+            wins,
+            totalRuns,
+            winRate: Math.round((wins / totalRuns) * 100),
+            powerDiff: (Number(myPower) || 0) - (Number(oppPower) || 0),
+            avgQDiff: +(avgQ(myHeros) - avgQ(oppHeros)).toFixed(1),
+            avgLvDiff: +(avgLv(myHeros) - avgLv(oppHeros)).toFixed(1)
+        };
+    }
+
+    function renderMiniHeroStrip(heros) {
+        const list = Array.isArray(heros) ? heros.slice(0, 5) : [];
+        if (list.length === 0) {
+            return `<span class="muted">Chưa có đội hình</span>`;
+        }
+        const st = getNinjaStatic();
+        return `<div class="rank-hero-strip">${list.map((h) => {
+            const urls = getNinjaHeadUrl(h.id, h.q);
+            const hCfg = st.heroes[String(h.id)];
+            const title = `${hCfg ? hCfg.name : `#${h.id}`} • Lv.${h.lv || 1} • Bậc ${h.q || 1}`;
+            return `
+                <div class="rank-mini-hero" title="${escapeHtml(title)}">
+                    <img class="rh-head" src="${urls.primary}" onerror="this.onerror=null;this.src='${urls.fallback}'" alt="" loading="lazy" />
+                    <img class="rh-frame" src="${urls.frame}" onerror="this.style.display='none'" alt="" loading="lazy" />
+                    <span class="rh-lv">${h.lv || 1}</span>
+                </div>
+            `;
+        }).join("")}</div>`;
+    }
+
+    function renderRankingTab(acc) {
+        const listEl = $("ranking-top20-list");
+        const myTeamEl = $("rank-my-team-row");
+        const myRankPill = $("rank-my-rank-pill");
+        const updLbl = $("rank-updated-label");
+        const kpiBeat = $("rank-kpi-beatable");
+        const kpiTarget = $("rank-kpi-target");
+        const kpiAvg = $("rank-kpi-avgwr");
+        const seedInfo = $("rank-seed-info");
+        if (!listEl) return;
+
+        document.querySelectorAll("[data-rank-mode]").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.rankMode === state.rankingMode);
+        });
+
+        const raw = acc && acc.last_arena_top20 && typeof acc.last_arena_top20 === "object"
+            ? acc.last_arena_top20
+            : null;
+        const modeData = raw && raw[state.rankingMode] ? raw[state.rankingMode] : null;
+        const top20 = modeData && Array.isArray(modeData.top20) ? modeData.top20 : [];
+
+        if (!acc || !raw || top20.length === 0) {
+            if (myRankPill) myRankPill.textContent = "Hạng --";
+            if (updLbl) updLbl.textContent = "Bấm Cập nhật BXH để tải Top 20 từ game";
+            if (myTeamEl) myTeamEl.innerHTML = `<span class="muted">Chưa có dữ liệu đội hình thủ</span>`;
+            if (kpiBeat) kpiBeat.textContent = "--/20";
+            if (kpiTarget) kpiTarget.textContent = "--";
+            if (kpiAvg) kpiAvg.textContent = "--%";
+            listEl.innerHTML = `
+                <div class="card">
+                    <div class="empty-state">
+                        Chưa có dữ liệu BXH Top 20 cho đấu trường này.<br/>Hãy bấm <strong>Cập nhật BXH</strong> để đồng bộ từ game.
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        const myPlayerId = Number(raw.my_player_id) || 0;
+        const myRank = Number(modeData.my_rank) || 0;
+        const myPower = Number(modeData.my_power) || 0;
+        const myHeros = Array.isArray(modeData.my_heros) ? modeData.my_heros : [];
+
+        if (myRankPill) myRankPill.textContent = myRank > 0 ? `Hạng #${myRank}` : "Ngoài Top";
+        if (updLbl) updLbl.textContent = raw.updated_at ? `Cập nhật lúc ${formatDate(raw.updated_at)}` : "";
+        if (myTeamEl) {
+            myTeamEl.innerHTML = `
+                ${renderMiniHeroStrip(myHeros)}
+                <span class="rank-my-power">LC ${myPower.toLocaleString("vi-VN")}</span>
+            `;
+        }
+        if (seedInfo) seedInfo.textContent = `Mô phỏng 100 trận / đối thủ • Seed #${state.rankingSeedOffset}`;
+
+        let beatableCount = 0;
+        let highestBeatableRank = 0;
+        let wrSum = 0;
+        let evaluatedCount = 0;
+
+        const cardsHtml = top20.map((opp) => {
+            const isMe = myPlayerId > 0 && Number(opp.fighter_id) === myPlayerId;
+            const seed = ((Number(opp.fighter_id) || Number(opp.rank) || 1) * 7919) ^ (state.rankingSeedOffset * 2654435761);
+            const sim = isMe
+                ? { winRate: 100, wins: 100, totalRuns: 100, powerDiff: 0, avgQDiff: 0, avgLvDiff: 0 }
+                : simulateArenaMatchup(myHeros, myPower, opp.heros, opp.power, seed);
+
+            if (!isMe) {
+                evaluatedCount++;
+                wrSum += sim.winRate;
+                if (sim.winRate >= 50) {
+                    beatableCount++;
+                    if (highestBeatableRank === 0 || opp.rank < highestBeatableRank) {
+                        highestBeatableRank = opp.rank;
+                    }
+                }
+            }
+
+            const medalCls = opp.rank === 1 ? "top-1" : (opp.rank === 2 ? "top-2" : (opp.rank === 3 ? "top-3" : ""));
+            const wrTier = isMe ? "me" : (sim.winRate >= 70 ? "high" : (sim.winRate >= 45 ? "mid" : "low"));
+            const cardCls = isMe ? "is-me" : `win-${wrTier}`;
+            const barColor = wrTier === "high" ? "#03a10e" : (wrTier === "mid" ? "#f59e0b" : "#e30000");
+            const pDiffStr = sim.powerDiff >= 0
+                ? `<strong class="text-success">+${sim.powerDiff.toLocaleString("vi-VN")}</strong>`
+                : `<strong class="text-danger">${sim.powerDiff.toLocaleString("vi-VN")}</strong>`;
+
+            return `
+                <div class="rank-opp-card ${cardCls}" data-rank-card="${opp.rank}">
+                    <div class="rank-opp-top">
+                        <div class="rank-opp-left">
+                            <span class="rank-medal ${medalCls}">#${opp.rank}</span>
+                            <div class="rank-opp-info">
+                                <div class="rank-opp-name">${escapeHtml(opp.name)}${isMe ? " (Bạn)" : ""}</div>
+                                <div class="rank-opp-meta">
+                                    <span>Lv.${opp.lv || "?"}</span>
+                                    <span>•</span>
+                                    <span>LC ${(Number(opp.power) || 0).toLocaleString("vi-VN")}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="winrate-pill ${wrTier}">${isMe ? "Bạn" : `${sim.winRate}%`}</span>
+                    </div>
+                    <div class="rank-opp-bottom">
+                        ${renderMiniHeroStrip(opp.heros)}
+                    </div>
+                    <div class="rank-opp-detail">
+                        <div class="rank-detail-grid">
+                            <div class="rank-detail-item">Kết quả: <strong>${sim.wins}/${sim.totalRuns} thắng</strong></div>
+                            <div class="rank-detail-item">Chênh LC: ${pDiffStr}</div>
+                            <div class="rank-detail-item">Chênh Bậc TB: <strong>${sim.avgQDiff >= 0 ? "+" : ""}${sim.avgQDiff}</strong></div>
+                            <div class="rank-detail-item">Chênh Lv TB: <strong>${sim.avgLvDiff >= 0 ? "+" : ""}${sim.avgLvDiff}</strong></div>
+                        </div>
+                        <div class="rank-wr-bar">
+                            <div class="rank-wr-fill" style="width:${sim.winRate}%;background:${barColor}"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join("");
+
+        const avgWr = evaluatedCount > 0 ? Math.round(wrSum / evaluatedCount) : 0;
+        if (kpiBeat) kpiBeat.textContent = `${beatableCount}/${evaluatedCount}`;
+        if (kpiTarget) kpiTarget.textContent = highestBeatableRank > 0 ? `Top #${highestBeatableRank}` : (myRank > 0 ? `#${myRank}` : "Chưa đủ");
+        if (kpiAvg) kpiAvg.textContent = `${avgWr}%`;
+        listEl.innerHTML = cardsHtml;
+    }
+
+    document.querySelectorAll("[data-rank-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            state.rankingMode = btn.dataset.rankMode || "normal";
+            renderRankingTab(getActiveAccount());
+        });
+    });
+
+    if ($("btn-resim-ranking")) {
+        $("btn-resim-ranking").addEventListener("click", () => {
+            state.rankingSeedOffset++;
+            renderRankingTab(getActiveAccount());
+            showToast(`Đã chạy lại mô phỏng 100 trận (Seed #${state.rankingSeedOffset})!`);
+        });
+    }
+
+    if ($("ranking-top20-list")) {
+        $("ranking-top20-list").addEventListener("click", (e) => {
+            const card = e.target.closest("[data-rank-card]");
+            if (card) card.classList.toggle("expanded");
+        });
+    }
+
+    if ($("btn-refresh-ranking")) {
+        $("btn-refresh-ranking").addEventListener("click", () => {
+            const checkBtn = $("btn-check-sp");
+            if (checkBtn && !checkBtn.disabled) {
+                checkBtn.click();
+                showToast("Đang gọi GitHub Actions lấy BXH Top 20 mới nhất...");
+            }
+        });
+    }
 
     initMobilePortraitLock();
     bootstrap();
