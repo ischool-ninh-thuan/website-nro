@@ -549,7 +549,23 @@
     });
 
     $("logs-account-filter").addEventListener("change", loadLogs);
-    $("btn-refresh").addEventListener("click", loadAllData);
+    $("btn-refresh").addEventListener("click", async () => {
+        const overlay = $("global-loading-overlay");
+        const refreshBtn = $("btn-refresh");
+        const startedAt = Date.now();
+        if (overlay) overlay.classList.remove("hidden");
+        if (refreshBtn) refreshBtn.disabled = true;
+        try {
+            await loadAllData();
+        } finally {
+            const elapsed = Date.now() - startedAt;
+            if (elapsed < 380) {
+                await new Promise((r) => setTimeout(r, 380 - elapsed));
+            }
+            if (overlay) overlay.classList.add("hidden");
+            if (refreshBtn) refreshBtn.disabled = false;
+        }
+    });
 
     function renderCatalogSelect() {
         const sortedCatalog = state.catalog.slice().sort((a, b) => {

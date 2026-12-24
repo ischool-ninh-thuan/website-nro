@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=21" />
+    <link rel="stylesheet" href="styles.css?v=22" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -921,6 +921,44 @@
                 </div>
             </div>
         </div>
+        <!-- GLOBAL LOADING OVERLAY (VÒNG XOAY UZUMAKI PHONG CÁCH GAME TRÊN NỀN TRẮNG MỜ) -->
+        <div id="global-loading-overlay" class="global-loading-overlay hidden" role="status" aria-live="polite" aria-label="Đang tải dữ liệu">
+            <div class="nro-loader-box">
+                <svg class="nro-loader-svg" viewBox="0 0 120 120" width="84" height="84" aria-hidden="true">
+                    <defs>
+                        <radialGradient id="nroOrbGrad" cx="45%" cy="40%" r="55%">
+                            <stop offset="0%" stop-color="#ffd166" />
+                            <stop offset="55%" stop-color="#f97316" />
+                            <stop offset="100%" stop-color="#dc2626" />
+                        </radialGradient>
+                        <linearGradient id="nroSpiralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#f59e0b" />
+                            <stop offset="55%" stop-color="#eab308" />
+                            <stop offset="100%" stop-color="#d97706" />
+                        </linearGradient>
+                    </defs>
+                    <!-- Vòng chấm lửa xoay quanh -->
+                    <g class="nro-loader-ring">
+                        <circle cx="60" cy="14" r="4.2" fill="url(#nroOrbGrad)" opacity="0.22" />
+                        <circle cx="83" cy="20" r="4.5" fill="url(#nroOrbGrad)" opacity="0.34" />
+                        <circle cx="99.8" cy="37" r="4.9" fill="url(#nroOrbGrad)" opacity="0.46" />
+                        <circle cx="106" cy="60" r="5.3" fill="url(#nroOrbGrad)" opacity="0.60" />
+                        <circle cx="99.8" cy="83" r="5.6" fill="url(#nroOrbGrad)" opacity="0.74" />
+                        <circle cx="83" cy="99.8" r="6.0" fill="url(#nroOrbGrad)" opacity="0.86" />
+                        <circle cx="60" cy="106" r="6.3" fill="url(#nroOrbGrad)" opacity="0.95" />
+                        <circle cx="37" cy="99.8" r="6.6" fill="url(#nroOrbGrad)" opacity="1" />
+                        <!-- Đầu lửa xoáy đặc trưng của game -->
+                        <path d="M 18 82 C 13 73, 21 63, 30 67 C 37 70, 35 80, 27 81 C 23 81.5, 22 77, 25 75 C 27 74, 29 76, 27 77.5" fill="url(#nroOrbGrad)" stroke="#dc2626" stroke-width="1.4" stroke-linecap="round" />
+                        <circle cx="14" cy="60" r="3.4" fill="url(#nroOrbGrad)" opacity="0.14" />
+                        <circle cx="20.2" cy="37" r="3.7" fill="url(#nroOrbGrad)" opacity="0.16" />
+                        <circle cx="37" cy="20.2" r="3.9" fill="url(#nroOrbGrad)" opacity="0.18" />
+                    </g>
+                    <!-- Vòng xoáy Uzumaki trung tâm -->
+                    <path class="nro-loader-spiral" d="M 60 60 C 62.5 57.5, 66 59.5, 65.5 63.5 C 64.8 68.5, 58 70.5, 54 67.5 C 48.5 63.5, 48.5 54, 54.5 49.5 C 62 44, 73 46.5, 76.5 55.5 C 80.5 66, 73.5 78.5, 61 80 C 47.5 81.5, 37.5 70.5, 39 56.5 C 40.5 42.5, 53.5 34.5, 67.5 37.5" fill="none" stroke="url(#nroSpiralGrad)" stroke-width="4.4" stroke-linecap="round" />
+                </svg>
+                <span class="nro-loader-label">Đang làm mới...</span>
+            </div>
+        </div>
     </div>
 
     </div>
@@ -928,7 +966,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=26"></script>
+    <script src="app.js?v=27"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {
