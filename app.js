@@ -3223,7 +3223,29 @@
         });
     }
 
-    function buildSmartPriorityQueue(entries, myRank, myPlayerId) {
+    function normalizePlayerName(str) {
+        return String(str || "")
+            .replace(/[\u200B-\u200D\uFEFF\u3164\u00A0\s]+/g, "")
+            .toLowerCase();
+    }
+
+    function isOpponentMe(opp, acc, modeData, myPlayerId) {
+        if (!opp) return false;
+        const fid = Number(opp.fighter_id) || 0;
+        if (myPlayerId > 0 && fid === myPlayerId) return true;
+        const myRank = Number(modeData && modeData.my_rank) || 0;
+        if (myRank > 0 && Number(opp.rank) === myRank) return true;
+        const oppNameNorm = normalizePlayerName(opp.player_name || opp.name);
+        const accLabelBase = normalizePlayerName(String((acc && acc.label) || "").split("-")[0]);
+        const myPower = Number(modeData && modeData.my_power) || 0;
+        const oppPower = Number(opp.fight_value || opp.power) || 0;
+        if (oppNameNorm && accLabelBase && oppNameNorm === accLabelBase && (myPower <= 0 || Math.abs(oppPower - myPower) <= 5000)) {
+            return true;
+        }
+        return false;
+    }
+
+    function buildSmartPriorityQueue(entries, myRank, myPlayerId, acc, modeData) {
         const list = (Array.isArray(entries) ? entries : []).slice();
         const anchor = myRank > 0 ? myRank : 15;
         list.sort((a, b) => {
@@ -3231,14 +3253,13 @@
             const rb = Number(b.rank) || 99;
             const aAbove = ra < anchor ? 0 : 1;
             const bAbove = rb < anchor ? 0 : 1;
-            // Ưu tiên đối thủ ngay trên hạng của bạn (ví dụ hạng 10 -> chấm 9, 8, 7, 6... trước)
             if (aAbove !== bAbove) return aAbove - bAbove;
             const distA = Math.abs(ra - anchor);
             const distB = Math.abs(rb - anchor);
             if (distA !== distB) return distA - distB;
             return ra - rb;
         });
-        return list.filter((opp) => !(myPlayerId > 0 && Number(opp.fighter_id) === myPlayerId));
+        return list.filter((opp) => !isOpponentMe(opp, acc, modeData, myPlayerId));
     }
 
     function dispatchNextFromQueue(workerIdx, reqId) {
@@ -3358,17 +3379,18 @@
         const adaptive = selVal === "adaptive";
         const trials = adaptive ? 15 : (Number(selVal) || 10);
         const rawTop = acc.last_arena_top20 || {};
+        const modeData = rawTop[mode] || {};
         const myPlayerId = Number(rawTop.my_player_id || (bs.playerAttr && (bs.playerAttr.player_id || bs.playerAttr.id)) || 0);
-        const myRank = Number((rawTop[mode] && rawTop[mode].my_rank) || 0);
+        const myRank = Number(modeData.my_rank || 0);
 
         for (const opp of entries) {
-            if (myPlayerId > 0 && Number(opp.fighter_id) === myPlayerId) {
+            if (isOpponentMe(opp, acc, modeData, myPlayerId)) {
                 state.rankingSimResults[opp.rank] = { rank: opp.rank, fighter_id: opp.fighter_id, wins: trials, total: trials, winRate: 100, elapsedMs: 0, ok: true, isMe: true };
             }
         }
 
         // Chỉ đưa vào hàng đợi những đối thủ CHƯA có trong cache (hỗ trợ resume khi chấm dở!)
-        const allOrdered = buildSmartPriorityQueue(entries, myRank, myPlayerId);
+        const allOrdered = buildSmartPriorityQueue(entries, myRank, myPlayerId, acc, modeData);
         const missingOpps = allOrdered.filter((opp) => !(state.rankingSimResults[opp.rank] && state.rankingSimResults[opp.rank].ok));
 
         if (missingOpps.length === 0) {
@@ -3548,9 +3570,10 @@
         if (displayMyHeros.length === 0) displayMyHeros = Array.isArray(modeData.my_heros) ? modeData.my_heros : [];
 
         const catalogPower = activeIds.reduce((s, id) => s + (heroMap[id] ? (Number(heroMap[id].power) || 0) : 0), 0);
-        const myPower = catalogPower > 0
-            ? catalogPower
-            : (state.rankingSimPower > 0 ? state.rankingSimPower : (Number(modeData.my_power) || 0));
+        const serverMyPower = Number(modeData.my_power) || 0;
+        const myPower = !isCustomLineup
+            ? (serverMyPower > 0 ? serverMyPower : (catalogPower > 0 ? catalogPower : state.rankingSimPower))
+            : (catalogPower > 0 ? catalogPower : (state.rankingSimPower > 0 ? state.rankingSimPower : serverMyPower));
 
         if (myRankPill) myRankPill.textContent = myRank > 0 ? `Hạng #${myRank}` : "Ngoài Top";
         if (updLbl) updLbl.textContent = raw.updated_at ? `Cập nhật lúc ${formatDate(raw.updated_at)}` : "";
@@ -3568,7 +3591,7 @@
         const isRankTabOpen = Boolean($("tab-ranking") && $("tab-ranking").classList.contains("active"));
         const hasRealEntries = dbEntries.length > 0 && hasBattleState;
         const missingCount = hasRealEntries
-            ? dbEntries.filter((opp) => !(myPlayerId > 0 && Number(opp.fighter_id) === myPlayerId) && !(state.rankingSimResults[opp.rank] && state.rankingSimResults[opp.rank].ok)).length
+            ? dbEntries.filter((opp) => !isOpponentMe(opp, acc, modeData, myPlayerId) && !(state.rankingSimResults[opp.rank] && state.rankingSimResults[opp.rank].ok)).length
             : 0;
         if (hasRealEntries && missingCount === 0) {
             const seedInfo = $("rank-seed-info");
@@ -3586,7 +3609,7 @@
         let evaluatedCount = 0;
 
         const cardsHtml = top20.map((opp) => {
-            const isMe = myPlayerId > 0 && Number(opp.fighter_id) === myPlayerId;
+            const isMe = isOpponentMe(opp, acc, modeData, myPlayerId);
             const realSim = state.rankingSimResults[opp.rank] || null;
             const hasResult = isMe || Boolean(realSim && realSim.ok);
             const wr = isMe ? 100 : (realSim ? realSim.winRate : null);
