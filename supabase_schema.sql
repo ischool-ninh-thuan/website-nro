@@ -40,6 +40,7 @@ create table if not exists public.game_accounts (
     last_arena_stats jsonb not null default '{}'::jsonb,
     last_daily_events jsonb not null default '{}'::jsonb,
     last_arena_top20 jsonb not null default '{}'::jsonb,
+    last_battle_state jsonb not null default '{}'::jsonb,
     last_heros jsonb not null default '{}'::jsonb,
     last_checked_at timestamptz,
     created_at timestamptz not null default now()
@@ -91,8 +92,23 @@ create table if not exists public.app_settings (
     updated_at timestamptz not null default now()
 );
 
+-- 7. Top 20 BXH Đấu Trường Thường & Giới Hạn (clear và fill mới 1..20 mỗi lần đồng bộ)
+create table if not exists public.arena_top20_entries (
+    account_id uuid not null references public.game_accounts(id) on delete cascade,
+    mode text not null check (mode in ('normal', 'limited')),
+    rank int not null,
+    fighter_id bigint not null default 0,
+    player_name text not null default '',
+    player_lv int not null default 0,
+    fight_value bigint not null default 0,
+    raw_def_heros jsonb not null default '[]'::jsonb,
+    updated_at timestamptz not null default now(),
+    primary key (account_id, mode, rank)
+);
+
 -- Cấp quyền thao tác bảng cho role authenticated và service_role (RLS vẫn bảo vệ dữ liệu)
 grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on public.arena_top20_entries to authenticated, service_role;
 grant select, insert, update, delete on public.fragment_catalog to authenticated, service_role;
 grant select, insert, update, delete on public.game_accounts to authenticated, service_role;
 grant select, insert, update, delete on public.hunt_targets to authenticated, service_role;
@@ -107,6 +123,12 @@ alter table public.hunt_targets enable row level security;
 alter table public.default_fragments enable row level security;
 alter table public.run_logs enable row level security;
 alter table public.app_settings enable row level security;
+alter table public.arena_top20_entries enable row level security;
+
+drop policy if exists "authenticated_all_arena_top20_entries" on public.arena_top20_entries;
+create policy "authenticated_all_arena_top20_entries"
+    on public.arena_top20_entries for all to authenticated
+    using (true) with check (true);
 
 drop policy if exists "authenticated_all_fragment_catalog" on public.fragment_catalog;
 create policy "authenticated_all_fragment_catalog"

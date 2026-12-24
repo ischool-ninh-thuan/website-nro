@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=20" />
+    <link rel="stylesheet" href="styles.css?v=21" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -780,13 +780,18 @@
                 <div class="card rank-summary-card" id="rank-summary-card">
                     <div class="rank-summary-head">
                         <div>
-                            <div class="rank-summary-title">Đội hình Thủ hiện tại của bạn</div>
+                            <div class="rank-summary-title" id="rank-team-title">Đội hình Thủ hiện tại của bạn</div>
                             <div class="muted" id="rank-updated-label">Chưa đồng bộ dữ liệu BXH</div>
                         </div>
                         <span class="badge badge-info" id="rank-my-rank-pill">Hạng --</span>
                     </div>
 
                     <div class="rank-my-team-row" id="rank-my-team-row"></div>
+
+                    <div class="rank-team-actions">
+                        <button type="button" id="btn-open-lineup-picker" class="btn btn-primary btn-sm">⚔ Đổi đội hình thủ</button>
+                        <button type="button" id="btn-reset-lineup-def" class="btn btn-ghost btn-sm hidden">Về đội Thủ gốc</button>
+                    </div>
 
                     <div class="rank-kpi-grid">
                         <div class="rank-kpi-box">
@@ -804,8 +809,20 @@
                     </div>
 
                     <div class="rank-sim-bar">
-                        <span class="muted" id="rank-seed-info">Mô phỏng 100 trận / đối thủ (JS Seed)</span>
-                        <button type="button" id="btn-resim-ranking" class="btn btn-outline btn-sm">Chạy lại Seed</button>
+                        <span class="muted" id="rank-seed-info">Battle Engine thật (Auto Skill)</span>
+                        <div class="rank-sim-controls">
+                            <select id="rank-trials-select" class="rank-trials-sel" aria-label="Số trận chấm">
+                                <option value="15" selected>15 trận</option>
+                                <option value="25">25 trận</option>
+                                <option value="50">50 trận</option>
+                            </select>
+                            <button type="button" id="btn-resim-ranking" class="btn btn-outline btn-sm">Chấm lại</button>
+                        </div>
+                    </div>
+
+                    <div id="rank-sim-progress" class="rank-sim-progress hidden">
+                        <div class="rank-sim-progress-text" id="rank-sim-progress-text">Đang nạp Battle Engine của game...</div>
+                        <div class="rank-wr-bar"><div class="rank-wr-fill" id="rank-sim-progress-fill" style="width:0%;background:var(--ios-blue)"></div></div>
                     </div>
                 </div>
 
@@ -867,6 +884,43 @@
                 </form>
             </div>
         </div>
+        <!-- MODAL 3: XẾP ĐỘI HÌNH THỦ (MÔ PHỎNG GIAO DIỆN XẾP TRẬN TRONG GAME) -->
+        <div id="lineup-picker-modal" class="ninja-modal-backdrop hidden" role="dialog" aria-modal="true">
+            <div class="lp-modal-sheet">
+                <div class="lp-modal-head">
+                    <div>
+                        <strong class="lp-modal-title">Xếp đội hình thử nghiệm</strong>
+                        <div class="muted" id="lp-mode-subtitle">Đấu Trường Thường • Chọn tối đa 5 Ninja</div>
+                    </div>
+                    <button type="button" class="ninja-modal-close" id="btn-close-lp-modal" aria-label="Đóng">✕</button>
+                </div>
+
+                <div class="lp-troop-tabs" role="tablist" aria-label="Lọc vị trí đứng">
+                    <button type="button" class="lp-troop-btn active" data-lp-troop="0">Toàn</button>
+                    <button type="button" class="lp-troop-btn" data-lp-troop="1">Trước</button>
+                    <button type="button" class="lp-troop-btn" data-lp-troop="2">Giữa</button>
+                    <button type="button" class="lp-troop-btn" data-lp-troop="3">Sau</button>
+                </div>
+
+                <div class="lp-grid-scroll">
+                    <div id="lp-hero-grid" class="lp-hero-grid"></div>
+                </div>
+
+                <div class="lp-bottom-dock">
+                    <div class="lp-selected-slots" id="lp-selected-slots"></div>
+                    <div class="lp-footer-bar">
+                        <div class="lp-power-box">
+                            <span class="lp-power-lbl">Chiến lực</span>
+                            <strong id="lp-total-power" class="lp-power-val">0</strong>
+                        </div>
+                        <div class="lp-footer-btns">
+                            <button type="button" id="btn-lp-reset" class="btn btn-ghost btn-sm">Đội gốc</button>
+                            <button type="button" id="btn-lp-confirm" class="btn btn-lp-ok">OK</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     </div>
@@ -874,7 +928,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=20"></script>
+    <script src="app.js?v=21"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

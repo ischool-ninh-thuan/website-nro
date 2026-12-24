@@ -43,6 +43,16 @@
         dailyOpenState: Object.create(null),
         rankingMode: "normal",
         rankingSeedOffset: 1,
+        rankingEntriesByMode: { normal: [], limited: [] },
+        rankingCustomLineup: { normal: null, limited: null },
+        rankingHeroCatalog: [],
+        rankingSimResults: Object.create(null),
+        rankingSimPower: 0,
+        rankingWorker: null,
+        rankingWorkerReqId: 0,
+        rankingWorkerSyncedAccKey: "",
+        lpTroopFilter: 0,
+        lpDraftIds: [],
         accountHerosMap: Object.create(null),
         selectedNinjaId: 0,
         pendingQueueSlot: null,
@@ -252,6 +262,9 @@
             document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
             btn.classList.add("active");
             $(`tab-${btn.dataset.tab}`).classList.add("active");
+            if (btn.dataset.tab === "ranking") {
+                renderRankingTab(getActiveAccount(), true);
+            }
             const lockRoot = $("portrait-lock-root");
             if (document.body.classList.contains("phone-portrait-locked") && lockRoot) {
                 lockRoot.scrollTo({ top: 0, behavior: "smooth" });
@@ -266,7 +279,7 @@
     // =========================================================
     async function loadAllData() {
         await Promise.all([loadCatalog(), loadAccounts(), loadGhSettings()]);
-        await Promise.all([loadTargets(), loadDefaults(), loadLogs()]);
+        await Promise.all([loadTargets(), loadDefaults(), loadLogs(), loadArenaTop20Entries()]);
         renderActionCenter();
         renderNinjaTab();
         fetchLatestGithubRunStatus();
@@ -519,9 +532,12 @@
         state.activeAccountId = e.target.value;
         state.selectedDailyIds.clear();
         state.dailyOpenState = Object.create(null);
+        state.rankingCustomLineup = { normal: null, limited: null };
+        state.rankingSimResults = Object.create(null);
+        state.rankingWorkerSyncedAccKey = "";
         renderAccountSelectors();
+        await Promise.all([loadTargets(), loadDefaults(), loadArenaTop20Entries()]);
         renderActionCenter();
-        await Promise.all([loadTargets(), loadDefaults()]);
         renderNinjaTab();
     });
 
@@ -1838,7 +1854,10 @@
                 const { data } = await state.sb.from("game_accounts").select("*").eq("id", acc.id).single();
                 if (data && data.last_checked_at && data.last_checked_at !== prevCheckedAt) {
                     clearInterval(state.checkingPollTimer);
-                    await Promise.all([loadAccounts(), loadTargets(), loadGhSettings()]);
+                    state.rankingSimResults = Object.create(null);
+                    state.rankingWorkerSyncedAccKey = "";
+                    await Promise.all([loadAccounts(), loadTargets(), loadGhSettings(), loadArenaTop20Entries()]);
+                    renderActionCenter();
                     renderNinjaTab();
                     btn.disabled = false;
                     btn.textContent = "Kiểm tra";
@@ -3095,109 +3114,162 @@
     $("btn-claim-free-sp-daily").addEventListener("click", dispatchClaimFreeSp);
 
     // =========================================================
-    // TAB BXH TOP 20 & MÔ PHỎNG JS TÍNH TỈ LỆ THẮNG
+    // TAB BXH TOP 20: ENGINE THẬT TRONG WEB WORKER + XẾP ĐỘI HÌNH THỦ
     // =========================================================
-    function mulberry32(seed) {
-        let a = seed >>> 0;
-        return function () {
-            a |= 0;
-            a = (a + 0x6D2B79F5) | 0;
-            let t = Math.imul(a ^ (a >>> 15), 1 | a);
-            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
-    }
-
-    function buildCombatUnits(teamHeros, teamPower) {
-        const list = Array.isArray(teamHeros) ? teamHeros.filter((h) => h && Number(h.id) > 0) : [];
-        if (list.length === 0) {
-            const p = Math.max(1000, Number(teamPower) || 50000);
-            return [{ hp: p * 1.4, atk: p * 0.28, def: p * 0.12, crit: 0.16, q: 10, lv: 75 }];
+    async function loadArenaTop20Entries() {
+        state.rankingEntriesByMode = { normal: [], limited: [] };
+        if (!state.sb || !state.activeAccountId) return;
+        const { data, error } = await state.sb
+            .from("arena_top20_entries")
+            .select("*")
+            .eq("account_id", state.activeAccountId)
+            .order("rank", { ascending: true });
+        if (error || !Array.isArray(data)) return;
+        for (const row of data) {
+            if (row.mode === "normal") state.rankingEntriesByMode.normal.push(row);
+            else if (row.mode === "limited") state.rankingEntriesByMode.limited.push(row);
         }
-        const weights = list.map((h) => {
-            const lv = Math.max(1, Number(h.lv) || 1);
-            const q = Math.max(1, Number(h.q) || 1);
-            const star = Math.max(1, Number(h.star) || 1);
-            const directP = Number(h.power) || 0;
-            return directP > 0 ? directP : (lv * (1 + q * 0.22) * (1 + star * 0.08));
-        });
-        const sumW = weights.reduce((s, w) => s + w, 0) || 1;
-        const effectiveTotal = Math.max(1000, Number(teamPower) || (sumW * 120));
-
-        return list.map((h, i) => {
-            const lv = Math.max(1, Number(h.lv) || 1);
-            const q = Math.max(1, Number(h.q) || 1);
-            const star = Math.max(1, Number(h.star) || 1);
-            const share = weights[i] / sumW;
-            const unitPower = Number(h.power) > 0 ? Number(h.power) : (effectiveTotal * share);
-            return {
-                hp: unitPower * (2.6 + q * 0.06),
-                atk: unitPower * (0.48 + star * 0.025 + q * 0.015),
-                def: unitPower * (0.18 + q * 0.01),
-                crit: Math.min(0.45, 0.12 + q * 0.012 + star * 0.01),
-                q,
-                lv
-            };
-        });
     }
 
-    // Mô phỏng 100 trận đấu 5v5 có seed trên trình duyệt để ước tính tỉ lệ thắng
-    function simulateArenaMatchup(myHeros, myPower, oppHeros, oppPower, seedInt) {
-        const myUnits = buildCombatUnits(myHeros, myPower);
-        const oppUnits = buildCombatUnits(oppHeros, oppPower);
-        const totalRuns = 100;
-        const rng = mulberry32(seedInt);
-        let wins = 0;
-
-        for (let run = 0; run < totalRuns; run++) {
-            const aTeam = myUnits.map((u) => ({ ...u, curHp: u.hp }));
-            const bTeam = oppUnits.map((u) => ({ ...u, curHp: u.hp }));
-
-            for (let round = 1; round <= 12; round++) {
-                const aliveA = aTeam.filter((u) => u.curHp > 0);
-                const aliveB = bTeam.filter((u) => u.curHp > 0);
-                if (aliveA.length === 0 || aliveB.length === 0) break;
-
-                const ultMul = (round % 3 === 0) ? 1.48 : 1.0;
-
-                for (const atkUnit of aliveA) {
-                    const targets = bTeam.filter((u) => u.curHp > 0);
-                    if (targets.length === 0) break;
-                    const tgt = targets[Math.floor(rng() * targets.length)];
-                    const critMul = rng() < atkUnit.crit ? 1.55 : 1.0;
-                    const jitter = 0.88 + rng() * 0.24;
-                    const rawDmg = atkUnit.atk * ultMul * critMul * jitter;
-                    const dmg = Math.max(rawDmg * 0.25, rawDmg - tgt.def * 0.65);
-                    tgt.curHp -= dmg;
-                }
-
-                for (const defUnit of bTeam.filter((u) => u.curHp > 0)) {
-                    const targets = aTeam.filter((u) => u.curHp > 0);
-                    if (targets.length === 0) break;
-                    const tgt = targets[Math.floor(rng() * targets.length)];
-                    const critMul = rng() < defUnit.crit ? 1.55 : 1.0;
-                    const jitter = 0.88 + rng() * 0.24;
-                    const rawDmg = defUnit.atk * ultMul * critMul * jitter;
-                    const dmg = Math.max(rawDmg * 0.25, rawDmg - tgt.def * 0.65);
-                    tgt.curHp -= dmg;
-                }
+    function ensureBattleWorker() {
+        if (state.rankingWorker) return state.rankingWorker;
+        const w = new Worker("engine/battleWorker.js?v=1");
+        w.onmessage = (ev) => handleBattleWorkerMessage(ev.data || {});
+        w.onerror = (err) => {
+            console.error("[WORKER-ERR]", err);
+            const prog = $("rank-sim-progress");
+            const txt = $("rank-sim-progress-text");
+            if (prog && txt) {
+                prog.classList.remove("hidden");
+                txt.textContent = `Lỗi Battle Engine Worker: ${err.message || "không tải được"}`;
             }
+        };
+        state.rankingWorker = w;
+        return w;
+    }
 
-            const aHpLeft = aTeam.reduce((s, u) => s + Math.max(0, u.curHp), 0);
-            const bHpLeft = bTeam.reduce((s, u) => s + Math.max(0, u.curHp), 0);
-            if (bHpLeft <= 0 || aHpLeft > bHpLeft) wins++;
+    function getActiveRankingLineupIds(acc, mode) {
+        const custom = state.rankingCustomLineup[mode];
+        if (Array.isArray(custom) && custom.length > 0) return custom.slice(0, 5);
+
+        const bs = acc && acc.last_battle_state && typeof acc.last_battle_state === "object" ? acc.last_battle_state : null;
+        if (bs) {
+            const defKey = mode === "limited" ? "limited_def_ids" : "normal_def_ids";
+            if (Array.isArray(bs[defKey]) && bs[defKey].length > 0) return bs[defKey].slice(0, 5);
+        }
+        const top20 = acc && acc.last_arena_top20 && acc.last_arena_top20[mode];
+        if (top20 && Array.isArray(top20.my_heros) && top20.my_heros.length > 0) {
+            return top20.my_heros.map((h) => Number(h.id)).filter((x) => x > 0).slice(0, 5);
+        }
+        return state.rankingHeroCatalog.slice(0, 5).map((h) => h.id);
+    }
+
+    function getRankingHeroByIdMap() {
+        const map = Object.create(null);
+        for (const h of state.rankingHeroCatalog) map[h.id] = h;
+        return map;
+    }
+
+    function sortIdsFrontToBack(ids) {
+        const map = getRankingHeroByIdMap();
+        return ids.slice().sort((a, b) => {
+            const ha = map[a];
+            const hb = map[b];
+            const tpA = ha ? (Number(ha.targetPoint) || 0) : 0;
+            const tpB = hb ? (Number(hb.targetPoint) || 0) : 0;
+            if (tpA !== tpB) return tpA - tpB;
+            return a - b;
+        });
+    }
+
+    function triggerRealEngineSimulation(acc, forceReinit = false) {
+        if (!acc) return;
+        const mode = state.rankingMode;
+        const bs = acc.last_battle_state && typeof acc.last_battle_state === "object" ? acc.last_battle_state : null;
+        const entries = state.rankingEntriesByMode[mode] || [];
+        if (!bs || !bs.herosObj || Object.keys(bs.herosObj).length === 0 || entries.length === 0) {
+            return;
         }
 
-        const avgQ = (arr) => arr.length ? arr.reduce((s, x) => s + (Number(x.q) || 1), 0) / arr.length : 0;
-        const avgLv = (arr) => arr.length ? arr.reduce((s, x) => s + (Number(x.lv) || 1), 0) / arr.length : 0;
-        return {
-            wins,
-            totalRuns,
-            winRate: Math.round((wins / totalRuns) * 100),
-            powerDiff: (Number(myPower) || 0) - (Number(oppPower) || 0),
-            avgQDiff: +(avgQ(myHeros) - avgQ(oppHeros)).toFixed(1),
-            avgLvDiff: +(avgLv(myHeros) - avgLv(oppHeros)).toFixed(1)
-        };
+        const w = ensureBattleWorker();
+        const accKey = `${acc.id}_${bs.updated_at || ""}`;
+        const needInit = forceReinit || state.rankingWorkerSyncedAccKey !== accKey || state.rankingHeroCatalog.length === 0;
+
+        const prog = $("rank-sim-progress");
+        const progTxt = $("rank-sim-progress-text");
+        const progFill = $("rank-sim-progress-fill");
+        if (prog) prog.classList.remove("hidden");
+        if (progTxt) progTxt.textContent = needInit ? "Đang nạp Battle Engine thật của game (lần đầu ~2-4s)..." : "Đang chấm điểm Top 20 bằng Battle Engine thật (Auto Skill)...";
+        if (progFill) progFill.style.width = "6%";
+
+        const reqId = ++state.rankingWorkerReqId;
+        state.rankingSimResults = Object.create(null);
+
+        if (needInit) {
+            state.rankingWorkerSyncedAccKey = accKey;
+            w.postMessage({ type: "init_account", reqId, battleState: bs });
+        }
+
+        const atkIds = getActiveRankingLineupIds(acc, mode);
+        const trials = Number($("rank-trials-select") ? $("rank-trials-select").value : 15) || 15;
+        const myPlayerId = Number((acc.last_arena_top20 && acc.last_arena_top20.my_player_id) || (bs.playerAttr && (bs.playerAttr.player_id || bs.playerAttr.id)) || 0);
+
+        w.postMessage({
+            type: "simulate_top20",
+            reqId,
+            battleState: null,
+            attackHeroIds: atkIds,
+            opponents: entries,
+            trials,
+            seedSalt: state.rankingSeedOffset,
+            myPlayerId
+        });
+    }
+
+    function handleBattleWorkerMessage(msg) {
+        if (msg.type === "status") {
+            const txt = $("rank-sim-progress-text");
+            if (txt && msg.text) txt.textContent = msg.text;
+            return;
+        }
+
+        if (msg.type === "account_ready") {
+            state.rankingHeroCatalog = Array.isArray(msg.heroCatalog) ? msg.heroCatalog : [];
+            renderRankingTab(getActiveAccount(), false);
+            return;
+        }
+
+        if (msg.reqId && msg.reqId !== state.rankingWorkerReqId) return;
+
+        if (msg.type === "sim_progress" && msg.entry) {
+            state.rankingSimResults[msg.entry.rank] = msg.entry;
+            if (msg.myTeamPower > 0) state.rankingSimPower = msg.myTeamPower;
+            const pct = msg.total > 0 ? Math.round((msg.done / msg.total) * 100) : 100;
+            const progTxt = $("rank-sim-progress-text");
+            const progFill = $("rank-sim-progress-fill");
+            if (progTxt) progTxt.textContent = `Đang chấm Battle Engine thật (Auto Skill): ${msg.done}/${msg.total} đối thủ...`;
+            if (progFill) progFill.style.width = `${pct}%`;
+            renderRankingTab(getActiveAccount(), false);
+            return;
+        }
+
+        if (msg.type === "sim_done") {
+            if (msg.myTeamPower > 0) state.rankingSimPower = msg.myTeamPower;
+            const prog = $("rank-sim-progress");
+            if (prog) prog.classList.add("hidden");
+            const seedInfo = $("rank-seed-info");
+            const trials = Number($("rank-trials-select") ? $("rank-trials-select").value : 15) || 15;
+            if (seedInfo) seedInfo.textContent = `Engine thật (Auto Skill) • ${trials} trận/người • ${((msg.totalElapsedMs || 0) / 1000).toFixed(1)}s`;
+            renderRankingTab(getActiveAccount(), false);
+            return;
+        }
+
+        if (msg.type === "error") {
+            const prog = $("rank-sim-progress");
+            const progTxt = $("rank-sim-progress-text");
+            if (prog) prog.classList.remove("hidden");
+            if (progTxt) progTxt.textContent = `Lỗi Battle Engine: ${msg.error}`;
+        }
     }
 
     function renderMiniHeroStrip(heros) {
@@ -3220,26 +3292,33 @@
         }).join("")}</div>`;
     }
 
-    function renderRankingTab(acc) {
+    function renderRankingTab(acc, autoTriggerSim = true) {
         const listEl = $("ranking-top20-list");
         const myTeamEl = $("rank-my-team-row");
         const myRankPill = $("rank-my-rank-pill");
         const updLbl = $("rank-updated-label");
+        const teamTitleEl = $("rank-team-title");
+        const resetBtn = $("btn-reset-lineup-def");
+        const openPickerBtn = $("btn-open-lineup-picker");
         const kpiBeat = $("rank-kpi-beatable");
         const kpiTarget = $("rank-kpi-target");
         const kpiAvg = $("rank-kpi-avgwr");
-        const seedInfo = $("rank-seed-info");
         if (!listEl) return;
 
         document.querySelectorAll("[data-rank-mode]").forEach((btn) => {
             btn.classList.toggle("active", btn.dataset.rankMode === state.rankingMode);
         });
 
+        const mode = state.rankingMode;
         const raw = acc && acc.last_arena_top20 && typeof acc.last_arena_top20 === "object"
             ? acc.last_arena_top20
             : null;
-        const modeData = raw && raw[state.rankingMode] ? raw[state.rankingMode] : null;
+        const modeData = raw && raw[mode] ? raw[mode] : null;
+        const dbEntries = state.rankingEntriesByMode[mode] || [];
         const top20 = modeData && Array.isArray(modeData.top20) ? modeData.top20 : [];
+        const hasBattleState = Boolean(acc && acc.last_battle_state && acc.last_battle_state.herosObj && Object.keys(acc.last_battle_state.herosObj).length > 0);
+
+        if (openPickerBtn) openPickerBtn.disabled = !acc || !hasBattleState;
 
         if (!acc || !raw || top20.length === 0) {
             if (myRankPill) myRankPill.textContent = "Hạng --";
@@ -3260,18 +3339,42 @@
 
         const myPlayerId = Number(raw.my_player_id) || 0;
         const myRank = Number(modeData.my_rank) || 0;
-        const myPower = Number(modeData.my_power) || 0;
-        const myHeros = Array.isArray(modeData.my_heros) ? modeData.my_heros : [];
+        const isCustomLineup = Array.isArray(state.rankingCustomLineup[mode]) && state.rankingCustomLineup[mode].length > 0;
+        if (teamTitleEl) {
+            teamTitleEl.textContent = isCustomLineup ? "Đội hình thử nghiệm (đang chấm)" : "Đội hình Thủ hiện tại của bạn";
+        }
+        if (resetBtn) resetBtn.classList.toggle("hidden", !isCustomLineup);
+
+        const heroMap = getRankingHeroByIdMap();
+        const activeIds = sortIdsFrontToBack(getActiveRankingLineupIds(acc, mode));
+        let displayMyHeros = activeIds.map((hid) => {
+            if (heroMap[hid]) return heroMap[hid];
+            const fromSummary = (modeData.my_heros || []).find((x) => Number(x.id) === hid);
+            if (fromSummary) return fromSummary;
+            return { id: hid, lv: 1, q: 1, star: 1, power: 0 };
+        });
+        if (displayMyHeros.length === 0) displayMyHeros = Array.isArray(modeData.my_heros) ? modeData.my_heros : [];
+
+        const catalogPower = activeIds.reduce((s, id) => s + (heroMap[id] ? (Number(heroMap[id].power) || 0) : 0), 0);
+        const myPower = catalogPower > 0
+            ? catalogPower
+            : (state.rankingSimPower > 0 ? state.rankingSimPower : (Number(modeData.my_power) || 0));
 
         if (myRankPill) myRankPill.textContent = myRank > 0 ? `Hạng #${myRank}` : "Ngoài Top";
         if (updLbl) updLbl.textContent = raw.updated_at ? `Cập nhật lúc ${formatDate(raw.updated_at)}` : "";
         if (myTeamEl) {
             myTeamEl.innerHTML = `
-                ${renderMiniHeroStrip(myHeros)}
+                ${renderMiniHeroStrip(displayMyHeros)}
                 <span class="rank-my-power">LC ${myPower.toLocaleString("vi-VN")}</span>
             `;
         }
-        if (seedInfo) seedInfo.textContent = `Mô phỏng 100 trận / đối thủ • Seed #${state.rankingSeedOffset}`;
+
+        // Chỉ khởi chạy Web Worker khi tab BXH đang mở (lazy-load, giữ trang đầu mở tức thì)
+        const isRankTabOpen = Boolean($("tab-ranking") && $("tab-ranking").classList.contains("active"));
+        const hasRealEntries = dbEntries.length > 0 && hasBattleState;
+        if (autoTriggerSim && isRankTabOpen && hasRealEntries && Object.keys(state.rankingSimResults).length === 0) {
+            triggerRealEngineSimulation(acc, false);
+        }
 
         let beatableCount = 0;
         let highestBeatableRank = 0;
@@ -3280,15 +3383,17 @@
 
         const cardsHtml = top20.map((opp) => {
             const isMe = myPlayerId > 0 && Number(opp.fighter_id) === myPlayerId;
-            const seed = ((Number(opp.fighter_id) || Number(opp.rank) || 1) * 7919) ^ (state.rankingSeedOffset * 2654435761);
-            const sim = isMe
-                ? { winRate: 100, wins: 100, totalRuns: 100, powerDiff: 0, avgQDiff: 0, avgLvDiff: 0 }
-                : simulateArenaMatchup(myHeros, myPower, opp.heros, opp.power, seed);
+            const realSim = state.rankingSimResults[opp.rank] || null;
+            const hasResult = isMe || Boolean(realSim && realSim.ok);
+            const wr = isMe ? 100 : (realSim ? realSim.winRate : null);
+            const wins = isMe ? (realSim ? realSim.total : 15) : (realSim ? realSim.wins : 0);
+            const total = realSim ? realSim.total : (Number($("rank-trials-select") ? $("rank-trials-select").value : 15) || 15);
+            const powerDiff = myPower - (Number(opp.power) || 0);
 
-            if (!isMe) {
+            if (!isMe && hasResult && wr !== null) {
                 evaluatedCount++;
-                wrSum += sim.winRate;
-                if (sim.winRate >= 50) {
+                wrSum += wr;
+                if (wr >= 50) {
                     beatableCount++;
                     if (highestBeatableRank === 0 || opp.rank < highestBeatableRank) {
                         highestBeatableRank = opp.rank;
@@ -3297,12 +3402,13 @@
             }
 
             const medalCls = opp.rank === 1 ? "top-1" : (opp.rank === 2 ? "top-2" : (opp.rank === 3 ? "top-3" : ""));
-            const wrTier = isMe ? "me" : (sim.winRate >= 70 ? "high" : (sim.winRate >= 45 ? "mid" : "low"));
-            const cardCls = isMe ? "is-me" : `win-${wrTier}`;
+            const wrTier = isMe ? "me" : (!hasResult ? "pending" : (wr >= 70 ? "high" : (wr >= 45 ? "mid" : "low")));
+            const cardCls = isMe ? "is-me" : (hasResult ? `win-${wrTier}` : "");
             const barColor = wrTier === "high" ? "#03a10e" : (wrTier === "mid" ? "#f59e0b" : "#e30000");
-            const pDiffStr = sim.powerDiff >= 0
-                ? `<strong class="text-success">+${sim.powerDiff.toLocaleString("vi-VN")}</strong>`
-                : `<strong class="text-danger">${sim.powerDiff.toLocaleString("vi-VN")}</strong>`;
+            const pillText = isMe ? "Bạn" : (hasResult ? `${wr}%` : (hasRealEntries ? "..." : "Cần ĐB"));
+            const pDiffStr = powerDiff >= 0
+                ? `<strong class="text-success">+${powerDiff.toLocaleString("vi-VN")}</strong>`
+                : `<strong class="text-danger">${powerDiff.toLocaleString("vi-VN")}</strong>`;
 
             return `
                 <div class="rank-opp-card ${cardCls}" data-rank-card="${opp.rank}">
@@ -3318,45 +3424,256 @@
                                 </div>
                             </div>
                         </div>
-                        <span class="winrate-pill ${wrTier}">${isMe ? "Bạn" : `${sim.winRate}%`}</span>
+                        <span class="winrate-pill ${wrTier}">${pillText}</span>
                     </div>
                     <div class="rank-opp-bottom">
                         ${renderMiniHeroStrip(opp.heros)}
                     </div>
                     <div class="rank-opp-detail">
                         <div class="rank-detail-grid">
-                            <div class="rank-detail-item">Kết quả: <strong>${sim.wins}/${sim.totalRuns} thắng</strong></div>
+                            <div class="rank-detail-item">Engine thật: <strong>${hasResult ? `${wins}/${total} thắng` : "Đang chấm..."}</strong></div>
                             <div class="rank-detail-item">Chênh LC: ${pDiffStr}</div>
-                            <div class="rank-detail-item">Chênh Bậc TB: <strong>${sim.avgQDiff >= 0 ? "+" : ""}${sim.avgQDiff}</strong></div>
-                            <div class="rank-detail-item">Chênh Lv TB: <strong>${sim.avgLvDiff >= 0 ? "+" : ""}${sim.avgLvDiff}</strong></div>
+                            <div class="rank-detail-item">Chế độ: <strong>Auto Skill (100% Server)</strong></div>
+                            <div class="rank-detail-item">Thời gian: <strong>${realSim ? `${realSim.elapsedMs}ms` : "-"}</strong></div>
                         </div>
                         <div class="rank-wr-bar">
-                            <div class="rank-wr-fill" style="width:${sim.winRate}%;background:${barColor}"></div>
+                            <div class="rank-wr-fill" style="width:${hasResult ? wr : 0}%;background:${barColor}"></div>
                         </div>
                     </div>
                 </div>
             `;
         }).join("");
 
-        const avgWr = evaluatedCount > 0 ? Math.round(wrSum / evaluatedCount) : 0;
-        if (kpiBeat) kpiBeat.textContent = `${beatableCount}/${evaluatedCount}`;
-        if (kpiTarget) kpiTarget.textContent = highestBeatableRank > 0 ? `Top #${highestBeatableRank}` : (myRank > 0 ? `#${myRank}` : "Chưa đủ");
-        if (kpiAvg) kpiAvg.textContent = `${avgWr}%`;
+        const avgWr = evaluatedCount > 0 ? Math.round(wrSum / evaluatedCount) : null;
+        if (kpiBeat) kpiBeat.textContent = evaluatedCount > 0 ? `${beatableCount}/${evaluatedCount}` : "--/20";
+        if (kpiTarget) kpiTarget.textContent = evaluatedCount > 0 ? (highestBeatableRank > 0 ? `Top #${highestBeatableRank}` : (myRank > 0 ? `#${myRank}` : "Chưa đủ")) : "--";
+        if (kpiAvg) kpiAvg.textContent = avgWr !== null ? `${avgWr}%` : "--%";
         listEl.innerHTML = cardsHtml;
+    }
+
+    // =========================================================
+    // POPUP XẾP ĐỘI HÌNH THỦ (MÔ PHỎNG PKTEAMSET TRONG GAME)
+    // =========================================================
+    function openLineupPickerModal() {
+        const acc = getActiveAccount();
+        if (!acc) return;
+        const bs = acc.last_battle_state;
+        if (!bs || !bs.herosObj || Object.keys(bs.herosObj).length === 0) {
+            showToast("Chưa có dữ liệu đội hình — hãy bấm Cập nhật BXH trước!", true);
+            return;
+        }
+
+        if (state.rankingHeroCatalog.length === 0) {
+            const w = ensureBattleWorker();
+            const reqId = ++state.rankingWorkerReqId;
+            state.rankingWorkerSyncedAccKey = `${acc.id}_${bs.updated_at || ""}`;
+            w.postMessage({ type: "init_account", reqId, battleState: bs });
+            showToast("Đang nạp danh sách Ninja từ Battle Engine (~2 giây)...");
+            setTimeout(() => {
+                if (state.rankingHeroCatalog.length > 0) openLineupPickerModal();
+            }, 1800);
+            return;
+        }
+
+        state.lpTroopFilter = 0;
+        state.lpDraftIds = sortIdsFrontToBack(getActiveRankingLineupIds(acc, state.rankingMode));
+
+        const subEl = $("lp-mode-subtitle");
+        if (subEl) {
+            subEl.textContent = state.rankingMode === "limited"
+                ? "Đấu Trường Giới Hạn • Chọn tối đa 5 Ninja hợp lệ"
+                : "Đấu Trường Thường • Chọn tối đa 5 Ninja";
+        }
+        renderLineupPickerModal();
+        $("lineup-picker-modal").classList.remove("hidden");
+    }
+
+    function closeLineupPickerModal() {
+        $("lineup-picker-modal").classList.add("hidden");
+    }
+
+    function getLimitedAllowedSet(acc) {
+        if (state.rankingMode !== "limited") return null;
+        const bs = acc && acc.last_battle_state;
+        const arr = (bs && Array.isArray(bs.limited_hero_ids) && bs.limited_hero_ids.length > 0)
+            ? bs.limited_hero_ids
+            : (acc && acc.last_arena_top20 && acc.last_arena_top20.limited && acc.last_arena_top20.limited.limited_hero_ids);
+        if (!Array.isArray(arr) || arr.length === 0) return null;
+        return new Set(arr.map(Number));
+    }
+
+    function renderLineupPickerModal() {
+        const acc = getActiveAccount();
+        const gridEl = $("lp-hero-grid");
+        const slotsEl = $("lp-selected-slots");
+        const powerEl = $("lp-total-power");
+        const okBtn = $("btn-lp-confirm");
+        if (!gridEl || !slotsEl) return;
+
+        document.querySelectorAll("[data-lp-troop]").forEach((btn) => {
+            btn.classList.toggle("active", Number(btn.dataset.lpTroop) === state.lpTroopFilter);
+        });
+
+        const allowedSet = getLimitedAllowedSet(acc);
+        const selectedSet = new Set(state.lpDraftIds);
+        const filtered = state.rankingHeroCatalog.filter((h) => {
+            if (state.lpTroopFilter > 0 && Number(h.troop) !== state.lpTroopFilter) return false;
+            return true;
+        });
+
+        gridEl.innerHTML = filtered.map((h) => {
+            const isSel = selectedSet.has(h.id);
+            const isBanned = Boolean(allowedSet && !allowedSet.has(h.id));
+            const urls = getNinjaHeadUrl(h.id, h.q);
+            return `
+                <button type="button" class="lp-hero-tile ${isSel ? "selected" : ""} ${isBanned ? "banned" : ""}" data-lp-hero-id="${h.id}" title="${escapeHtml(`${h.name} • Lv.${h.lv} • LC ${h.power.toLocaleString("vi-VN")}`)}">
+                    <img class="lp-head" src="${urls.primary}" onerror="this.onerror=null;this.src='${urls.fallback}'" alt="" loading="lazy" />
+                    <img class="lp-frame" src="${urls.frame}" onerror="this.style.display='none'" alt="" loading="lazy" />
+                    ${h.beastTag ? `<span class="lp-beast-tag">${escapeHtml(h.beastTag)}</span>` : ""}
+                    <span class="lp-lv-badge">${h.lv}</span>
+                    ${isSel ? `<span class="lp-check-mark">✓</span>` : ""}
+                    ${isBanned ? `<span class="lp-banned-tag">Cấm</span>` : ""}
+                </button>
+            `;
+        }).join("");
+
+        const heroMap = getRankingHeroByIdMap();
+        const sortedDraft = sortIdsFrontToBack(state.lpDraftIds);
+        state.lpDraftIds = sortedDraft;
+
+        let totalPower = 0;
+        const slotHtml = [];
+        for (let i = 0; i < 5; i++) {
+            const hid = sortedDraft[i];
+            const h = hid ? heroMap[hid] : null;
+            if (h) {
+                totalPower += Number(h.power) || 0;
+                const urls = getNinjaHeadUrl(h.id, h.q);
+                slotHtml.push(`
+                    <button type="button" class="lp-slot-box filled" data-lp-remove-id="${h.id}" title="Bấm để bỏ ${escapeHtml(h.name)}">
+                        <img class="lp-head" src="${urls.primary}" onerror="this.onerror=null;this.src='${urls.fallback}'" alt="" />
+                        <img class="lp-frame" src="${urls.frame}" onerror="this.style.display='none'" alt="" />
+                        ${h.beastTag ? `<span class="lp-beast-tag">${escapeHtml(h.beastTag)}</span>` : ""}
+                        <span class="lp-lv-badge">${h.lv}</span>
+                    </button>
+                `);
+            } else {
+                slotHtml.push(`<div class="lp-slot-box">${i + 1}</div>`);
+            }
+        }
+        slotsEl.innerHTML = slotHtml.join("");
+        if (powerEl) powerEl.textContent = totalPower.toLocaleString("vi-VN");
+        if (okBtn) okBtn.disabled = sortedDraft.length === 0;
     }
 
     document.querySelectorAll("[data-rank-mode]").forEach((btn) => {
         btn.addEventListener("click", () => {
             state.rankingMode = btn.dataset.rankMode || "normal";
-            renderRankingTab(getActiveAccount());
+            state.rankingSimResults = Object.create(null);
+            renderRankingTab(getActiveAccount(), true);
         });
     });
 
     if ($("btn-resim-ranking")) {
         $("btn-resim-ranking").addEventListener("click", () => {
             state.rankingSeedOffset++;
-            renderRankingTab(getActiveAccount());
-            showToast(`Đã chạy lại mô phỏng 100 trận (Seed #${state.rankingSeedOffset})!`);
+            state.rankingSimResults = Object.create(null);
+            const acc = getActiveAccount();
+            renderRankingTab(acc, false);
+            triggerRealEngineSimulation(acc, false);
+        });
+    }
+
+    if ($("rank-trials-select")) {
+        $("rank-trials-select").addEventListener("change", () => {
+            state.rankingSimResults = Object.create(null);
+            const acc = getActiveAccount();
+            renderRankingTab(acc, false);
+            triggerRealEngineSimulation(acc, false);
+        });
+    }
+
+    if ($("btn-open-lineup-picker")) {
+        $("btn-open-lineup-picker").addEventListener("click", openLineupPickerModal);
+    }
+
+    if ($("btn-reset-lineup-def")) {
+        $("btn-reset-lineup-def").addEventListener("click", () => {
+            state.rankingCustomLineup[state.rankingMode] = null;
+            state.rankingSimResults = Object.create(null);
+            const acc = getActiveAccount();
+            renderRankingTab(acc, false);
+            triggerRealEngineSimulation(acc, false);
+            showToast("Đã quay về đội hình Thủ gốc và chấm lại BXH!");
+        });
+    }
+
+    if ($("btn-close-lp-modal")) $("btn-close-lp-modal").addEventListener("click", closeLineupPickerModal);
+    if ($("lineup-picker-modal")) {
+        $("lineup-picker-modal").addEventListener("click", (e) => {
+            if (e.target === $("lineup-picker-modal")) closeLineupPickerModal();
+        });
+    }
+
+    document.querySelectorAll("[data-lp-troop]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            state.lpTroopFilter = Number(btn.dataset.lpTroop) || 0;
+            renderLineupPickerModal();
+        });
+    });
+
+    if ($("lp-hero-grid")) {
+        $("lp-hero-grid").addEventListener("click", (e) => {
+            const tile = e.target.closest("[data-lp-hero-id]");
+            if (!tile) return;
+            if (tile.classList.contains("banned")) {
+                showToast("Ninja này bị cấm trong Đấu Trường Giới Hạn hôm nay!", true);
+                return;
+            }
+            const hid = Number(tile.dataset.lpHeroId);
+            const idx = state.lpDraftIds.indexOf(hid);
+            if (idx >= 0) {
+                state.lpDraftIds.splice(idx, 1);
+            } else {
+                if (state.lpDraftIds.length >= 5) {
+                    showToast("Đội hình đã đủ 5 Ninja! Bấm vào 1 ô phía dưới để bỏ bớt trước.", true);
+                    return;
+                }
+                state.lpDraftIds.push(hid);
+            }
+            renderLineupPickerModal();
+        });
+    }
+
+    if ($("lp-selected-slots")) {
+        $("lp-selected-slots").addEventListener("click", (e) => {
+            const slot = e.target.closest("[data-lp-remove-id]");
+            if (!slot) return;
+            const hid = Number(slot.dataset.lpRemoveId);
+            state.lpDraftIds = state.lpDraftIds.filter((x) => x !== hid);
+            renderLineupPickerModal();
+        });
+    }
+
+    if ($("btn-lp-reset")) {
+        $("btn-lp-reset").addEventListener("click", () => {
+            const acc = getActiveAccount();
+            state.rankingCustomLineup[state.rankingMode] = null;
+            state.lpDraftIds = sortIdsFrontToBack(getActiveRankingLineupIds(acc, state.rankingMode));
+            renderLineupPickerModal();
+        });
+    }
+
+    if ($("btn-lp-confirm")) {
+        $("btn-lp-confirm").addEventListener("click", () => {
+            if (state.lpDraftIds.length === 0) return;
+            state.rankingCustomLineup[state.rankingMode] = sortIdsFrontToBack(state.lpDraftIds);
+            closeLineupPickerModal();
+            state.rankingSimResults = Object.create(null);
+            const acc = getActiveAccount();
+            renderRankingTab(acc, false);
+            triggerRealEngineSimulation(acc, false);
+            showToast("Đã cập nhật đội hình thử nghiệm — đang chấm lại BXH bằng Engine thật!");
         });
     }
 
@@ -3372,7 +3689,7 @@
             const checkBtn = $("btn-check-sp");
             if (checkBtn && !checkBtn.disabled) {
                 checkBtn.click();
-                showToast("Đang gọi GitHub Actions lấy BXH Top 20 mới nhất...");
+                showToast("Đang gọi GitHub Actions cập nhật BXH Top 20 mới nhất...");
             }
         });
     }
