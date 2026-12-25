@@ -4833,3 +4833,86 @@ details[open] .settings-summary .chevron {
 .cron-actions .btn-primary {
     flex: 1;
 }
+
+/* =========================================================
+   VÒNG QUAY (BÊN DƯỚI NHIỆM VỤ NINJA)
+   ========================================================= */
+.lucky-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.lucky-art-wrap {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(0, 113, 227, 0.1));
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.lucky-log-box {
+    border-radius: 14px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--glass-border);
+    padding: 10px 12px;
+}
+
+.lucky-log-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.lucky-log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 220px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.lucky-log-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 9px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid rgba(60, 60, 67, 0.06);
+    font-size: 0.83rem;
+}
+
+.lucky-log-name {
+    font-weight: 600;
+    color: var(--text);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lucky-log-qty {
+    font-weight: 700;
+    color: var(--ios-green);
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.lucky-log-empty {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    text-align: center;
+    padding: 10px 4px;
+}

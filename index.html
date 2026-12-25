@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=32" />
+    <link rel="stylesheet" href="styles.css?v=33" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -651,6 +651,59 @@
 
                     <div id="mission-status-note" class="status-banner hidden"></div>
                 </div>
+
+                <!-- Phần riêng bên dưới Nhiệm Vụ Ninja: Vòng Quay (30 lượt/ngày, delay 1s) -->
+                <div class="ios-section-title">
+                    <span>VÒNG QUAY</span>
+                </div>
+                <div class="card lucky-card" id="lucky-wheel-card">
+                    <div class="mission-head">
+                        <div class="mission-brand">
+                            <div class="lucky-art-wrap" aria-hidden="true">
+                                <svg viewBox="0 0 36 36" width="34" height="34" fill="none">
+                                    <circle cx="18" cy="18" r="15" fill="#fff7ed" stroke="#f59e0b" stroke-width="2.4" />
+                                    <path d="M18 3v30M3 18h30M7.4 7.4l21.2 21.2M28.6 7.4L7.4 28.6" stroke="#fbbf24" stroke-width="1.6" />
+                                    <circle cx="18" cy="18" r="5" fill="#0071e3" stroke="#ffffff" stroke-width="2" />
+                                </svg>
+                            </div>
+                            <div class="mission-brand-text">
+                                <div class="mission-title-row">
+                                    <h2>Vòng Quay</h2>
+                                    <span id="lucky-done-pill" class="badge badge-off">0/30 lượt</span>
+                                </div>
+                                <div class="muted mission-sub" id="lucky-live-sub">Tối đa 30 lượt/ngày • Delay 1s mỗi lần quay</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mission-count-box">
+                        <div class="mission-count-left">
+                            <span class="mission-count-lbl">Số lần quay</span>
+                            <span id="lucky-count-pill" class="badge badge-info">0 → 10 / 30</span>
+                        </div>
+                        <div class="ios-stepper">
+                            <button type="button" id="btn-lucky-dec" class="stepper-btn" aria-label="Giảm số lần quay">−</button>
+                            <input id="lucky-count-input" type="number" min="1" max="30" value="10" />
+                            <button type="button" id="btn-lucky-inc" class="stepper-btn" aria-label="Tăng số lần quay">+</button>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-run-lucky-wheel" class="btn btn-primary btn-lg btn-full">
+                        Quay Vòng Quay (+10 lượt)
+                    </button>
+
+                    <div id="lucky-status-note" class="status-banner hidden"></div>
+
+                    <div class="lucky-log-box">
+                        <div class="lucky-log-head">
+                            <span>Vật phẩm đã quay hôm nay</span>
+                            <span id="lucky-log-date" class="muted"></span>
+                        </div>
+                        <div id="lucky-rewards-list" class="lucky-log-list">
+                            <div class="lucky-log-empty">Chưa có vật phẩm quay hôm nay.</div>
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <!-- ===================================================
@@ -1178,7 +1231,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=39"></script>
+    <script src="app.js?v=40"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

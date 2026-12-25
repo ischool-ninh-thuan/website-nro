@@ -1747,6 +1747,7 @@
         updateGoldBuyPreview();
         renderDailyWelfare(acc);
         renderRankingTab(acc);
+        renderLuckyWheelSection();
     }
 
     // Công thức chuẩn goods2 id=2001 trong ConfigData.json: lần n tốn min(2000, n*10) KC -> nhận tối thiểu price*1000 Vàng
@@ -2118,6 +2119,15 @@
             }
             const secPerMission = useGold ? 16 : 14;
             return GH_BOOT_AND_SYNC_SEC + count * secPerMission;
+        }
+
+        if (mode === "lucky_wheel") {
+            let count = 10;
+            for (const part of String(inputs.sweep_tasks || "").split(",")) {
+                const [k, v] = part.split("=").map((s) => String(s || "").trim().toLowerCase());
+                if (k === "count") count = Math.max(1, Math.min(30, Number(v) || 10));
+            }
+            return Math.round(GH_BOOT_AND_SYNC_SEC + count * 1.4);
         }
 
         // hunt_only hoặc normal (dựa trên SP hiện tại + SP mua thêm: thực tế 2.0s/SP cho hunt_only, 2.35s/SP cho normal)
@@ -2682,6 +2692,157 @@
             } finally {
                 btn.disabled = false;
                 syncNinjaMissionUI();
+            }
+        });
+    }
+
+    // =========================================================
+    // VÒNG QUAY (BÊN DƯỚI NHIỆM VỤ NINJA — 30 LƯỢT/NGÀY, DELAY 1s)
+    // =========================================================
+    function getTodayLuckyWheelStats() {
+        const acc = getActiveAccount();
+        const raw = acc && acc.last_lucky_spin && typeof acc.last_lucky_spin === "object" ? acc.last_lucky_spin : null;
+        const todayKey = getTodayVnDateKey();
+        if (!raw || raw.date_vn !== todayKey) {
+            return { used: 0, max: 30, remain: 30, items: [], updatedAt: null };
+        }
+        const max = Math.max(1, Number(raw.max) || 30);
+        const used = Math.min(max, Math.max(0, Number(raw.used) || 0));
+        return {
+            used,
+            max,
+            remain: Math.max(0, max - used),
+            items: Array.isArray(raw.items) ? raw.items : [],
+            updatedAt: raw.updated_at || null
+        };
+    }
+
+    function renderLuckyWheelSection() {
+        const inp = $("lucky-count-input");
+        const donePill = $("lucky-done-pill");
+        const countPill = $("lucky-count-pill");
+        const btn = $("btn-run-lucky-wheel");
+        const listEl = $("lucky-rewards-list");
+        const dateEl = $("lucky-log-date");
+        if (!inp) return;
+
+        const st = getTodayLuckyWheelStats();
+        inp.max = String(Math.max(1, st.remain));
+
+        if (donePill) {
+            donePill.textContent = `${st.used}/${st.max} lượt`;
+            donePill.className = st.remain <= 0 ? "badge badge-done" : "badge badge-off";
+        }
+        if (dateEl) {
+            dateEl.textContent = st.updatedAt ? formatDate(st.updatedAt) : getTodayVnDateKey();
+        }
+        if (listEl) {
+            if (!st.items.length) {
+                listEl.innerHTML = `<div class="lucky-log-empty">Chưa có vật phẩm quay hôm nay.</div>`;
+            } else {
+                listEl.innerHTML = st.items.map((it) => `
+                    <div class="lucky-log-row">
+                        <span class="lucky-log-name">${escapeHtml(it.name || "Vật phẩm")}</span>
+                        <span class="lucky-log-qty">×${(Number(it.qty) || 1).toLocaleString("vi-VN")}</span>
+                    </div>
+                `).join("");
+            }
+        }
+
+        if (st.remain <= 0) {
+            inp.value = "0";
+            if (countPill) {
+                countPill.textContent = `${st.max}/${st.max} (Xong)`;
+                countPill.className = "badge badge-done";
+            }
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = `Đã quay đủ ${st.max}/${st.max} lượt hôm nay`;
+            }
+            return;
+        }
+
+        const addCount = Math.max(1, Math.min(st.remain, Number(inp.value) || Math.min(10, st.remain)));
+        inp.value = String(addCount);
+        const projected = Math.min(st.max, st.used + addCount);
+        if (countPill) {
+            countPill.textContent = `${st.used} → ${projected} / ${st.max}`;
+            countPill.className = "badge badge-info";
+        }
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = `Quay Vòng Quay (+${addCount} lượt)`;
+        }
+    }
+
+    if ($("btn-lucky-dec")) {
+        $("btn-lucky-dec").addEventListener("click", () => {
+            const inp = $("lucky-count-input");
+            if (!inp) return;
+            inp.value = String(Math.max(1, (Number(inp.value) || 1) - 1));
+            renderLuckyWheelSection();
+        });
+    }
+
+    if ($("btn-lucky-inc")) {
+        $("btn-lucky-inc").addEventListener("click", () => {
+            const inp = $("lucky-count-input");
+            if (!inp) return;
+            const st = getTodayLuckyWheelStats();
+            inp.value = String(Math.min(Math.max(1, st.remain), (Number(inp.value) || 0) + 1));
+            renderLuckyWheelSection();
+        });
+    }
+
+    if ($("lucky-count-input")) {
+        $("lucky-count-input").addEventListener("input", renderLuckyWheelSection);
+        renderLuckyWheelSection();
+    }
+
+    if ($("btn-run-lucky-wheel")) {
+        $("btn-run-lucky-wheel").addEventListener("click", async () => {
+            const onlyActive = $("chk-sweep-only-active") ? $("chk-sweep-only-active").checked : true;
+            const acc = getActiveAccount();
+            if (onlyActive && !acc) {
+                showToast("Vui lòng chọn 1 tài khoản game trước!", true);
+                return;
+            }
+            const st = getTodayLuckyWheelStats();
+            if (st.remain <= 0) {
+                showToast(`Hôm nay đã quay đủ ${st.max}/${st.max} lượt rồi!`, true);
+                return;
+            }
+            const count = Math.max(1, Math.min(st.remain, Number($("lucky-count-input").value) || 1));
+            const projected = Math.min(st.max, st.used + count);
+            const targetDesc = onlyActive ? `[${acc.label}]` : "tất cả tài khoản đang bật";
+
+            if (!confirm(`Quay Vòng Quay +${count} lượt (${st.used} → ${projected}/${st.max}) cho ${targetDesc}?`)) return;
+
+            const btn = $("btn-run-lucky-wheel");
+            const note = $("lucky-status-note");
+            btn.disabled = true;
+            btn.textContent = "Đang gửi lệnh...";
+
+            try {
+                await triggerGithubWorkflow({
+                    mode: "lucky_wheel",
+                    target_account_id: onlyActive ? acc.id : "",
+                    buy_sp_count: "0",
+                    buy_gold_count: "0",
+                    force_plunder: false,
+                    sweep_tasks: `count=${count},luckyId=9002,tab=2`
+                });
+                if (note) {
+                    note.textContent = `Đã gửi lệnh Quay Vòng Quay (+${count} lượt) cho ${targetDesc}! Vật phẩm quay được sẽ hiện ngay bên dưới khi chạy xong.`;
+                    note.classList.remove("hidden");
+                }
+                showToast(`Đã kích hoạt Vòng Quay (+${count} lượt)!`);
+                setTimeout(fetchLatestGithubRunStatus, 3000);
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btn.disabled = false;
+                renderLuckyWheelSection();
             }
         });
     }
