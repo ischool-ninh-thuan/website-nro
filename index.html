@@ -482,7 +482,10 @@
                                     <span class="sweep-check-circle" aria-hidden="true"></span>
                                 </div>
                                 <div class="sweep-tile-desc">Làng Mưa • Rừng Săn Bắt (theo cổng mở, ải 3★ cao nhất)</div>
-                                <div class="sweep-check-pill">Chạm để chọn</div>
+                                <div class="sweep-tile-foot">
+                                    <span class="sweep-check-pill">Chạm để chọn</span>
+                                    <span class="sweep-live-stat" id="sweep-stat-san-bat"></span>
+                                </div>
                             </div>
                         </button>
 
@@ -496,7 +499,10 @@
                                     <span class="sweep-check-circle" aria-hidden="true"></span>
                                 </div>
                                 <div class="sweep-tile-desc">Thác Chân Thật • Điện Cóc Thần • Nữ Ninja</div>
-                                <div class="sweep-check-pill">Chạm để chọn</div>
+                                <div class="sweep-tile-foot">
+                                    <span class="sweep-check-pill">Chạm để chọn</span>
+                                    <span class="sweep-live-stat" id="sweep-stat-thi-luyen"></span>
+                                </div>
                             </div>
                         </button>
 
@@ -510,7 +516,10 @@
                                     <span class="sweep-check-circle" aria-hidden="true"></span>
                                 </div>
                                 <div class="sweep-tile-desc">Nhất Vĩ → Ngũ Vĩ (theo cổng mở, ải 3★ cao nhất)</div>
-                                <div class="sweep-check-pill">Chạm để chọn</div>
+                                <div class="sweep-tile-foot">
+                                    <span class="sweep-check-pill">Chạm để chọn</span>
+                                    <span class="sweep-live-stat" id="sweep-stat-vi-thu"></span>
+                                </div>
                             </div>
                         </button>
 
@@ -524,7 +533,10 @@
                                     <span class="sweep-check-circle" aria-hidden="true"></span>
                                 </div>
                                 <div class="sweep-tile-desc">Quét &amp; nhận rương liên tục • Tự làm mới độ khó Khó</div>
-                                <div class="sweep-check-pill">Chạm để chọn</div>
+                                <div class="sweep-tile-foot">
+                                    <span class="sweep-check-pill">Chạm để chọn</span>
+                                    <span class="sweep-live-stat" id="sweep-stat-tranh-ba"></span>
+                                </div>
                             </div>
                         </button>
 
@@ -597,16 +609,17 @@
                                 <div class="mission-title-row">
                                     <h2>Nhiệm Vụ Ninja</h2>
                                     <span class="badge badge-info">Chỉ A / S</span>
+                                    <span id="mission-done-pill" class="badge badge-off">Đã làm --/25</span>
                                 </div>
-                                <div class="muted mission-sub">Tự chọn tướng chỉ định hoặc đội hình mạnh nhất • Không đánh D/C/B</div>
+                                <div class="muted mission-sub" id="mission-live-sub">Tự chọn tướng chỉ định hoặc đội hình mạnh nhất • Không đánh D/C/B</div>
                             </div>
                         </div>
                     </div>
 
                     <div class="mission-count-box">
                         <div class="mission-count-left">
-                            <span class="mission-count-lbl">Số lượng ải vượt</span>
-                            <span id="mission-count-pill" class="badge badge-off">5/25</span>
+                            <span class="mission-count-lbl">Chạy thêm lượt</span>
+                            <span id="mission-count-pill" class="badge badge-off">0 → 5 / 25</span>
                         </div>
                         <div class="ios-stepper">
                             <button type="button" id="btn-mission-dec" class="stepper-btn" aria-label="Giảm số ải">−</button>
@@ -1123,7 +1136,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=35"></script>
+    <script src="app.js?v=36"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

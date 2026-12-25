@@ -1351,6 +1351,10 @@
         const swNorm = $("sweep-stat-normal");
         const swLim = $("sweep-stat-limited");
         const swKage = $("sweep-stat-kage");
+        const swSanBat = $("sweep-stat-san-bat");
+        const swThiLuyen = $("sweep-stat-thi-luyen");
+        const swViThu = $("sweep-stat-vi-thu");
+        const swTranhBa = $("sweep-stat-tranh-ba");
 
         const stats = acc && acc.last_arena_stats && typeof acc.last_arena_stats === "object"
             ? acc.last_arena_stats
@@ -1365,6 +1369,11 @@
             if (swNorm) swNorm.textContent = "";
             if (swLim) swLim.textContent = "";
             if (swKage) swKage.textContent = "";
+            if (swSanBat) swSanBat.textContent = "";
+            if (swThiLuyen) swThiLuyen.textContent = "";
+            if (swViThu) swViThu.textContent = "";
+            if (swTranhBa) swTranhBa.textContent = "";
+            syncNinjaMissionUI();
             return;
         }
 
@@ -1388,6 +1397,37 @@
         if (swNorm) swNorm.textContent = isToday ? `(${Number(n.total) || 0}/20)` : "";
         if (swLim) swLim.textContent = isToday ? `(${Number(l.total) || 0}/20)` : "";
         if (swKage) swKage.textContent = isToday ? `(${Number(k.total) || 0}/20)` : "";
+
+        const act = (isToday && stats.activities && typeof stats.activities === "object") ? stats.activities : null;
+        const fmtZoneStat = (el, z) => {
+            if (!el) return;
+            if (!z || !(Number(z.total) > 0)) {
+                el.textContent = "";
+                el.style.color = "";
+                return;
+            }
+            const used = Number(z.used) || 0;
+            const total = Number(z.total) || 0;
+            el.textContent = `(${used}/${total} lượt)`;
+            el.style.color = used >= total ? "var(--ios-green)" : "";
+        };
+        fmtZoneStat(swSanBat, act && act.san_bat);
+        fmtZoneStat(swThiLuyen, act && act.thi_luyen);
+        fmtZoneStat(swViThu, act && act.vi_thu);
+        if (swTranhBa) {
+            const tb = act && act.tranh_ba;
+            if (tb) {
+                const done = Number(tb.wavesDone) || 0;
+                const tot = Number(tb.totalWaves) || 15;
+                const rst = Number(tb.remainReset) || 0;
+                swTranhBa.textContent = `(${done}/${tot} • Reset ${rst})`;
+                swTranhBa.style.color = (done >= tot && rst <= 0) ? "var(--ios-green)" : "";
+            } else {
+                swTranhBa.textContent = "";
+                swTranhBa.style.color = "";
+            }
+        }
+        syncNinjaMissionUI();
 
         const btnArena = $("btn-run-arena");
         if (btnArena) {
@@ -2143,22 +2183,84 @@
     // =========================================================
     // NHIỆM VỤ NINJA (BÊN DƯỚI CÀN QUÉT — CHỈ VƯỢT ẢI A / S)
     // =========================================================
+    function getTodayNinjaMissionStats() {
+        const acc = getActiveAccount();
+        const stats = acc && acc.last_arena_stats && typeof acc.last_arena_stats === "object" ? acc.last_arena_stats : null;
+        const isToday = Boolean(stats && stats.date_vn === getTodayVnDateKey());
+        const m = (isToday && stats.activities && stats.activities.ninja_mission) ? stats.activities.ninja_mission : null;
+        if (!m) {
+            return { synced: false, todayCount: 0, totalCount: 25, remain: 25, goldRefreshCount: 0, maxGoldRefresh: 20 };
+        }
+        const totalCount = Math.max(1, Number(m.totalCount) || 25);
+        const todayCount = Math.min(totalCount, Math.max(0, Number(m.todayCount) || 0));
+        return {
+            synced: true,
+            todayCount,
+            totalCount,
+            remain: Math.max(0, totalCount - todayCount),
+            goldRefreshCount: Number(m.goldRefreshCount) || 0,
+            maxGoldRefresh: Number(m.maxGoldRefresh) || 20
+        };
+    }
+
     function syncNinjaMissionUI() {
         const inp = $("mission-count-input");
         const pill = $("mission-count-pill");
+        const donePill = $("mission-done-pill");
+        const subEl = $("mission-live-sub");
         const btn = $("btn-run-ninja-mission");
         if (!inp) return;
-        const val = Math.max(1, Math.min(25, Number(inp.value) || 5));
-        inp.value = String(val);
-        if (pill) pill.textContent = `${val}/25`;
-        if (btn) btn.textContent = `Chạy Nhiệm Vụ Ninja (${val}/25)`;
+
+        const m = getTodayNinjaMissionStats();
+        inp.max = String(Math.max(1, m.remain));
+
+        if (donePill) {
+            donePill.textContent = m.synced ? `Đã làm ${m.todayCount}/${m.totalCount}` : `Chưa đồng bộ (--/${m.totalCount})`;
+            donePill.className = (m.synced && m.remain === 0) ? "badge badge-done" : "badge badge-off";
+        }
+        if (subEl) {
+            subEl.textContent = m.synced
+                ? `Hôm nay đã làm ${m.todayCount}/${m.totalCount} ải (còn ${m.remain} lượt) • Làm mới Vàng: ${m.goldRefreshCount}/${m.maxGoldRefresh}`
+                : "Bấm Kiểm tra để đồng bộ số lượt đã làm hôm nay • Chỉ đánh A / S";
+        }
+
+        if (m.synced && m.remain <= 0) {
+            inp.value = "0";
+            if (pill) {
+                pill.textContent = `${m.totalCount}/${m.totalCount} (Xong)`;
+                pill.className = "badge badge-done";
+            }
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = `Đã hoàn thành ${m.totalCount}/${m.totalCount} hôm nay`;
+            }
+            return;
+        }
+
+        const maxAdd = Math.max(1, m.remain);
+        const addCount = Math.max(1, Math.min(maxAdd, Number(inp.value) || Math.min(5, maxAdd)));
+        inp.value = String(addCount);
+        const projected = Math.min(m.totalCount, m.todayCount + addCount);
+
+        if (pill) {
+            pill.textContent = m.synced
+                ? `${m.todayCount} → ${projected} / ${m.totalCount}`
+                : `+${addCount} / ${m.totalCount}`;
+            pill.className = "badge badge-info";
+        }
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = m.synced
+                ? `Chạy thêm +${addCount} ải (${m.todayCount} → ${projected}/${m.totalCount})`
+                : `Chạy Nhiệm Vụ Ninja (+${addCount} ải)`;
+        }
     }
 
     if ($("btn-mission-dec")) {
         $("btn-mission-dec").addEventListener("click", () => {
             const inp = $("mission-count-input");
             if (!inp) return;
-            inp.value = String(Math.max(1, (Number(inp.value) || 5) - 1));
+            inp.value = String(Math.max(1, (Number(inp.value) || 1) - 1));
             syncNinjaMissionUI();
         });
     }
@@ -2167,7 +2269,9 @@
         $("btn-mission-inc").addEventListener("click", () => {
             const inp = $("mission-count-input");
             if (!inp) return;
-            inp.value = String(Math.min(25, (Number(inp.value) || 5) + 1));
+            const m = getTodayNinjaMissionStats();
+            const maxAdd = Math.max(1, m.remain);
+            inp.value = String(Math.min(maxAdd, (Number(inp.value) || 0) + 1));
             syncNinjaMissionUI();
         });
     }
@@ -2186,7 +2290,14 @@
                 return;
             }
 
-            const count = Math.max(1, Math.min(25, Number($("mission-count-input").value) || 5));
+            const m = getTodayNinjaMissionStats();
+            if (m.synced && m.remain <= 0) {
+                showToast(`Hôm nay đã hoàn thành đủ ${m.totalCount}/${m.totalCount} Nhiệm Vụ Ninja rồi!`, true);
+                return;
+            }
+
+            const count = Math.max(1, Math.min(Math.max(1, m.remain), Number($("mission-count-input").value) || 1));
+            const projected = Math.min(m.totalCount, m.todayCount + count);
             const useGold = Boolean($("chk-mission-refresh-gold") && $("chk-mission-refresh-gold").checked);
             const useStone = Boolean($("chk-mission-refresh-stone") && $("chk-mission-refresh-stone").checked);
             const refreshDesc = [
@@ -2196,9 +2307,9 @@
 
             const targetDesc = onlyActive ? `[${acc.label}]` : "tất cả tài khoản đang bật";
             const ok = confirm(
-                `Chạy Nhiệm Vụ Ninja (${count}/25 ải A/S) cho ${targetDesc}?\n` +
-                `• Auto làm mới khi gặp D/C/B: ${refreshDesc}\n` +
-                `• Nếu không ra A/S sẽ tự dừng an toàn.`
+                `Chạy thêm +${count} ải Nhiệm Vụ Ninja (${m.todayCount} → ${projected}/${m.totalCount}) cho ${targetDesc}?\n` +
+                `• Chỉ đánh độ khó A hoặc S\n` +
+                `• Auto làm mới khi gặp D/C/B: ${refreshDesc}`
             );
             if (!ok) return;
 
@@ -2218,10 +2329,10 @@
                     sweep_tasks: payloadStr
                 });
                 if (note) {
-                    note.textContent = `Đã gửi lệnh Nhiệm Vụ Ninja (${count}/25 ải A/S • Làm mới: ${refreshDesc}) cho ${targetDesc}! Kết quả sẽ cập nhật trong tab Lịch sử.`;
+                    note.textContent = `Đã gửi lệnh chạy thêm +${count} ải Nhiệm Vụ Ninja (${m.todayCount} → ${projected}/${m.totalCount} • Làm mới: ${refreshDesc}) cho ${targetDesc}!`;
                     note.classList.remove("hidden");
                 }
-                showToast(`Đã kích hoạt Nhiệm Vụ Ninja (${count}/25)!`);
+                showToast(`Đã kích hoạt Nhiệm Vụ Ninja (+${count} ải)!`);
                 setTimeout(fetchLatestGithubRunStatus, 3000);
             } catch (err) {
                 showToast(err.message, true);
