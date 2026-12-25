@@ -259,28 +259,221 @@
     });
 
     // =========================================================
-    // TABS
+    // TABS & SWIPE NGANG MƯỢT KIỂU iOS SPRING
     // =========================================================
+    const TAB_ORDER = Array.from(document.querySelectorAll(".tab-btn"))
+        .map((b) => b.dataset.tab)
+        .filter(Boolean);
+
+    function getActiveTabIndex() {
+        const activeBtn = document.querySelector(".tab-btn.active");
+        const cur = activeBtn ? activeBtn.dataset.tab : TAB_ORDER[0];
+        const idx = TAB_ORDER.indexOf(cur);
+        return idx >= 0 ? idx : 0;
+    }
+
+    function activateTab(tabName, direction = 0) {
+        const prevIdx = getActiveTabIndex();
+        const nextIdx = TAB_ORDER.indexOf(tabName);
+        if (nextIdx < 0) return;
+
+        const dir = direction !== 0
+            ? direction
+            : (nextIdx > prevIdx ? 1 : nextIdx < prevIdx ? -1 : 0);
+
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+            b.classList.toggle("active", b.dataset.tab === tabName);
+        });
+
+        document.querySelectorAll(".tab-panel").forEach((p) => {
+            p.classList.remove("active", "swipe-dragging", "swipe-snap-back", "tab-enter-from-right", "tab-enter-from-left");
+            p.style.transform = "";
+            p.style.opacity = "";
+        });
+
+        const nextPanel = $(`tab-${tabName}`);
+        if (nextPanel) {
+            nextPanel.classList.add("active");
+            if (dir > 0) {
+                nextPanel.classList.add("tab-enter-from-right");
+            } else if (dir < 0) {
+                nextPanel.classList.add("tab-enter-from-left");
+            }
+            nextPanel.addEventListener("animationend", () => {
+                nextPanel.classList.remove("tab-enter-from-right", "tab-enter-from-left");
+            }, { once: true });
+        }
+
+        const activeBtn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+        if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
+            activeBtn.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+        }
+
+        if (tabName === "ranking") {
+            renderRankingTab(getActiveAccount(), true);
+        }
+        if (tabName === "accounts") {
+            loadCronSchedule();
+        }
+
+        const lockRoot = $("portrait-lock-root");
+        if (document.body.classList.contains("phone-portrait-locked") && lockRoot) {
+            lockRoot.scrollTo({ top: 0, behavior: "smooth" });
+        } else {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+    }
+
     document.querySelectorAll(".tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-            document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-            document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-            btn.classList.add("active");
-            $(`tab-${btn.dataset.tab}`).classList.add("active");
-            if (btn.dataset.tab === "ranking") {
-                renderRankingTab(getActiveAccount(), true);
-            }
-            if (btn.dataset.tab === "accounts") {
-                loadCronSchedule();
-            }
-            const lockRoot = $("portrait-lock-root");
-            if (document.body.classList.contains("phone-portrait-locked") && lockRoot) {
-                lockRoot.scrollTo({ top: 0, behavior: "smooth" });
-            } else {
-                window.scrollTo({ top: 0, behavior: "smooth" });
-            }
+            activateTab(btn.dataset.tab);
         });
     });
+
+    (function initTabSwipeGesture() {
+        const container = document.querySelector("main.container");
+        if (!container) return;
+
+        let startX = 0;
+        let startY = 0;
+        let startTime = 0;
+        let lastDx = 0;
+        let mode = "idle"; // idle | horizontal | vertical
+        let activePanel = null;
+
+        function hasBlockingModalOrControl(target) {
+            if (!$("app-view") || $("app-view").classList.contains("hidden")) return true;
+            if (document.querySelector(".ninja-modal-backdrop:not(.hidden)")) return true;
+            if (!target || !target.closest) return false;
+            if (target.closest("input, select, textarea, [contenteditable]")) return true;
+            return false;
+        }
+
+        function canAncestorScrollHorizontally(target, dx) {
+            let el = target;
+            while (el && el !== container && el !== document.body) {
+                if (el.scrollWidth > el.clientWidth + 4) {
+                    const style = window.getComputedStyle(el);
+                    if (style.overflowX === "auto" || style.overflowX === "scroll") {
+                        if (dx < 0 && el.scrollLeft + el.clientWidth < el.scrollWidth - 2) return true;
+                        if (dx > 0 && el.scrollLeft > 2) return true;
+                    }
+                }
+                el = el.parentElement;
+            }
+            return false;
+        }
+
+        function mapTouchDelta(rawDx, rawDy) {
+            if (document.body.classList.contains("phone-portrait-locked")) {
+                if (document.body.classList.contains("rotate-ccw")) {
+                    return { dx: -rawDy, dy: rawDx };
+                }
+                if (document.body.classList.contains("rotate-cw")) {
+                    return { dx: rawDy, dy: -rawDx };
+                }
+            }
+            return { dx: rawDx, dy: rawDy };
+        }
+
+        container.addEventListener("touchstart", (e) => {
+            if (!e.touches || e.touches.length !== 1) return;
+            if (hasBlockingModalOrControl(e.target)) {
+                mode = "vertical";
+                return;
+            }
+            const t = e.touches[0];
+            startX = t.clientX;
+            startY = t.clientY;
+            startTime = performance.now();
+            lastDx = 0;
+            mode = "idle";
+            activePanel = container.querySelector(".tab-panel.active");
+        }, { passive: true });
+
+        container.addEventListener("touchmove", (e) => {
+            if (!e.touches || e.touches.length !== 1 || !activePanel) return;
+            if (mode === "vertical") return;
+
+            const t = e.touches[0];
+            const { dx, dy } = mapTouchDelta(t.clientX - startX, t.clientY - startY);
+
+            if (mode === "idle") {
+                if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+                if (Math.abs(dy) >= Math.abs(dx) * 0.9 || canAncestorScrollHorizontally(e.target, dx)) {
+                    mode = "vertical";
+                    return;
+                }
+                mode = "horizontal";
+                activePanel.classList.remove("swipe-snap-back", "tab-enter-from-right", "tab-enter-from-left");
+                activePanel.classList.add("swipe-dragging");
+            }
+
+            if (mode === "horizontal") {
+                lastDx = dx;
+                const curIdx = getActiveTabIndex();
+                const atStartEdge = curIdx === 0 && dx > 0;
+                const atEndEdge = curIdx === TAB_ORDER.length - 1 && dx < 0;
+
+                let visualDx = dx;
+                if (atStartEdge || atEndEdge) {
+                    // Độ đệm đàn hồi (rubber-band) khi vuốt chạm biên đầu/cuối
+                    visualDx = Math.sign(dx) * Math.min(54, Math.abs(dx) * 0.25);
+                } else {
+                    visualDx = dx * 0.84;
+                }
+
+                const screenW = Math.max(320, container.clientWidth || window.innerWidth);
+                const opacity = (atStartEdge || atEndEdge)
+                    ? 1
+                    : Math.max(0.72, 1 - (Math.abs(dx) / (screenW * 1.9)));
+
+                activePanel.style.transform = `translate3d(${visualDx.toFixed(1)}px, 0, 0)`;
+                activePanel.style.opacity = opacity.toFixed(3);
+            }
+        }, { passive: true });
+
+        function finishSwipe() {
+            if (mode !== "horizontal" || !activePanel) {
+                mode = "idle";
+                activePanel = null;
+                return;
+            }
+
+            const panel = activePanel;
+            const elapsed = Math.max(1, performance.now() - startTime);
+            const velocity = Math.abs(lastDx) / elapsed; // px/ms
+            const screenW = Math.max(320, container.clientWidth || window.innerWidth);
+            const threshold = Math.min(82, screenW * 0.22);
+            const curIdx = getActiveTabIndex();
+
+            const shouldSwitch = Math.abs(lastDx) >= threshold || (Math.abs(lastDx) >= 32 && velocity >= 0.35);
+            const targetIdx = lastDx < 0 ? curIdx + 1 : curIdx - 1;
+
+            panel.classList.remove("swipe-dragging");
+
+            if (shouldSwitch && targetIdx >= 0 && targetIdx < TAB_ORDER.length) {
+                const dir = targetIdx > curIdx ? 1 : -1;
+                activateTab(TAB_ORDER[targetIdx], dir);
+            } else {
+                // Nảy đàn hồi mượt về vị trí cũ (spring overshoot)
+                panel.classList.add("swipe-snap-back");
+                panel.style.transform = "translate3d(0, 0, 0)";
+                panel.style.opacity = "1";
+                setTimeout(() => {
+                    panel.classList.remove("swipe-snap-back");
+                    panel.style.transform = "";
+                    panel.style.opacity = "";
+                }, 360);
+            }
+
+            mode = "idle";
+            activePanel = null;
+        }
+
+        container.addEventListener("touchend", finishSwipe, { passive: true });
+        container.addEventListener("touchcancel", finishSwipe, { passive: true });
+    })();
 
     // =========================================================
     // LOAD DATA FROM SUPABASE
