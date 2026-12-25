@@ -2820,7 +2820,180 @@
         return fromCol || fromSettings || null;
     }
 
+    function isSnapshotHeroExpFull(hero, teamLv) {
+        const tLv = Number(teamLv) || 0;
+        if (tLv <= 0 || !hero) return false;
+        const lv = Number(hero.lv) || 0;
+        if (lv < tLv) return false;
+        const maxExp = Number(hero.maxExp) || 0;
+        const exp = Number(hero.exp) || 0;
+        if (maxExp > 0) return exp >= maxExp;
+        return false;
+    }
+
+    function getAccountExpHeroIds(acc) {
+        if (!acc || !Array.isArray(acc.exp_hero_ids)) return [];
+        const out = [];
+        const seen = new Set();
+        for (const raw of acc.exp_hero_ids) {
+            const id = Number(raw) || 0;
+            if (id > 0 && !seen.has(id)) {
+                seen.add(id);
+                out.push(id);
+                if (out.length >= 5) break;
+            }
+        }
+        return out;
+    }
+
+    let _expQueueSaveTimer = null;
+    async function saveAccountExpHeroIds(acc, nextIds) {
+        if (!acc || !acc.id) return;
+        const clean = nextIds.map((x) => Number(x) || 0).filter(Boolean).slice(0, 5);
+        acc.exp_hero_ids = clean;
+        renderExpHeroQueueSection();
+
+        const saveEl = $("exp-queue-save-state");
+        if (saveEl) {
+            saveEl.textContent = "Đang lưu...";
+            saveEl.style.color = "var(--ios-blue)";
+            saveEl.classList.remove("hidden");
+        }
+
+        const { error } = await state.sb
+            .from("game_accounts")
+            .update({ exp_hero_ids: clean })
+            .eq("id", acc.id);
+
+        if (error) {
+            if (saveEl) {
+                saveEl.textContent = "Lỗi lưu!";
+                saveEl.style.color = "var(--ios-red)";
+            }
+            showToast(`Lỗi lưu hàng đợi EXP: ${error.message}`, true);
+            return;
+        }
+
+        if (saveEl) {
+            saveEl.textContent = "✓ Đã lưu";
+            saveEl.style.color = "var(--ios-green)";
+            clearTimeout(_expQueueSaveTimer);
+            _expQueueSaveTimer = setTimeout(() => {
+                saveEl.classList.add("hidden");
+            }, 2000);
+        }
+    }
+
+    function renderExpHeroQueueSection() {
+        const slotsEl = $("exp-queue-slots");
+        const pickerEl = $("exp-hero-picker-grid");
+        const countBadge = $("exp-queue-count-badge");
+        const clearBtn = $("btn-clear-exp-queue");
+        if (!slotsEl || !pickerEl) return;
+
+        const acc = getActiveAccount();
+        const snap = getActiveAccountHerosSnapshot(acc);
+        const queueIds = getAccountExpHeroIds(acc);
+
+        if (countBadge) countBadge.textContent = `${queueIds.length}/5 tướng`;
+        if (clearBtn) clearBtn.classList.toggle("hidden", queueIds.length === 0);
+
+        if (!acc || !snap || !Array.isArray(snap.heros) || snap.heros.length === 0) {
+            slotsEl.innerHTML = Array.from({ length: 5 }, (_, i) => `
+                <div class="exp-slot-item is-empty"><span class="exp-slot-empty-num">+${i + 1}</span></div>
+            `).join("");
+            pickerEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Chưa có dữ liệu Ninja. Hãy bấm <b>Đồng bộ</b> ở góc trên để tải danh sách tướng.</div>`;
+            return;
+        }
+
+        const st = getNinjaStatic();
+        const teamLv = Number(acc.last_team_lv) || 0;
+        const heroById = Object.create(null);
+        for (const h of snap.heros) heroById[Number(h.id)] = h;
+
+        // 1. Render 5 ô hàng đợi nhận EXP
+        const slotHtml = [];
+        for (let i = 0; i < 5; i++) {
+            const hid = queueIds[i];
+            const h = hid ? heroById[hid] : null;
+            if (!h) {
+                slotHtml.push(`<div class="exp-slot-item is-empty"><span class="exp-slot-empty-num">+${i + 1}</span></div>`);
+                continue;
+            }
+            const hCfg = st.heroes[String(h.id)];
+            const name = hCfg ? hCfg.name : `Ninja #${h.id}`;
+            const urls = getNinjaHeadUrl(h.id, h.q);
+            const isFull = isSnapshotHeroExpFull(h, teamLv);
+            slotHtml.push(`
+                <button type="button" class="exp-slot-item" data-exp-remove="${h.id}" title="Bấm để bỏ ${escapeHtml(name)} khỏi hàng đợi">
+                    <div class="exp-slot-avatar">
+                        <img class="ninja-avatar-img" src="${urls.primary}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.onerror=null;this.src='${urls.fallback}';" />
+                        <img class="ninja-avatar-frame" src="${urls.frame}" alt="" loading="lazy" onerror="this.style.display='none'" />
+                        <span class="ninja-lv-pill">Lv.${Number(h.lv) || 1}</span>
+                        ${isFull ? `<span class="exp-full-pill">FULL</span>` : ""}
+                        <span class="exp-slot-remove">×</span>
+                    </div>
+                    <span class="exp-slot-name">${escapeHtml(name)}</span>
+                </button>
+            `);
+        }
+        slotsEl.innerHTML = slotHtml.join("");
+
+        // 2. Render danh sách full tướng bên dưới
+        const kw = ($("exp-hero-search") ? $("exp-hero-search").value : "").trim().toLowerCase();
+        const filterMode = $("exp-hero-filter") ? $("exp-hero-filter").value : "not_full";
+        const orderMap = new Map();
+        queueIds.forEach((id, idx) => orderMap.set(id, idx + 1));
+
+        const sortedHeros = snap.heros.slice().sort((a, b) => {
+            const fullA = isSnapshotHeroExpFull(a, teamLv) ? 1 : 0;
+            const fullB = isSnapshotHeroExpFull(b, teamLv) ? 1 : 0;
+            if (fullA !== fullB) return fullA - fullB;
+            const lvDiff = (Number(b.lv) || 0) - (Number(a.lv) || 0);
+            if (lvDiff !== 0) return lvDiff;
+            const qDiff = (Number(b.q) || 0) - (Number(a.q) || 0);
+            if (qDiff !== 0) return qDiff;
+            return (Number(a.id) || 0) - (Number(b.id) || 0);
+        });
+
+        const filtered = sortedHeros.filter((h) => {
+            const hCfg = st.heroes[String(h.id)];
+            const name = hCfg ? hCfg.name : `Ninja #${h.id}`;
+            if (kw && !name.toLowerCase().includes(kw) && !String(h.id).includes(kw)) return false;
+            if (filterMode === "not_full" && isSnapshotHeroExpFull(h, teamLv) && !orderMap.has(Number(h.id))) {
+                return false;
+            }
+            return true;
+        });
+
+        if (filtered.length === 0) {
+            pickerEl.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Không có tướng nào khớp bộ lọc.</div>`;
+            return;
+        }
+
+        pickerEl.innerHTML = filtered.map((h) => {
+            const hCfg = st.heroes[String(h.id)];
+            const name = hCfg ? hCfg.name : `Ninja #${h.id}`;
+            const urls = getNinjaHeadUrl(h.id, h.q);
+            const orderNo = orderMap.get(Number(h.id)) || 0;
+            const isFull = isSnapshotHeroExpFull(h, teamLv);
+            return `
+                <button type="button" class="exp-picker-card${orderNo ? " is-selected" : ""}${isFull ? " is-full-exp" : ""}" data-exp-pick="${h.id}">
+                    <div class="exp-picker-avatar">
+                        <img class="ninja-avatar-img" src="${urls.primary}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.onerror=null;this.src='${urls.fallback}';" />
+                        <img class="ninja-avatar-frame" src="${urls.frame}" alt="" loading="lazy" onerror="this.style.display='none'" />
+                        <span class="ninja-lv-pill">Lv.${Number(h.lv) || 1}</span>
+                        ${orderNo ? `<span class="exp-order-pill">#${orderNo}</span>` : ""}
+                        ${isFull ? `<span class="exp-full-pill">FULL</span>` : ""}
+                    </div>
+                    <span class="exp-picker-name">${escapeHtml(name)}</span>
+                </button>
+            `;
+        }).join("");
+    }
+
     function renderNinjaTab() {
+        renderExpHeroQueueSection();
         const gridEl = $("ninjas-grid");
         const badgeEl = $("ninja-count-badge");
         const hintEl = $("ninja-account-hint");
@@ -3054,6 +3227,58 @@
 
     if ($("ninja-search-input")) $("ninja-search-input").addEventListener("input", renderNinjaTab);
     if ($("ninja-filter-select")) $("ninja-filter-select").addEventListener("change", renderNinjaTab);
+    if ($("exp-hero-search")) $("exp-hero-search").addEventListener("input", renderExpHeroQueueSection);
+    if ($("exp-hero-filter")) $("exp-hero-filter").addEventListener("change", renderExpHeroQueueSection);
+
+    if ($("btn-toggle-ninja-list")) {
+        $("btn-toggle-ninja-list").addEventListener("click", () => {
+            const wrap = $("ninja-list-collapsible");
+            const btn = $("btn-toggle-ninja-list");
+            if (!wrap || !btn) return;
+            const open = wrap.classList.toggle("is-open");
+            btn.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+    }
+
+    if ($("btn-clear-exp-queue")) {
+        $("btn-clear-exp-queue").addEventListener("click", () => {
+            const acc = getActiveAccount();
+            if (!acc) return;
+            saveAccountExpHeroIds(acc, []);
+        });
+    }
+
+    if ($("exp-queue-slots")) {
+        $("exp-queue-slots").addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-exp-remove]");
+            if (!btn) return;
+            const acc = getActiveAccount();
+            if (!acc) return;
+            const hid = Number(btn.dataset.expRemove);
+            const cur = getAccountExpHeroIds(acc);
+            saveAccountExpHeroIds(acc, cur.filter((id) => id !== hid));
+        });
+    }
+
+    if ($("exp-hero-picker-grid")) {
+        $("exp-hero-picker-grid").addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-exp-pick]");
+            if (!btn) return;
+            const acc = getActiveAccount();
+            if (!acc) return;
+            const hid = Number(btn.dataset.expPick);
+            const cur = getAccountExpHeroIds(acc);
+            if (cur.includes(hid)) {
+                saveAccountExpHeroIds(acc, cur.filter((id) => id !== hid));
+            } else {
+                if (cur.length >= 5) {
+                    showToast("Hàng đợi đã đủ 5/5 tướng — bấm vào tướng ở hàng trên để bỏ bớt!", true);
+                    return;
+                }
+                saveAccountExpHeroIds(acc, [...cur, hid]);
+            }
+        });
+    }
     if ($("btn-sync-ninjas")) {
         $("btn-sync-ninjas").addEventListener("click", () => {
             const checkBtn = $("btn-check-sp");
