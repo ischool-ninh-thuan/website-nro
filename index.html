@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=26" />
+    <link rel="stylesheet" href="styles.css?v=27" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -653,43 +653,56 @@
                     <button type="button" id="btn-sync-ninjas" class="btn btn-tinted btn-sm">Đồng bộ</button>
                 </div>
 
-                <!-- Mục mới: Chọn tướng nhận EXP khi săn mảnh -->
-                <div class="card exp-queue-card" id="exp-hero-card">
-                    <div class="exp-card-head">
+                <!-- Mục mới: Chọn tướng nhận EXP khi săn mảnh (đóng/mở giống danh sách Ninja) -->
+                <div class="card exp-queue-card ninja-list-collapsible" id="exp-hero-card">
+                    <button type="button" id="btn-toggle-exp-section" class="ninja-collapse-head" aria-expanded="false" aria-controls="exp-section-body">
                         <div class="exp-card-brand">
                             <img src="assets/items/bi_kip.webp" alt="EXP" class="exp-card-icon" />
                             <span>Chọn tướng nhận EXP</span>
                         </div>
-                        <div class="exp-card-head-right">
+                        <div class="ninja-collapse-right">
                             <span id="exp-queue-count-badge" class="badge badge-info">0/5 tướng</span>
-                            <button type="button" id="btn-clear-exp-queue" class="btn-link-danger hidden">Xóa hết</button>
+                            <span class="sp-details-toggle ninja-caret-box" aria-hidden="true">
+                                <svg class="sp-buy-caret" viewBox="0 0 12 12" width="13" height="13">
+                                    <path d="M2 4l4 4.5L10 4z" fill="currentColor" />
+                                </svg>
+                            </span>
                         </div>
-                    </div>
+                    </button>
 
-                    <div id="exp-queue-slots" class="exp-queue-slots"></div>
-
-                    <div class="exp-queue-meta-row">
-                        <span class="exp-queue-hint">Ưu tiên xếp 5 tướng này khi săn mảnh. Tướng FULL EXP tự đổi sang tướng chưa full gần cấp nhất.</span>
-                        <span id="exp-queue-save-state" class="exp-save-state hidden"></span>
-                    </div>
-
-                    <div class="exp-picker-divider"></div>
-
-                    <div class="exp-picker-controls">
-                        <div class="ios-search-wrap">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="11" cy="11" r="7" />
-                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                            </svg>
-                            <input id="exp-hero-search" type="search" placeholder="Tìm tướng nhận EXP..." autocomplete="off" />
+                    <div id="exp-section-body" class="ninja-list-body">
+                        <div class="exp-queue-top-bar">
+                            <span class="exp-queue-sub-title">Hàng đợi 5 tướng</span>
+                            <div class="exp-card-head-right">
+                                <span id="exp-queue-save-state" class="exp-save-state hidden"></span>
+                                <button type="button" id="btn-clear-exp-queue" class="btn-link-danger hidden">Xóa hết</button>
+                            </div>
                         </div>
-                        <select id="exp-hero-filter" aria-label="Lọc tướng nhận EXP">
-                            <option value="not_full">Chưa Full EXP</option>
-                            <option value="all">Tất cả tướng</option>
-                        </select>
-                    </div>
 
-                    <div id="exp-hero-picker-grid" class="exp-picker-grid"></div>
+                        <div id="exp-queue-slots" class="exp-queue-slots"></div>
+
+                        <div class="exp-queue-meta-row">
+                            <span class="exp-queue-hint">Ưu tiên xếp 5 tướng này khi săn mảnh. Tướng FULL EXP tự đổi sang tướng chưa full gần cấp nhất.</span>
+                        </div>
+
+                        <div class="exp-picker-divider"></div>
+
+                        <div class="exp-picker-controls">
+                            <div class="ios-search-wrap">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="7" />
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                                </svg>
+                                <input id="exp-hero-search" type="search" placeholder="Tìm tướng nhận EXP..." autocomplete="off" />
+                            </div>
+                            <select id="exp-hero-filter" aria-label="Lọc tướng nhận EXP">
+                                <option value="not_full">Chưa Full EXP</option>
+                                <option value="all">Tất cả tướng</option>
+                            </select>
+                        </div>
+
+                        <div id="exp-hero-picker-grid" class="exp-picker-grid"></div>
+                    </div>
                 </div>
 
                 <!-- Danh sách Ninja & 6 ô thuật (mặc định đóng, bấm ▾ để mở xem) -->
@@ -1030,7 +1043,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=31"></script>
+    <script src="app.js?v=32"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

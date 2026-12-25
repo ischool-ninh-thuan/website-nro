@@ -2884,6 +2884,28 @@
         }
     }
 
+    function getSnapshotHeroExpBar(hero, teamLv) {
+        const exp = Math.max(0, Number(hero && hero.exp) || 0);
+        const maxExp = Math.max(0, Number(hero && hero.maxExp) || 0);
+        const isFull = isSnapshotHeroExpFull(hero, teamLv);
+        if (maxExp > 0) {
+            const pct = isFull ? 100 : Math.min(100, Math.round((exp / maxExp) * 100));
+            const title = `EXP: ${exp.toLocaleString("vi-VN")} / ${maxExp.toLocaleString("vi-VN")} (${pct}%)`;
+            return {
+                isFull,
+                pct,
+                label: isFull ? "FULL" : `${pct}%`,
+                title
+            };
+        }
+        return {
+            isFull,
+            pct: isFull ? 100 : 0,
+            label: isFull ? "FULL" : "--",
+            title: "Bấm Đồng bộ để cập nhật thanh EXP"
+        };
+    }
+
     function renderExpHeroQueueSection() {
         const slotsEl = $("exp-queue-slots");
         const pickerEl = $("exp-hero-picker-grid");
@@ -2923,17 +2945,19 @@
             const hCfg = st.heroes[String(h.id)];
             const name = hCfg ? hCfg.name : `Ninja #${h.id}`;
             const urls = getNinjaHeadUrl(h.id, h.q);
-            const isFull = isSnapshotHeroExpFull(h, teamLv);
+            const expBar = getSnapshotHeroExpBar(h, teamLv);
             slotHtml.push(`
-                <button type="button" class="exp-slot-item" data-exp-remove="${h.id}" title="Bấm để bỏ ${escapeHtml(name)} khỏi hàng đợi">
+                <button type="button" class="exp-slot-item" data-exp-remove="${h.id}" title="Bấm để bỏ ${escapeHtml(name)} khỏi hàng đợi • ${escapeHtml(expBar.title)}">
                     <div class="exp-slot-avatar">
                         <img class="ninja-avatar-img" src="${urls.primary}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.onerror=null;this.src='${urls.fallback}';" />
                         <img class="ninja-avatar-frame" src="${urls.frame}" alt="" loading="lazy" onerror="this.style.display='none'" />
                         <span class="ninja-lv-pill">Lv.${Number(h.lv) || 1}</span>
-                        ${isFull ? `<span class="exp-full-pill">FULL</span>` : ""}
+                        ${expBar.isFull ? `<span class="exp-full-pill">FULL</span>` : ""}
                         <span class="exp-slot-remove">×</span>
                     </div>
                     <span class="exp-slot-name">${escapeHtml(name)}</span>
+                    <div class="exp-mini-bar"><div class="exp-mini-fill${expBar.isFull ? " is-full" : ""}" style="width:${expBar.pct}%"></div></div>
+                    <span class="exp-mini-pct${expBar.isFull ? " is-full" : ""}">${expBar.label}</span>
                 </button>
             `);
         }
@@ -2976,17 +3000,19 @@
             const name = hCfg ? hCfg.name : `Ninja #${h.id}`;
             const urls = getNinjaHeadUrl(h.id, h.q);
             const orderNo = orderMap.get(Number(h.id)) || 0;
-            const isFull = isSnapshotHeroExpFull(h, teamLv);
+            const expBar = getSnapshotHeroExpBar(h, teamLv);
             return `
-                <button type="button" class="exp-picker-card${orderNo ? " is-selected" : ""}${isFull ? " is-full-exp" : ""}" data-exp-pick="${h.id}">
+                <button type="button" class="exp-picker-card${orderNo ? " is-selected" : ""}${expBar.isFull ? " is-full-exp" : ""}" data-exp-pick="${h.id}" title="${escapeHtml(name)} • ${escapeHtml(expBar.title)}">
                     <div class="exp-picker-avatar">
                         <img class="ninja-avatar-img" src="${urls.primary}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.onerror=null;this.src='${urls.fallback}';" />
                         <img class="ninja-avatar-frame" src="${urls.frame}" alt="" loading="lazy" onerror="this.style.display='none'" />
                         <span class="ninja-lv-pill">Lv.${Number(h.lv) || 1}</span>
                         ${orderNo ? `<span class="exp-order-pill">#${orderNo}</span>` : ""}
-                        ${isFull ? `<span class="exp-full-pill">FULL</span>` : ""}
+                        ${expBar.isFull ? `<span class="exp-full-pill">FULL</span>` : ""}
                     </div>
                     <span class="exp-picker-name">${escapeHtml(name)}</span>
+                    <div class="exp-mini-bar"><div class="exp-mini-fill${expBar.isFull ? " is-full" : ""}" style="width:${expBar.pct}%"></div></div>
+                    <span class="exp-mini-pct${expBar.isFull ? " is-full" : ""}">${expBar.label}</span>
                 </button>
             `;
         }).join("");
@@ -3229,6 +3255,16 @@
     if ($("ninja-filter-select")) $("ninja-filter-select").addEventListener("change", renderNinjaTab);
     if ($("exp-hero-search")) $("exp-hero-search").addEventListener("input", renderExpHeroQueueSection);
     if ($("exp-hero-filter")) $("exp-hero-filter").addEventListener("change", renderExpHeroQueueSection);
+
+    if ($("btn-toggle-exp-section")) {
+        $("btn-toggle-exp-section").addEventListener("click", () => {
+            const wrap = $("exp-hero-card");
+            const btn = $("btn-toggle-exp-section");
+            if (!wrap || !btn) return;
+            const open = wrap.classList.toggle("is-open");
+            btn.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+    }
 
     if ($("btn-toggle-ninja-list")) {
         $("btn-toggle-ninja-list").addEventListener("click", () => {

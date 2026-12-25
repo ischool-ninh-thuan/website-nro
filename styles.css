@@ -4405,3 +4405,49 @@ details[open] .settings-summary .chevron {
 .ninja-list-collapsible.is-open .ninja-list-body {
     display: block;
 }
+
+.exp-queue-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.exp-queue-sub-title {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+
+.exp-mini-bar {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--surface-tertiary);
+    overflow: hidden;
+    margin-top: 1px;
+}
+
+.exp-mini-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0071e3 0%, #34c759 100%);
+    transition: width 0.25s var(--spring);
+}
+
+.exp-mini-fill.is-full {
+    background: linear-gradient(90deg, #f59e0b 0%, #ea580c 100%);
+}
+
+.exp-mini-pct {
+    font-size: 0.6rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.exp-mini-pct.is-full {
+    color: var(--ios-orange);
+}
