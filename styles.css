@@ -4676,3 +4676,131 @@ details[open] .settings-summary .chevron {
 .mission-toggle-text small {
     font-size: 0.72rem;
 }
+
+/* =========================================================
+   LỊCH CHẠY TỰ ĐỘNG (CRONJOB) TRONG TAB TÀI KHOẢN
+   ========================================================= */
+.cron-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cron-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.cron-head-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cron-head-left h2 {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+}
+
+.cron-meta-info {
+    font-size: 0.76rem;
+    line-height: 1.4;
+    padding: 8px 10px;
+    border-radius: 11px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--glass-border);
+}
+
+.cron-hours-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.cron-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.cron-hours-count {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ios-blue);
+}
+
+.cron-hours-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+}
+
+@media (min-width: 768px) {
+    body:not(.phone-portrait-locked) .cron-hours-grid {
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+}
+
+.cron-hour-btn {
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--glass-border);
+    background: var(--surface-elevated);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s var(--spring), background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.cron-hour-btn:active {
+    transform: scale(0.94);
+}
+
+.cron-hour-btn.is-selected {
+    background: var(--ios-blue);
+    border-color: var(--ios-blue);
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 2px 6px rgba(0, 113, 227, 0.25);
+}
+
+.cron-minute-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--glass-border);
+}
+
+.cron-minute-row label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.cron-minute-row select {
+    width: auto;
+    min-width: 132px;
+    padding: 7px 10px;
+    font-size: 0.84rem;
+}
+
+.cron-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.cron-actions .btn-primary {
+    flex: 1;
+}

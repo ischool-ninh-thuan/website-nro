@@ -270,6 +270,9 @@
             if (btn.dataset.tab === "ranking") {
                 renderRankingTab(getActiveAccount(), true);
             }
+            if (btn.dataset.tab === "accounts") {
+                loadCronSchedule();
+            }
             const lockRoot = $("portrait-lock-root");
             if (document.body.classList.contains("phone-portrait-locked") && lockRoot) {
                 lockRoot.scrollTo({ top: 0, behavior: "smooth" });
@@ -288,6 +291,7 @@
         renderActionCenter();
         renderNinjaTab();
         fetchLatestGithubRunStatus();
+        loadCronSchedule();
     }
 
     async function loadGhSettings() {
@@ -2339,6 +2343,169 @@
             } finally {
                 btn.disabled = false;
                 syncNinjaMissionUI();
+            }
+        });
+    }
+
+    // =========================================================
+    // LỊCH CHẠY TỰ ĐỘNG (CRON-JOB.ORG QUA EDGE FUNCTION)
+    // =========================================================
+    const cronState = {
+        loaded: false,
+        created: false,
+        enabled: false,
+        hours: new Set([1, 3, 7, 11, 15, 19]),
+        minute: 0,
+        nextExecution: null,
+        lastExecution: null
+    };
+
+    function renderCronHoursGrid() {
+        const grid = $("cron-hours-grid");
+        const countEl = $("cron-hours-count");
+        if (!grid) return;
+        const html = [];
+        for (let h = 0; h < 24; h++) {
+            const sel = cronState.hours.has(h) ? " is-selected" : "";
+            const lbl = `${String(h).padStart(2, "0")}h`;
+            html.push(`<button type="button" class="cron-hour-btn${sel}" data-cron-hour="${h}">${lbl}</button>`);
+        }
+        grid.innerHTML = html.join("");
+        if (countEl) countEl.textContent = `${cronState.hours.size} giờ/ngày`;
+    }
+
+    function applyCronResponseToUI(data) {
+        if (!data) return;
+        cronState.loaded = true;
+        cronState.created = Boolean(data.created);
+        cronState.enabled = Boolean(data.enabled);
+        cronState.hours = new Set(Array.isArray(data.hours) ? data.hours.map(Number).filter((n) => n >= 0 && n <= 23) : []);
+        cronState.minute = Array.isArray(data.minutes) && data.minutes.length > 0 ? (Number(data.minutes[0]) || 0) : 0;
+        cronState.nextExecution = data.nextExecution || null;
+        cronState.lastExecution = data.lastExecution || null;
+
+        const chk = $("chk-cron-enabled");
+        if (chk) chk.checked = cronState.enabled;
+
+        const badge = $("cron-status-badge");
+        if (badge) {
+            if (!cronState.created) {
+                badge.textContent = "Chưa tạo lịch";
+                badge.className = "badge badge-off";
+            } else if (cronState.enabled) {
+                badge.textContent = "Đang bật";
+                badge.className = "badge badge-done";
+            } else {
+                badge.textContent = "Đang tắt";
+                badge.className = "badge badge-off";
+            }
+        }
+
+        const minSel = $("cron-minute-select");
+        if (minSel) {
+            const minStr = String(cronState.minute);
+            if (![...minSel.options].some((o) => o.value === minStr)) {
+                const opt = document.createElement("option");
+                opt.value = minStr;
+                opt.textContent = `:${minStr.padStart(2, "0")}`;
+                minSel.appendChild(opt);
+            }
+            minSel.value = minStr;
+        }
+
+        const metaEl = $("cron-meta-info");
+        if (metaEl) {
+            if (!cronState.created) {
+                metaEl.textContent = "Tài khoản của bạn chưa có lịch chạy tự động. Hãy bật công tắc, chọn các khung giờ mong muốn rồi bấm Lưu lịch chạy.";
+            } else if (!cronState.enabled) {
+                metaEl.textContent = "Lịch chạy tự động đang TẮT. Bật công tắc ở góc trên rồi bấm Lưu để kích hoạt lại.";
+            } else {
+                const nextTxt = cronState.nextExecution
+                    ? formatDate(new Date(Number(cronState.nextExecution) * 1000).toISOString())
+                    : "Chưa xác định";
+                metaEl.innerHTML = `Lần chạy kế tiếp: <b>${escapeHtml(nextTxt)}</b> (giờ Việt Nam)`;
+            }
+        }
+
+        renderCronHoursGrid();
+    }
+
+    async function loadCronSchedule() {
+        if (!state.sb || !$("cron-schedule-card")) return;
+        const badge = $("cron-status-badge");
+        if (badge && !cronState.loaded) badge.textContent = "Đang tải...";
+        try {
+            const { data, error } = await state.sb.functions.invoke("cron-schedule", {
+                body: { action: "get" }
+            });
+            if (error || (data && data.error)) {
+                const msg = (data && data.error) || (error && error.message) || "Không tải được lịch chạy";
+                if ($("cron-meta-info")) $("cron-meta-info").textContent = msg;
+                if (badge) badge.textContent = "Lỗi tải";
+                return;
+            }
+            applyCronResponseToUI(data);
+        } catch (err) {
+            if ($("cron-meta-info")) $("cron-meta-info").textContent = err.message;
+        }
+    }
+
+    if ($("cron-hours-grid")) {
+        renderCronHoursGrid();
+        $("cron-hours-grid").addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-cron-hour]");
+            if (!btn) return;
+            const h = Number(btn.dataset.cronHour);
+            if (cronState.hours.has(h)) {
+                cronState.hours.delete(h);
+            } else {
+                cronState.hours.add(h);
+            }
+            renderCronHoursGrid();
+        });
+    }
+
+    if ($("btn-reload-cron-schedule")) {
+        $("btn-reload-cron-schedule").addEventListener("click", async () => {
+            await loadCronSchedule();
+            showToast("Đã tải lại lịch chạy mới nhất!");
+        });
+    }
+
+    if ($("btn-save-cron-schedule")) {
+        $("btn-save-cron-schedule").addEventListener("click", async () => {
+            const enabled = Boolean($("chk-cron-enabled") && $("chk-cron-enabled").checked);
+            const hours = Array.from(cronState.hours).sort((a, b) => a - b);
+            const minute = Number($("cron-minute-select") ? $("cron-minute-select").value : 0) || 0;
+
+            if (hours.length === 0) {
+                showToast("Hãy chọn ít nhất 1 khung giờ chạy (00h – 23h)!", true);
+                return;
+            }
+
+            const btn = $("btn-save-cron-schedule");
+            btn.disabled = true;
+            btn.textContent = "Đang lưu...";
+
+            try {
+                const { data, error } = await state.sb.functions.invoke("cron-schedule", {
+                    body: {
+                        action: "save",
+                        enabled,
+                        hours,
+                        minutes: [minute]
+                    }
+                });
+                if (error || (data && data.error)) {
+                    throw new Error((data && data.error) || (error && error.message) || "Lưu lịch chạy thất bại");
+                }
+                applyCronResponseToUI(data);
+                showToast(enabled ? `Đã lưu lịch chạy tự động (${hours.length} khung giờ/ngày)!` : "Đã lưu trạng thái TẮT lịch chạy tự động!");
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Lưu lịch chạy";
             }
         });
     }
