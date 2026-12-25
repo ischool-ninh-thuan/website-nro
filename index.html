@@ -823,6 +823,55 @@
                     <h1>Tài Khoản</h1>
                 </div>
 
+                <div class="ios-section-title">
+                    <span>LỊCH CHẠY TỰ ĐỘNG (DAILY)</span>
+                </div>
+                <div class="card cron-card" id="cron-schedule-card">
+                    <div class="cron-head">
+                        <div class="cron-head-left">
+                            <h2>Hẹn giờ chạy tự động</h2>
+                            <span id="cron-status-badge" class="badge badge-off">Đang tải...</span>
+                        </div>
+                        <input type="checkbox" id="chk-cron-enabled" class="ios-switch" aria-label="Bật lịch chạy tự động" />
+                    </div>
+
+                    <div id="cron-meta-info" class="cron-meta-info muted">Đang đồng bộ lịch chạy từ hệ thống...</div>
+
+                    <div class="cron-hours-head">
+                        <span class="cron-label">Chọn khung giờ chạy (giờ Việt Nam)</span>
+                        <span id="cron-hours-count" class="cron-hours-count">0 giờ/ngày</span>
+                    </div>
+                    <div id="cron-hours-grid" class="cron-hours-grid"></div>
+
+                    <div class="cron-minute-row">
+                        <label for="cron-minute-select">Phút chạy trong mỗi giờ</label>
+                        <select id="cron-minute-select">
+                            <option value="0">:00 (đầu giờ)</option>
+                            <option value="5">:05</option>
+                            <option value="10">:10</option>
+                            <option value="15">:15</option>
+                            <option value="20">:20</option>
+                            <option value="30">:30</option>
+                            <option value="45">:45</option>
+                        </select>
+                    </div>
+
+                    <div class="cron-actions">
+                        <button type="button" id="btn-save-cron-schedule" class="btn btn-primary">Lưu lịch chạy</button>
+                        <button type="button" id="btn-reload-cron-schedule" class="btn btn-tinted">Tải lại</button>
+                    </div>
+                </div>
+
+                <div class="ios-section-title">
+                    <span>DANH SÁCH TÀI KHOẢN</span>
+                </div>
+                <div class="card list-card">
+                    <div id="accounts-tbody" class="ios-list"></div>
+                </div>
+
+                <div class="ios-section-title">
+                    <span>THÊM TÀI KHOẢN GAME MỚI</span>
+                </div>
                 <div class="card">
                     <div class="card-header">
                         <h2 id="account-form-title">Thêm tài khoản game mới</h2>
@@ -867,52 +916,6 @@
                             <button type="button" class="btn btn-ghost hidden" id="acc-cancel-btn">Hủy sửa</button>
                         </div>
                     </form>
-                </div>
-
-                <div class="ios-section-title">
-                    <span>DANH SÁCH TÀI KHOẢN</span>
-                </div>
-                <div class="card list-card">
-                    <div id="accounts-tbody" class="ios-list"></div>
-                </div>
-
-                <div class="ios-section-title">
-                    <span>LỊCH CHẠY TỰ ĐỘNG (DAILY)</span>
-                </div>
-                <div class="card cron-card" id="cron-schedule-card">
-                    <div class="cron-head">
-                        <div class="cron-head-left">
-                            <h2>Hẹn giờ chạy tự động</h2>
-                            <span id="cron-status-badge" class="badge badge-off">Đang tải...</span>
-                        </div>
-                        <input type="checkbox" id="chk-cron-enabled" class="ios-switch" aria-label="Bật lịch chạy tự động" />
-                    </div>
-
-                    <div id="cron-meta-info" class="cron-meta-info muted">Đang đồng bộ lịch chạy từ hệ thống...</div>
-
-                    <div class="cron-hours-head">
-                        <span class="cron-label">Chọn khung giờ chạy (giờ Việt Nam)</span>
-                        <span id="cron-hours-count" class="cron-hours-count">0 giờ/ngày</span>
-                    </div>
-                    <div id="cron-hours-grid" class="cron-hours-grid"></div>
-
-                    <div class="cron-minute-row">
-                        <label for="cron-minute-select">Phút chạy trong mỗi giờ</label>
-                        <select id="cron-minute-select">
-                            <option value="0">:00 (đầu giờ)</option>
-                            <option value="5">:05</option>
-                            <option value="10">:10</option>
-                            <option value="15">:15</option>
-                            <option value="20">:20</option>
-                            <option value="30">:30</option>
-                            <option value="45">:45</option>
-                        </select>
-                    </div>
-
-                    <div class="cron-actions">
-                        <button type="button" id="btn-save-cron-schedule" class="btn btn-primary">Lưu lịch chạy</button>
-                        <button type="button" id="btn-reload-cron-schedule" class="btn btn-tinted">Tải lại</button>
-                    </div>
                 </div>
 
                 <div class="ios-section-title hidden">
