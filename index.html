@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=27" />
+    <link rel="stylesheet" href="styles.css?v=28" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -726,6 +726,7 @@
                         <div class="ninja-toolbar-top" style="margin-bottom: 10px;">
                             <span class="muted" id="ninja-account-hint">Chưa chọn tài khoản</span>
                         </div>
+                        <div id="ninja-upgrade-queue-strip" class="ninja-upg-strip hidden"></div>
                         <div class="ninja-filter-row" style="margin-bottom: 12px;">
                             <div class="ios-search-wrap">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -932,6 +933,29 @@
                 </div>
                 <div class="ninja-slots-subtitle">6 Thuật Bậc Hiện Tại (chạm ô dấu + xanh để săn mảnh)</div>
                 <div class="ninja-slots-grid" id="ninja-modal-slots"></div>
+
+                <!-- Ưu tiên tăng bậc Ninja -->
+                <div class="ninja-upgrade-box" id="ninja-upgrade-box">
+                    <div class="ninja-upgrade-head">
+                        <span class="ninja-upgrade-title">Ưu tiên tăng bậc Ninja</span>
+                        <span id="ninja-upgrade-status-pill" class="badge badge-off">Chưa đặt</span>
+                    </div>
+                    <div class="ninja-upgrade-controls">
+                        <div class="ninja-upgrade-stepper-wrap">
+                            <span class="ninja-upgrade-lbl">Số bậc cần tăng</span>
+                            <div class="ios-stepper ninja-upg-stepper">
+                                <button type="button" id="btn-upg-step-dec" class="stepper-btn" aria-label="Giảm bậc">▼</button>
+                                <input id="ninja-upg-steps" type="number" min="1" max="15" value="1" />
+                                <button type="button" id="btn-upg-step-inc" class="stepper-btn" aria-label="Tăng bậc">▲</button>
+                            </div>
+                        </div>
+                        <div class="ninja-upgrade-actions">
+                            <button type="button" id="btn-save-ninja-upgrade" class="btn btn-primary">Tăng bậc Ninja</button>
+                            <button type="button" id="btn-remove-ninja-upgrade" class="btn btn-danger-outline btn-sm hidden">Hủy ưu tiên</button>
+                        </div>
+                    </div>
+                    <div class="ninja-upgrade-hint">Khi chạy Daily hoặc Săn Mảnh, tool sẽ ưu tiên dùng sách EXP, săn mảnh &amp; học đủ 6 thuật rồi tự tăng bậc tướng này trước.</div>
+                </div>
             </div>
         </div>
 
@@ -1043,7 +1067,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=32"></script>
+    <script src="app.js?v=33"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

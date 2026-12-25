@@ -4451,3 +4451,124 @@ details[open] .settings-summary .chevron {
 .exp-mini-pct.is-full {
     color: var(--ios-orange);
 }
+
+/* Ưu tiên tăng bậc Ninja trong popup & danh sách */
+.ninja-upg-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    background: rgba(0, 113, 227, 0.06);
+    border: 1px solid rgba(0, 113, 227, 0.18);
+    font-size: 0.76rem;
+}
+
+.ninja-upg-strip-lbl {
+    font-weight: 700;
+    color: var(--ios-blue);
+    margin-right: 2px;
+}
+
+.ninja-upg-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid rgba(0, 113, 227, 0.25);
+    color: var(--text);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.ninja-upg-chip-x {
+    color: var(--ios-red);
+    font-weight: 800;
+    margin-left: 2px;
+}
+
+.ninja-upg-badge {
+    position: absolute;
+    top: -4px;
+    left: -4px;
+    padding: 1px 5px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #0071e3 0%, #2563eb 100%);
+    color: #fff;
+    font-size: 0.6rem;
+    font-weight: 800;
+    box-shadow: 0 1px 4px rgba(0, 113, 227, 0.35);
+    z-index: 3;
+}
+
+.ninja-upgrade-box {
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 15px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--glass-border);
+}
+
+.ninja-upgrade-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.ninja-upgrade-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.ninja-upgrade-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ninja-upgrade-stepper-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.ninja-upgrade-lbl {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.ninja-upg-stepper .stepper-btn {
+    font-size: 0.82rem;
+}
+
+.ninja-upgrade-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    justify-content: flex-end;
+}
+
+.ninja-upgrade-actions .btn-primary {
+    flex: 1;
+    min-width: 132px;
+}
+
+.ninja-upgrade-hint {
+    margin-top: 9px;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    line-height: 1.35;
+}

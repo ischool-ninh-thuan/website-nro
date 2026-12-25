@@ -3018,6 +3018,77 @@
         }).join("");
     }
 
+    function getAccountUpgradeQueue(acc) {
+        if (!acc || !Array.isArray(acc.upgrade_hero_queue)) return [];
+        const out = [];
+        const seen = new Set();
+        for (const raw of acc.upgrade_hero_queue) {
+            const heroId = Number(raw && (raw.hero_id || raw.id)) || 0;
+            const steps = Math.max(0, Number(raw && raw.steps) || 0);
+            if (heroId > 0 && steps > 0 && !seen.has(heroId)) {
+                seen.add(heroId);
+                out.push({
+                    hero_id: heroId,
+                    steps,
+                    added_at: (raw && raw.added_at) || new Date().toISOString()
+                });
+            }
+        }
+        return out;
+    }
+
+    async function saveAccountUpgradeQueue(acc, nextQueue, toastMsg = "") {
+        if (!acc || !acc.id) return false;
+        const clean = (Array.isArray(nextQueue) ? nextQueue : [])
+            .map((x) => ({
+                hero_id: Number(x && (x.hero_id || x.id)) || 0,
+                steps: Math.max(1, Math.min(15, Number(x && x.steps) || 1)),
+                added_at: (x && x.added_at) || new Date().toISOString()
+            }))
+            .filter((x) => x.hero_id > 0);
+
+        acc.upgrade_hero_queue = clean;
+        renderNinjaTab();
+        if (state.selectedNinjaId) updateNinjaDetailUpgradeBox(state.selectedNinjaId);
+
+        const { error } = await state.sb
+            .from("game_accounts")
+            .update({ upgrade_hero_queue: clean })
+            .eq("id", acc.id);
+
+        if (error) {
+            showToast(`Lỗi lưu ưu tiên tăng bậc: ${error.message}`, true);
+            return false;
+        }
+        if (toastMsg) showToast(toastMsg);
+        return true;
+    }
+
+    function updateNinjaDetailUpgradeBox(heroId) {
+        const acc = getActiveAccount();
+        const statusPill = $("ninja-upgrade-status-pill");
+        const stepsInput = $("ninja-upg-steps");
+        const saveBtn = $("btn-save-ninja-upgrade");
+        const removeBtn = $("btn-remove-ninja-upgrade");
+        if (!statusPill || !stepsInput || !saveBtn || !removeBtn) return;
+
+        const queue = getAccountUpgradeQueue(acc);
+        const found = queue.find((x) => x.hero_id === Number(heroId));
+        if (found) {
+            statusPill.textContent = `Đang ưu tiên: +${found.steps} bậc`;
+            statusPill.className = "badge badge-info";
+            stepsInput.value = String(found.steps);
+            saveBtn.textContent = `Cập nhật (+${found.steps} bậc)`;
+            removeBtn.classList.remove("hidden");
+        } else {
+            statusPill.textContent = "Chưa đặt";
+            statusPill.className = "badge badge-off";
+            stepsInput.value = "1";
+            saveBtn.textContent = "Tăng bậc Ninja";
+            removeBtn.classList.add("hidden");
+        }
+    }
+
     function renderNinjaTab() {
         renderExpHeroQueueSection();
         const gridEl = $("ninjas-grid");
@@ -3042,6 +3113,22 @@
         }
 
         const st = getNinjaStatic();
+        const upgradeQueue = getAccountUpgradeQueue(acc);
+        const upgradeMap = new Map(upgradeQueue.map((x) => [x.hero_id, x.steps]));
+        const upgStripEl = $("ninja-upgrade-queue-strip");
+        if (upgStripEl) {
+            if (upgradeQueue.length > 0) {
+                upgStripEl.classList.remove("hidden");
+                upgStripEl.innerHTML = `<span class="ninja-upg-strip-lbl">Ưu tiên tăng bậc:</span>` + upgradeQueue.map((item) => {
+                    const hCfg = st.heroes[String(item.hero_id)];
+                    const nm = hCfg ? hCfg.name : `Ninja #${item.hero_id}`;
+                    return `<button type="button" class="ninja-upg-chip" data-upg-open="${item.hero_id}">${escapeHtml(nm)} <b>+${item.steps} bậc</b> <span class="ninja-upg-chip-x" data-upg-del="${item.hero_id}">×</span></button>`;
+                }).join("");
+            } else {
+                upgStripEl.classList.add("hidden");
+                upgStripEl.innerHTML = "";
+            }
+        }
         const kw = ($("ninja-search-input") ? $("ninja-search-input").value : "").trim().toLowerCase();
         const filterMode = $("ninja-filter-select") ? $("ninja-filter-select").value : "all";
 
@@ -3084,6 +3171,7 @@
             const hasSlots = Boolean(st.qualities[`${h.id}_${h.q}`]);
             const eqBadge = hasSlots ? `${learned}/6` : "MAX";
             const eqDoneCls = (!hasSlots || learned >= 6) ? "done" : "";
+            const upgSteps = upgradeMap.get(Number(h.id)) || 0;
 
             return `
                 <button type="button" class="ninja-card nq-tier-${qMeta.tier}" data-ninja-id="${h.id}">
@@ -3091,6 +3179,7 @@
                         <img class="ninja-avatar-img" src="${urls.primary}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.onerror=null;this.src='${urls.fallback}';" />
                         <img class="ninja-avatar-frame" src="${urls.frame}" alt="" loading="lazy" onerror="this.style.display='none'" />
                         <span class="ninja-lv-pill">Lv.${Number(h.lv) || 1}</span>
+                        ${upgSteps > 0 ? `<span class="ninja-upg-badge">▲+${upgSteps}</span>` : ""}
                         <span class="ninja-eq-count ${eqDoneCls}">${eqBadge}</span>
                     </div>
                     <div class="ninja-name">${escapeHtml(name)}</div>
@@ -3184,6 +3273,7 @@
         }
 
         $("ninja-detail-modal").classList.remove("hidden");
+        updateNinjaDetailUpgradeBox(hero.id);
     }
 
     function openNinjaQueuePopup(equipId, slotIdx) {
@@ -3331,6 +3421,72 @@
             const card = e.target.closest("[data-ninja-id]");
             if (!card) return;
             openNinjaDetailModal(Number(card.dataset.ninjaId));
+        });
+    }
+
+    if ($("ninja-upgrade-queue-strip")) {
+        $("ninja-upgrade-queue-strip").addEventListener("click", (e) => {
+            const delEl = e.target.closest("[data-upg-del]");
+            if (delEl) {
+                e.stopPropagation();
+                const acc = getActiveAccount();
+                if (!acc) return;
+                const hid = Number(delEl.dataset.upgDel);
+                const next = getAccountUpgradeQueue(acc).filter((x) => x.hero_id !== hid);
+                saveAccountUpgradeQueue(acc, next, "Đã hủy ưu tiên tăng bậc!");
+                return;
+            }
+            const openEl = e.target.closest("[data-upg-open]");
+            if (openEl) {
+                openNinjaDetailModal(Number(openEl.dataset.upgOpen));
+            }
+        });
+    }
+
+    if ($("btn-upg-step-dec")) {
+        $("btn-upg-step-dec").addEventListener("click", () => {
+            const inp = $("ninja-upg-steps");
+            if (!inp) return;
+            inp.value = String(Math.max(1, (Number(inp.value) || 1) - 1));
+        });
+    }
+
+    if ($("btn-upg-step-inc")) {
+        $("btn-upg-step-inc").addEventListener("click", () => {
+            const inp = $("ninja-upg-steps");
+            if (!inp) return;
+            inp.value = String(Math.min(15, (Number(inp.value) || 1) + 1));
+        });
+    }
+
+    if ($("btn-save-ninja-upgrade")) {
+        $("btn-save-ninja-upgrade").addEventListener("click", async () => {
+            const acc = getActiveAccount();
+            const hid = Number(state.selectedNinjaId) || 0;
+            if (!acc || !hid) return;
+            const steps = Math.max(1, Math.min(15, Number($("ninja-upg-steps").value) || 1));
+            const st = getNinjaStatic();
+            const hCfg = st.heroes[String(hid)];
+            const name = hCfg ? hCfg.name : `Ninja #${hid}`;
+
+            const cur = getAccountUpgradeQueue(acc);
+            const idx = cur.findIndex((x) => x.hero_id === hid);
+            if (idx >= 0) {
+                cur[idx].steps = steps;
+            } else {
+                cur.push({ hero_id: hid, steps, added_at: new Date().toISOString() });
+            }
+            await saveAccountUpgradeQueue(acc, cur, `Đã ưu tiên tăng +${steps} bậc cho ${name}!`);
+        });
+    }
+
+    if ($("btn-remove-ninja-upgrade")) {
+        $("btn-remove-ninja-upgrade").addEventListener("click", async () => {
+            const acc = getActiveAccount();
+            const hid = Number(state.selectedNinjaId) || 0;
+            if (!acc || !hid) return;
+            const next = getAccountUpgradeQueue(acc).filter((x) => x.hero_id !== hid);
+            await saveAccountUpgradeQueue(acc, next, "Đã hủy ưu tiên tăng bậc cho Ninja này!");
         });
     }
 
