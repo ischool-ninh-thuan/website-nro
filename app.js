@@ -2040,8 +2040,138 @@
         fetchLatestGithubRunStatus();
     });
 
+    const GH_BOOT_AND_SYNC_SEC = 45; // 25s GitHub runner boot/checkout + 20s login & sync
+    let _ghRunningPollTimer = null;
+
+    function getActionEtaStorageKey() {
+        const uid = (state.user && state.user.id) ? state.user.id : "anon";
+        return `nro_action_eta_${uid}`;
+    }
+
+    function saveActionEta(estSec, mode) {
+        try {
+            localStorage.setItem(getActionEtaStorageKey(), JSON.stringify({
+                startedAt: Date.now(),
+                estSec: Math.max(30, Math.round(Number(estSec) || 60)),
+                mode: String(mode || "normal")
+            }));
+        } catch (_e) {}
+    }
+
+    function loadActionEta() {
+        try {
+            const raw = localStorage.getItem(getActionEtaStorageKey());
+            return raw ? JSON.parse(raw) : null;
+        } catch (_e) {
+            return null;
+        }
+    }
+
+    function clearActionEta() {
+        try { localStorage.removeItem(getActionEtaStorageKey()); } catch (_e) {}
+    }
+
+    function estimateWorkflowDurationSec(inputs = {}) {
+        const mode = String(inputs.mode || "normal").trim().toLowerCase();
+        const acc = getActiveAccount();
+
+        if (mode === "check_sp") return 45;
+        if (mode === "claim_free_sp") return 40;
+        if (mode === "claim_daily") return 45;
+        if (mode === "buy_gold" || mode === "buy_sp_only") return 38;
+        if (mode === "arena_normal" || mode === "arena_limited" || mode === "arena_kage") return 48;
+        if (mode === "arena_all") return 55;
+
+        if (mode === "sweep_san_bat") return GH_BOOT_AND_SYNC_SEC + 18;
+        if (mode === "sweep_thi_luyen") return GH_BOOT_AND_SYNC_SEC + 28;
+        if (mode === "sweep_vi_thu") return GH_BOOT_AND_SYNC_SEC + 22;
+        if (mode === "sweep_tranh_ba") return GH_BOOT_AND_SYNC_SEC + 48;
+        if (mode === "sweep_all") return GH_BOOT_AND_SYNC_SEC + 115;
+
+        if (mode === "custom_tasks") {
+            const keys = String(inputs.sweep_tasks || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+            const mapSec = {
+                san_bat: 18,
+                thi_luyen: 28,
+                vi_thu: 22,
+                tranh_ba: 48,
+                arena: 28,
+                arena_normal: 12,
+                arena_limited: 12,
+                arena_kage: 14
+            };
+            let sec = GH_BOOT_AND_SYNC_SEC;
+            keys.forEach((k, idx) => {
+                sec += (mapSec[k] || 15);
+                if (idx > 0) sec += 3;
+            });
+            return sec;
+        }
+
+        if (mode === "ninja_mission") {
+            let count = 5;
+            let useGold = false;
+            for (const part of String(inputs.sweep_tasks || "").split(",")) {
+                const [k, v] = part.split("=").map((s) => String(s || "").trim().toLowerCase());
+                if (k === "count") count = Math.max(1, Math.min(25, Number(v) || 5));
+                if (k === "gold") useGold = (v === "1" || v === "true");
+            }
+            const secPerMission = useGold ? 16 : 14;
+            return GH_BOOT_AND_SYNC_SEC + count * secPerMission;
+        }
+
+        // hunt_only hoặc normal (dựa trên SP hiện tại + SP mua thêm: thực tế 2.0s/SP cho hunt_only, 2.35s/SP cho normal)
+        const buyCount = Math.max(0, Number(inputs.buy_sp_count) || 0);
+        const calc = computeBuySpPreview(acc, buyCount, 8);
+        const totalSp = Math.max(0, Number(calc.totalSp) || 0);
+        const ratePerSp = mode === "hunt_only" ? 2.0 : 2.35;
+        const extraArena = mode === "normal" ? 20 : 0;
+        return Math.round(GH_BOOT_AND_SYNC_SEC + extraArena + totalSp * ratePerSp);
+    }
+
+    function formatTimeHHMM(ms) {
+        const d = new Date(ms);
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return `${hh}:${mm}`;
+    }
+
+    function renderRunningEtaPill(anchorStartMs, estSec) {
+        const pill = $("gh-run-status-pill");
+        if (!pill) return;
+        const endMs = anchorStartMs + estSec * 1000;
+        const remSec = Math.round((endMs - Date.now()) / 1000);
+        const endStr = formatTimeHHMM(endMs);
+
+        pill.classList.remove("hidden", "badge-done", "badge-pending", "badge-err", "badge-off");
+        pill.classList.add("badge-pending");
+        if (remSec > 45) {
+            const remMin = Math.max(1, Math.round(remSec / 60));
+            pill.textContent = `Actions: Đang chạy (ước tính ${remMin}p - ${endStr})`;
+        } else if (remSec > 0) {
+            pill.textContent = `Actions: Đang chạy (<1p - ${endStr})`;
+        } else {
+            pill.textContent = `Actions: Đang chạy (sắp xong - ~${endStr})`;
+        }
+    }
+
+    function stopGhRunningPoll() {
+        if (_ghRunningPollTimer) {
+            clearInterval(_ghRunningPollTimer);
+            _ghRunningPollTimer = null;
+        }
+    }
+
+    function ensureGhRunningPoll() {
+        if (_ghRunningPollTimer) return;
+        _ghRunningPollTimer = setInterval(() => {
+            fetchLatestGithubRunStatus();
+        }, 15000);
+    }
+
     async function triggerGithubWorkflow(inputs) {
         if (!state.sb) throw new Error("Chưa kết nối Supabase!");
+        const estSec = estimateWorkflowDurationSec(inputs);
         const { data, error } = await state.sb.functions.invoke("github-actions", {
             body: { action: "dispatch", inputs }
         });
@@ -2051,6 +2181,9 @@
         if (data && data.error) {
             throw new Error(data.error);
         }
+        saveActionEta(estSec, inputs && inputs.mode);
+        renderRunningEtaPill(Date.now(), estSec);
+        ensureGhRunningPoll();
     }
 
     async function fetchLatestGithubRunStatus() {
@@ -2063,16 +2196,29 @@
             if (error || !data || !data.run) return;
             const run = data.run;
 
-            pill.classList.remove("hidden", "badge-done", "badge-pending", "badge-err", "badge-off");
             if (run.status === "in_progress" || run.status === "queued") {
-                pill.classList.add("badge-pending");
-                pill.textContent = "Actions: Đang chạy...";
-            } else if (run.conclusion === "success") {
-                pill.classList.add("badge-done");
-                pill.textContent = "Actions: Hoàn tất";
+                const runStartMs = Date.parse(run.created_at) || Date.now();
+                const saved = loadActionEta();
+                let estSec = 0;
+                if (saved && saved.estSec > 0 && Math.abs(runStartMs - saved.startedAt) < 180000) {
+                    estSec = saved.estSec;
+                } else {
+                    // Run chạy tự động từ cronjob (không bấm từ trình duyệt này) -> ước tính theo SP hiện có
+                    estSec = estimateWorkflowDurationSec({ mode: "normal", buy_sp_count: "0" });
+                }
+                renderRunningEtaPill(runStartMs, estSec);
+                ensureGhRunningPoll();
             } else {
-                pill.classList.add("badge-err");
-                pill.textContent = `Actions: ${run.conclusion || run.status}`;
+                stopGhRunningPoll();
+                clearActionEta();
+                pill.classList.remove("hidden", "badge-done", "badge-pending", "badge-err", "badge-off");
+                if (run.conclusion === "success") {
+                    pill.classList.add("badge-done");
+                    pill.textContent = "Actions: Hoàn tất";
+                } else {
+                    pill.classList.add("badge-err");
+                    pill.textContent = `Actions: ${run.conclusion || run.status}`;
+                }
             }
         } catch (_e) {}
     }
