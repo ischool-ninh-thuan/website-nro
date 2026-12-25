@@ -1804,52 +1804,27 @@
     });
 
     async function triggerGithubWorkflow(inputs) {
-        const { owner, repo, workflow, pat } = state.ghSettings;
-        if (!pat) {
-            document.querySelector('.tab-btn[data-tab="accounts"]').click();
-            $("gh-settings-details").open = true;
-            $("gh-pat").focus();
-            throw new Error("Chưa nhập GitHub PAT! Hãy dán Fine-grained PAT vào mục Cài đặt GitHub Actions.");
-        }
-
-        const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`;
-        const res = await fetch(url, {
-            method: "POST",
-            headers: {
-                Accept: "application/vnd.github+json",
-                Authorization: `Bearer ${pat}`,
-                "Content-Type": "application/json",
-                "X-GitHub-Api-Version": "2022-11-28"
-            },
-            body: JSON.stringify({ ref: "main", inputs })
+        if (!state.sb) throw new Error("Chưa kết nối Supabase!");
+        const { data, error } = await state.sb.functions.invoke("github-actions", {
+            body: { action: "dispatch", inputs }
         });
-
-        if (!res.ok) {
-            const errTxt = await res.text();
-            throw new Error(`GitHub API lỗi HTTP ${res.status}: ${errTxt}`);
+        if (error) {
+            throw new Error(error.message || "Không gọi được dịch vụ kích hoạt GitHub Actions.");
+        }
+        if (data && data.error) {
+            throw new Error(data.error);
         }
     }
 
     async function fetchLatestGithubRunStatus() {
         const pill = $("gh-run-status-pill");
-        const { owner, repo, workflow, pat } = state.ghSettings;
-        if (!pat) {
-            pill.classList.add("hidden");
-            return;
-        }
+        if (!pill || !state.sb) return;
         try {
-            const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/actions/workflows/${encodeURIComponent(workflow)}/runs?per_page=1`;
-            const res = await fetch(url, {
-                headers: {
-                    Accept: "application/vnd.github+json",
-                    Authorization: `Bearer ${pat}`,
-                    "X-GitHub-Api-Version": "2022-11-28"
-                }
+            const { data, error } = await state.sb.functions.invoke("github-actions", {
+                body: { action: "status" }
             });
-            if (!res.ok) return;
-            const json = await res.json();
-            const run = json && Array.isArray(json.workflow_runs) ? json.workflow_runs[0] : null;
-            if (!run) return;
+            if (error || !data || !data.run) return;
+            const run = data.run;
 
             pill.classList.remove("hidden", "badge-done", "badge-pending", "badge-err", "badge-off");
             if (run.status === "in_progress" || run.status === "queued") {
