@@ -4755,31 +4755,34 @@ details[open] .settings-summary .chevron {
 }
 
 .cron-hours-count {
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     font-weight: 700;
     color: var(--ios-blue);
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .cron-hours-grid {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
 }
 
 @media (min-width: 768px) {
     body:not(.phone-portrait-locked) .cron-hours-grid {
-        grid-template-columns: repeat(8, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 9px;
     }
 }
 
 .cron-hour-btn {
-    height: 36px;
-    border-radius: 10px;
+    height: 42px;
+    border-radius: 12px;
     border: 1px solid var(--glass-border);
     background: var(--surface-elevated);
     color: var(--text);
     font-family: inherit;
-    font-size: 0.78rem;
+    font-size: 0.85rem;
     font-weight: 600;
     cursor: pointer;
     transition: transform 0.12s var(--spring), background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
