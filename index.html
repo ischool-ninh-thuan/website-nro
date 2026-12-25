@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=28" />
+    <link rel="stylesheet" href="styles.css?v=29" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -582,6 +582,62 @@
 
                     <div id="sweep-status-note" class="status-banner hidden"></div>
                 </div>
+
+                <!-- Phần riêng bên dưới Càn Quét: Nhiệm Vụ Ninja -->
+                <div class="ios-section-title">
+                    <span>NHIỆM VỤ NINJA</span>
+                </div>
+                <div class="card mission-card" id="ninja-mission-card">
+                    <div class="mission-head">
+                        <div class="mission-brand">
+                            <div class="mission-art-wrap">
+                                <img src="assets/zones/nhiem_vu.webp" alt="Nhiệm Vụ Ninja" class="mission-art" />
+                            </div>
+                            <div class="mission-brand-text">
+                                <div class="mission-title-row">
+                                    <h2>Nhiệm Vụ Ninja</h2>
+                                    <span class="badge badge-info">Chỉ A / S</span>
+                                </div>
+                                <div class="muted mission-sub">Tự chọn tướng chỉ định hoặc đội hình mạnh nhất • Không đánh D/C/B</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mission-count-box">
+                        <div class="mission-count-left">
+                            <span class="mission-count-lbl">Số lượng ải vượt</span>
+                            <span id="mission-count-pill" class="badge badge-off">5/25</span>
+                        </div>
+                        <div class="ios-stepper">
+                            <button type="button" id="btn-mission-dec" class="stepper-btn" aria-label="Giảm số ải">−</button>
+                            <input id="mission-count-input" type="number" min="1" max="25" value="5" />
+                            <button type="button" id="btn-mission-inc" class="stepper-btn" aria-label="Tăng số ải">+</button>
+                        </div>
+                    </div>
+
+                    <div class="ios-toggle-group mission-toggle-group">
+                        <label class="ios-toggle-row">
+                            <span class="mission-toggle-text">
+                                <strong>Auto làm mới bằng Vàng</strong>
+                                <small class="muted">50.000 Vàng/lần • Tối đa 20 lần/ngày</small>
+                            </span>
+                            <input type="checkbox" id="chk-mission-refresh-gold" class="ios-switch" checked />
+                        </label>
+                        <label class="ios-toggle-row">
+                            <span class="mission-toggle-text">
+                                <strong>Auto làm mới bằng Kim Cương</strong>
+                                <small class="muted">30 KC/lần • VIP 5+ • Đảm bảo ra A hoặc S</small>
+                            </span>
+                            <input type="checkbox" id="chk-mission-refresh-stone" class="ios-switch" />
+                        </label>
+                    </div>
+
+                    <button type="button" id="btn-run-ninja-mission" class="btn btn-primary btn-lg btn-full">
+                        Chạy Nhiệm Vụ Ninja (5/25)
+                    </button>
+
+                    <div id="mission-status-note" class="status-banner hidden"></div>
+                </div>
             </section>
 
             <!-- ===================================================
@@ -1067,7 +1123,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=34"></script>
+    <script src="app.js?v=35"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

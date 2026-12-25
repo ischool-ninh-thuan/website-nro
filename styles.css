@@ -4572,3 +4572,107 @@ details[open] .settings-summary .chevron {
     color: var(--text-secondary);
     line-height: 1.35;
 }
+
+/* =========================================================
+   NHIỆM VỤ NINJA (BÊN DƯỚI MỤC CÀN QUÉT)
+   ========================================================= */
+.mission-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mission-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.mission-art-wrap {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.14), rgba(0, 113, 227, 0.12));
+    border: 1px solid rgba(13, 148, 136, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+    padding: 4px;
+}
+
+.mission-art {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.mission-brand-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.mission-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mission-title-row h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.mission-sub {
+    font-size: 0.76rem;
+    margin-top: 3px;
+    line-height: 1.35;
+}
+
+.mission-count-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--glass-border);
+}
+
+.mission-count-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.mission-count-lbl {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.mission-toggle-group {
+    margin-top: 0;
+}
+
+.mission-toggle-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.mission-toggle-text strong {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.mission-toggle-text small {
+    font-size: 0.72rem;
+}

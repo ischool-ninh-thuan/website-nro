@@ -2141,6 +2141,98 @@
     });
 
     // =========================================================
+    // NHIỆM VỤ NINJA (BÊN DƯỚI CÀN QUÉT — CHỈ VƯỢT ẢI A / S)
+    // =========================================================
+    function syncNinjaMissionUI() {
+        const inp = $("mission-count-input");
+        const pill = $("mission-count-pill");
+        const btn = $("btn-run-ninja-mission");
+        if (!inp) return;
+        const val = Math.max(1, Math.min(25, Number(inp.value) || 5));
+        inp.value = String(val);
+        if (pill) pill.textContent = `${val}/25`;
+        if (btn) btn.textContent = `Chạy Nhiệm Vụ Ninja (${val}/25)`;
+    }
+
+    if ($("btn-mission-dec")) {
+        $("btn-mission-dec").addEventListener("click", () => {
+            const inp = $("mission-count-input");
+            if (!inp) return;
+            inp.value = String(Math.max(1, (Number(inp.value) || 5) - 1));
+            syncNinjaMissionUI();
+        });
+    }
+
+    if ($("btn-mission-inc")) {
+        $("btn-mission-inc").addEventListener("click", () => {
+            const inp = $("mission-count-input");
+            if (!inp) return;
+            inp.value = String(Math.min(25, (Number(inp.value) || 5) + 1));
+            syncNinjaMissionUI();
+        });
+    }
+
+    if ($("mission-count-input")) {
+        $("mission-count-input").addEventListener("input", syncNinjaMissionUI);
+        syncNinjaMissionUI();
+    }
+
+    if ($("btn-run-ninja-mission")) {
+        $("btn-run-ninja-mission").addEventListener("click", async () => {
+            const onlyActive = $("chk-sweep-only-active") ? $("chk-sweep-only-active").checked : true;
+            const acc = getActiveAccount();
+            if (onlyActive && !acc) {
+                showToast("Vui lòng chọn 1 tài khoản game trước!", true);
+                return;
+            }
+
+            const count = Math.max(1, Math.min(25, Number($("mission-count-input").value) || 5));
+            const useGold = Boolean($("chk-mission-refresh-gold") && $("chk-mission-refresh-gold").checked);
+            const useStone = Boolean($("chk-mission-refresh-stone") && $("chk-mission-refresh-stone").checked);
+            const refreshDesc = [
+                useGold ? "Vàng (50k)" : "",
+                useStone ? "KC (30)" : ""
+            ].filter(Boolean).join(" + ") || "Không làm mới";
+
+            const targetDesc = onlyActive ? `[${acc.label}]` : "tất cả tài khoản đang bật";
+            const ok = confirm(
+                `Chạy Nhiệm Vụ Ninja (${count}/25 ải A/S) cho ${targetDesc}?\n` +
+                `• Auto làm mới khi gặp D/C/B: ${refreshDesc}\n` +
+                `• Nếu không ra A/S sẽ tự dừng an toàn.`
+            );
+            if (!ok) return;
+
+            const btn = $("btn-run-ninja-mission");
+            const note = $("mission-status-note");
+            btn.disabled = true;
+            btn.textContent = "Đang gửi lệnh...";
+
+            try {
+                const payloadStr = `count=${count},gold=${useGold ? 1 : 0},stone=${useStone ? 1 : 0}`;
+                await triggerGithubWorkflow({
+                    mode: "ninja_mission",
+                    target_account_id: onlyActive ? acc.id : "",
+                    buy_sp_count: "0",
+                    buy_gold_count: "0",
+                    force_plunder: false,
+                    sweep_tasks: payloadStr
+                });
+                if (note) {
+                    note.textContent = `Đã gửi lệnh Nhiệm Vụ Ninja (${count}/25 ải A/S • Làm mới: ${refreshDesc}) cho ${targetDesc}! Kết quả sẽ cập nhật trong tab Lịch sử.`;
+                    note.classList.remove("hidden");
+                }
+                showToast(`Đã kích hoạt Nhiệm Vụ Ninja (${count}/25)!`);
+                setTimeout(fetchLatestGithubRunStatus, 3000);
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btn.disabled = false;
+                syncNinjaMissionUI();
+            }
+        });
+    }
+
+    // =========================================================
     // TAB PHÚC LỢI NGÀY (NHẬN THƯỞNG DAILY)
     // =========================================================
     const REWARD_ICON_MAP = {
