@@ -471,14 +471,14 @@
                                 <option value="auto">Tự nhận ca theo giờ VN</option>
                                 <option value="morning_daily">07:15 — Dọn Daily Sáng (SP + Quét + NV Ninja)</option>
                                 <option value="gold_school_arena">08:15 — Vàng 5 + Bí Kíp 50 + Skill + Vĩ Thú + ĐT</option>
-                                <option value="boss_lucky_arena">10:15 — Boss TG 5 + Vòng Quay 30 + ĐT</option>
+                                <option value="boss_lucky_arena">10:15 — Boss TG 5 + Rương Free + ĐT</option>
                                 <option value="noon_sp_arena">12:15 — SP 12h + Rương Free + ĐT</option>
                                 <option value="afternoon_arena">14:15 — Rương Free #5 + ĐT</option>
                                 <option value="mid_afternoon_arena">16:15 — Đấu Trường Chiều</option>
                                 <option value="evening_sp_arena">18:15 — SP 18h + ĐT</option>
                                 <option value="guild_war_boss">19:15 — Chiến Bang 4 lượt + Boss TG</option>
                                 <option value="night_sp_arena">21:15 — SP 21h + ĐT Tối</option>
-                                <option value="final_sweep">22:15 — Chốt Sổ + Quét Bù Ải + Vét ĐT 20/20</option>
+                                <option value="final_sweep">22:15 — Tổng Kiểm Tra &amp; Chốt Sổ</option>
                             </select>
                             <button type="button" id="btn-run-afk-now" class="btn btn-tinted btn-sm">Chạy ngay</button>
                         </div>
@@ -510,10 +510,6 @@
                                 <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="school50" checked />
                             </label>
                             <label class="afk-subtoggle-item">
-                                <span>Vòng Quay May Mắn 30/30</span>
-                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="luckyWheel30" checked />
-                            </label>
-                            <label class="afk-subtoggle-item">
                                 <span>Rương Đồng miễn phí 5/5 (0 Vàng)</span>
                                 <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="freeBronzeBox" checked />
                             </label>
@@ -540,15 +536,15 @@
                         </div>
 
                         <div class="afk-schedule-box">
-                            <strong>Lịch trình cron-job.org 10 ca/ngày (phút :15 giờ VN • không trùng lịch :00 cũ • bỏ qua Tháp Vô Tận):</strong>
+                            <strong>Lịch trình cron-job.org 10 ca/ngày (phút :15 giờ VN • không trùng lịch :00 cũ • bỏ qua Tháp Vô Tận &amp; Vòng Quay):</strong>
                             <ul class="afk-schedule-list">
                                 <li><strong>07:15:</strong> Điểm danh, Cứ điểm #3 → Thuê lính (đúng tướng cũ nếu đầy &gt;30p), Rương #1, Mua SP 5/5 → Nhận Phúc Lợi SP → Càn quét tất cả (tự mua 1 SP nếu thiếu) → NV Ninja 25/25 (Vàng→KC)</li>
                                 <li><strong>08:15:</strong> Rương #2, Mua Vàng 5/5, Bí Kíp 50/50 (10k Vàng), Nâng 3 Skill, Vĩ Thú 1 Xương Nhỏ (10k Vàng), Đấu trường 3 vòng (Kage đã mở sau 08:05)</li>
-                                <li><strong>10:15:</strong> Rương #3, Vòng Quay 30/30, Boss Thế Giới 5/5 (Top 5 tướng, 0 KC), Đấu trường 3 vòng</li>
+                                <li><strong>10:15:</strong> Rương #3, Boss Thế Giới 5/5 (Top 5 tướng, 0 KC), Đấu trường 3 vòng</li>
                                 <li><strong>12:15 / 14:15 / 16:15 / 18:15:</strong> SP 12h &amp; 18h, Rương #4–#5, Đấu trường 3 vòng/ca (xong trước giờ tổng kết 20h)</li>
                                 <li><strong>19:15:</strong> Chiến Bang 4 lượt (ưu tiên 4 người yếu nhất ở cuối bang địch) + Bù Boss TG</li>
                                 <li><strong>21:15:</strong> SP 21h + Đấu trường 3 vòng (sau giờ tổng kết 20h–21h)</li>
-                                <li><strong>22:15:</strong> <strong>Tổng kiểm tra toàn bộ</strong> mọi mục (Điểm danh, Mua SP/Vàng 5/5, Rương free, CĐ, Thuê lính, Skill, Vĩ thú, Bí Kíp 50, Càn quét tất cả, NV Ninja 25, Ải Thường/TA/AH, Vòng quay 30, Boss TG, Chiến Bang, ĐT 20/20) — mục nào đủ bỏ qua, thiếu mục nào làm bù ngay (tự mua SP từng lượt 1 nếu thiếu) → Nhận sạch thưởng</li>
+                                <li><strong>22:15:</strong> <strong>Tổng kiểm tra toàn bộ</strong> mọi mục (Điểm danh, Mua SP/Vàng 5/5, Rương free, CĐ, Thuê lính, Skill, Vĩ thú, Bí Kíp 50, Càn quét tất cả, NV Ninja 25, Ải Thường/TA/AH, Boss TG, Chiến Bang, ĐT 20/20) — mục nào đủ bỏ qua, thiếu mục nào làm bù ngay (tự mua SP từng lượt 1 nếu thiếu) → Nhận sạch thưởng</li>
                             </ul>
                         </div>
                     </div>
@@ -1442,7 +1438,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=44"></script>
+    <script src="app.js?v=45"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

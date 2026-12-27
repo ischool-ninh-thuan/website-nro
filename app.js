@@ -3112,7 +3112,6 @@
         sweepAll: true,
         ninjaMission25: true,
         school50: true,
-        luckyWheel30: true,
         freeBronzeBox: true,
         dailyMiscTasks: true,
         arena20: true,
