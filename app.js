@@ -1752,6 +1752,7 @@
         renderDailyWelfare(acc);
         renderRankingTab(acc);
         renderLuckyWheelSection();
+        renderNinjaSchoolSection();
     }
 
     // Công thức chuẩn goods2 id=2001 trong ConfigData.json: lần n tốn min(2000, n*10) KC -> nhận tối thiểu price*1000 Vàng
@@ -2133,6 +2134,15 @@
                 if (k === "count") count = Math.max(1, Math.min(30, Number(v) || 10));
             }
             return Math.round(GH_BOOT_AND_SYNC_SEC + count * 1.4);
+        }
+
+        if (mode === "ninja_school") {
+            let count = 50;
+            for (const part of String(inputs.sweep_tasks || "").split(",")) {
+                const [k, v] = part.split("=").map((s) => String(s || "").trim().toLowerCase());
+                if (k === "count") count = Math.max(1, Math.min(100, Number(v) || 50));
+            }
+            return Math.round(GH_BOOT_AND_SYNC_SEC + count * 1.0);
         }
 
         // hunt_only hoặc normal (dựa trên SP hiện tại + SP mua thêm: thực tế 2.0s/SP cho hunt_only, 2.35s/SP cho normal)
@@ -2850,6 +2860,224 @@
             } finally {
                 btn.disabled = false;
                 renderLuckyWheelSection();
+            }
+        });
+    }
+
+    // =========================================================
+    // HỌC VIỆN BÍ KÍP NINJA (SCHOOL1 — 10.000 VÀNG/LẦN, MẶC ĐỊNH 50 LẦN)
+    // =========================================================
+    const SCHOOL1_GOLD_COST = 10000;
+    const SCHOOL_GOAL_TARGET = 50;
+
+    function getTodayNinjaSchoolStats() {
+        const acc = getActiveAccount();
+        const dw = acc && acc.last_daily_events && typeof acc.last_daily_events === "object" ? acc.last_daily_events : null;
+        const todayKey = getTodayVnDateKey();
+        const isToday = Boolean(dw && dw.date_vn === todayKey);
+        const groups = (isToday && Array.isArray(dw.groups)) ? dw.groups : [];
+        const schoolGroup = groups.find((g) => g && (Number(g.kind) === 1010 || /học viện/i.test(String(g.title || ""))));
+
+        if (!schoolGroup || !Array.isArray(schoolGroup.items) || schoolGroup.items.length === 0) {
+            return { synced: false, doneToday: 0, targetMax: SCHOOL_GOAL_TARGET, remainTo50: SCHOOL_GOAL_TARGET };
+        }
+        let doneToday = 0;
+        let targetMax = SCHOOL_GOAL_TARGET;
+        for (const it of schoolGroup.items) {
+            const p = Number(it && it.process) || 0;
+            const t = Number(it && it.target) || 0;
+            if (p > doneToday) doneToday = p;
+            if (t > targetMax) targetMax = t;
+        }
+        return {
+            synced: true,
+            doneToday,
+            targetMax,
+            remainTo50: Math.max(0, SCHOOL_GOAL_TARGET - doneToday)
+        };
+    }
+
+    function renderNinjaSchoolSection() {
+        const inp = $("school-count-input");
+        const donePill = $("school-done-pill");
+        const costPill = $("school-cost-pill");
+        const subEl = $("school-live-sub");
+        const btn = $("btn-run-ninja-school");
+        const remainChip = $("btn-school-preset-remain");
+        if (!inp) return;
+
+        const st = getTodayNinjaSchoolStats();
+        const count = Math.max(1, Math.min(100, Number(inp.value) || SCHOOL_GOAL_TARGET));
+        inp.value = String(count);
+
+        const totalGold = count * SCHOOL1_GOLD_COST;
+        const goldStr = totalGold.toLocaleString("vi-VN");
+        const acc = getActiveAccount();
+        const curGold = acc ? (Number(acc.last_gold) || 0) : 0;
+        const lowGold = Boolean(acc && curGold > 0 && curGold < totalGold);
+
+        if (donePill) {
+            if (!st.synced) {
+                donePill.textContent = "Mốc 50 lần";
+                donePill.className = "badge badge-off";
+            } else if (st.doneToday >= SCHOOL_GOAL_TARGET) {
+                donePill.textContent = `Đã học ${st.doneToday}/${st.targetMax} ✓`;
+                donePill.className = "badge badge-done";
+            } else {
+                donePill.textContent = `Đã học ${st.doneToday}/${st.targetMax}`;
+                donePill.className = "badge badge-off";
+            }
+        }
+
+        if (subEl) {
+            if (st.synced) {
+                subEl.textContent = st.remainTo50 > 0
+                    ? `Hôm nay đã học ${st.doneToday}/${st.targetMax} lần (còn ${st.remainTo50} lần để đủ mốc 50) • school1 10.000 Vàng/lần`
+                    : `Hôm nay đã đạt ${st.doneToday}/${st.targetMax} lần (đủ mốc 50) • Vào tab Phúc Lợi để nhận thưởng`;
+            } else {
+                subEl.textContent = "Giáo trình cơ bản (school1) • Không tốn SP / KC • Tối ưu nhiệm vụ 50 lần";
+            }
+        }
+
+        if (costPill) {
+            const proj = st.synced ? ` • ${st.doneToday} → ${st.doneToday + count}` : "";
+            costPill.textContent = `${goldStr} Vàng${proj}`;
+            costPill.className = lowGold ? "badge badge-err" : "badge badge-info";
+        }
+
+        if (remainChip) {
+            if (st.synced && st.remainTo50 > 0) {
+                remainChip.disabled = false;
+                remainChip.textContent = `Đủ 50 (+${st.remainTo50})`;
+            } else if (st.synced && st.remainTo50 === 0) {
+                remainChip.disabled = true;
+                remainChip.textContent = "Đủ 50 ✓";
+            } else {
+                remainChip.disabled = false;
+                remainChip.textContent = "Đủ mốc 50";
+            }
+        }
+
+        document.querySelectorAll("[data-school-preset]").forEach((chip) => {
+            const p = chip.dataset.schoolPreset;
+            const targetVal = p === "remain" ? (st.synced ? st.remainTo50 : SCHOOL_GOAL_TARGET) : Number(p);
+            chip.classList.toggle("is-active", !chip.disabled && targetVal > 0 && targetVal === count);
+        });
+
+        if (btn) {
+            btn.textContent = `Học Bí Kíp ${count} lần (${goldStr} Vàng)`;
+        }
+    }
+
+    if ($("btn-school-dec")) {
+        $("btn-school-dec").addEventListener("click", () => {
+            const inp = $("school-count-input");
+            if (!inp) return;
+            inp.value = String(Math.max(1, (Number(inp.value) || 1) - 1));
+            renderNinjaSchoolSection();
+        });
+    }
+
+    if ($("btn-school-inc")) {
+        $("btn-school-inc").addEventListener("click", () => {
+            const inp = $("school-count-input");
+            if (!inp) return;
+            inp.value = String(Math.min(100, (Number(inp.value) || 0) + 1));
+            renderNinjaSchoolSection();
+        });
+    }
+
+    if ($("school-count-input")) {
+        $("school-count-input").addEventListener("input", renderNinjaSchoolSection);
+        renderNinjaSchoolSection();
+    }
+
+    document.querySelectorAll("[data-school-preset]").forEach((chip) => {
+        chip.addEventListener("click", () => {
+            const inp = $("school-count-input");
+            if (!inp || chip.disabled) return;
+            const p = chip.dataset.schoolPreset;
+            if (p === "remain") {
+                const st = getTodayNinjaSchoolStats();
+                inp.value = String(Math.max(1, st.synced ? st.remainTo50 : SCHOOL_GOAL_TARGET));
+            } else {
+                inp.value = String(Math.max(1, Math.min(100, Number(p) || SCHOOL_GOAL_TARGET)));
+            }
+            renderNinjaSchoolSection();
+        });
+    });
+
+    if ($("btn-run-ninja-school")) {
+        $("btn-run-ninja-school").addEventListener("click", async () => {
+            const onlyActive = $("chk-sweep-only-active") ? $("chk-sweep-only-active").checked : true;
+            const acc = getActiveAccount();
+            if (onlyActive && !acc) {
+                showToast("Vui lòng chọn 1 tài khoản game trước!", true);
+                return;
+            }
+
+            const count = Math.max(1, Math.min(100, Number($("school-count-input").value) || SCHOOL_GOAL_TARGET));
+            const totalGold = count * SCHOOL1_GOLD_COST;
+            const goldStr = totalGold.toLocaleString("vi-VN");
+            const targetDesc = onlyActive ? `[${acc.label}]` : "tất cả tài khoản đang bật";
+            const lowGoldWarn = (onlyActive && acc && Number(acc.last_gold) > 0 && Number(acc.last_gold) < totalGold)
+                ? `\n⚠️ Vàng hiện có (${Number(acc.last_gold).toLocaleString("vi-VN")}) ít hơn dự kiến — tool sẽ tự dừng an toàn khi hết Vàng.`
+                : "";
+
+            if (!confirm(
+                `Auto học Học Viện Bí Kíp (school1 — 10.000 Vàng/lần) ${count} lần cho ${targetDesc}?\n` +
+                `• Tổng chi phí dự kiến: ${goldStr} Vàng (0 SP, 0 KC)${lowGoldWarn}`
+            )) {
+                return;
+            }
+
+            const btn = $("btn-run-ninja-school");
+            const note = $("school-status-note");
+            const prevCheckedAt = acc ? (acc.last_checked_at || "") : "";
+            btn.disabled = true;
+            btn.textContent = "Đang gửi lệnh...";
+
+            try {
+                await triggerGithubWorkflow({
+                    mode: "ninja_school",
+                    target_account_id: onlyActive ? acc.id : "",
+                    buy_sp_count: "0",
+                    buy_gold_count: "0",
+                    force_plunder: false,
+                    sweep_tasks: `count=${count}`
+                });
+                if (note) {
+                    note.textContent = `Đã gửi lệnh Học Viện Bí Kíp (${count} lần school1 • ${goldStr} Vàng) cho ${targetDesc}! Đang đợi đồng bộ lại Vàng & Phúc Lợi Ngày...`;
+                    note.classList.remove("hidden");
+                }
+                showToast(`Đã kích hoạt Học Viện Bí Kíp (${count} lần school1)!`);
+                setTimeout(fetchLatestGithubRunStatus, 3000);
+
+                if (onlyActive && acc) {
+                    clearInterval(state.checkingPollTimer);
+                    let tries = 0;
+                    state.checkingPollTimer = setInterval(async () => {
+                        tries++;
+                        fetchLatestGithubRunStatus();
+                        const { data } = await state.sb.from("game_accounts").select("*").eq("id", acc.id).single();
+                        if (data && data.last_checked_at && data.last_checked_at !== prevCheckedAt) {
+                            clearInterval(state.checkingPollTimer);
+                            await Promise.all([loadAccounts(), loadLogs()]);
+                            if (note) note.classList.add("hidden");
+                            showToast("Hoàn tất Học Viện Bí Kíp! Đã cập nhật Vàng & Phúc Lợi Ngày.");
+                            return;
+                        }
+                        if (tries >= 45) {
+                            clearInterval(state.checkingPollTimer);
+                            if (note) note.textContent = "Hết thời gian chờ tự động — bấm Làm mới sau vài giây để xem kết quả.";
+                        }
+                    }, 3000);
+                }
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btn.disabled = false;
+                renderNinjaSchoolSection();
             }
         });
     }

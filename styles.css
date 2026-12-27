@@ -5033,3 +5033,53 @@ details[open] .settings-summary .chevron {
     text-align: center;
     padding: 10px 4px;
 }
+
+.school-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.school-art-wrap {
+    background: linear-gradient(135deg, rgba(0, 122, 153, 0.14), rgba(0, 113, 227, 0.1));
+    border: 1px solid rgba(0, 122, 153, 0.24);
+}
+
+.school-quick-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.school-quick-chip {
+    appearance: none;
+    border: 1px solid var(--glass-border);
+    background: var(--surface-elevated);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 8px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s var(--spring);
+}
+
+.school-quick-chip:active {
+    transform: scale(0.96);
+}
+
+.school-quick-chip.is-active {
+    background: rgba(0, 113, 227, 0.12);
+    border-color: var(--ios-blue);
+    color: var(--ios-blue);
+    font-weight: 700;
+}
+
+.school-quick-chip:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+

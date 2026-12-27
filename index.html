@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=34" />
+    <link rel="stylesheet" href="styles.css?v=35" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -704,6 +704,53 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Phần riêng bên dưới Vòng Quay: Học Viện Bí Kíp Ninja (school1 — 10.000 Vàng/lần, tối ưu nhiệm vụ 50 lần) -->
+                <div class="ios-section-title">
+                    <span>HỌC VIỆN BÍ KÍP NINJA</span>
+                </div>
+                <div class="card school-card" id="ninja-school-card">
+                    <div class="mission-head">
+                        <div class="mission-brand">
+                            <div class="mission-art-wrap school-art-wrap">
+                                <img src="assets/zones/school.webp" alt="Học Viện Bí Kíp" class="mission-art" />
+                            </div>
+                            <div class="mission-brand-text">
+                                <div class="mission-title-row">
+                                    <h2>Học Viện Bí Kíp</h2>
+                                    <span class="badge badge-info">10K Vàng</span>
+                                    <span id="school-done-pill" class="badge badge-off">Chưa đồng bộ</span>
+                                </div>
+                                <div class="muted mission-sub" id="school-live-sub">Giáo trình cơ bản (school1) • Không tốn SP / KC • Tối ưu nhiệm vụ 50 lần</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mission-count-box">
+                        <div class="mission-count-left">
+                            <span class="mission-count-lbl">Số lần học (school1)</span>
+                            <span id="school-cost-pill" class="badge badge-info">500.000 Vàng</span>
+                        </div>
+                        <div class="ios-stepper">
+                            <button type="button" id="btn-school-dec" class="stepper-btn" aria-label="Giảm số lần học">−</button>
+                            <input id="school-count-input" type="number" min="1" max="100" value="50" />
+                            <button type="button" id="btn-school-inc" class="stepper-btn" aria-label="Tăng số lần học">+</button>
+                        </div>
+                    </div>
+
+                    <div class="school-quick-row" aria-label="Chọn nhanh số lần học">
+                        <button type="button" class="school-quick-chip" data-school-preset="10">10 lần</button>
+                        <button type="button" class="school-quick-chip" data-school-preset="25">25 lần</button>
+                        <button type="button" class="school-quick-chip is-active" data-school-preset="50">50 lần</button>
+                        <button type="button" class="school-quick-chip" id="btn-school-preset-remain" data-school-preset="remain">Đủ mốc 50</button>
+                    </div>
+
+                    <button type="button" id="btn-run-ninja-school" class="btn btn-primary btn-lg btn-full">
+                        Học Bí Kíp 50 lần (500.000 Vàng)
+                    </button>
+
+                    <div id="school-status-note" class="status-banner hidden"></div>
+                </div>
             </section>
 
             <!-- ===================================================
@@ -1280,7 +1327,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=41"></script>
+    <script src="app.js?v=42"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {
