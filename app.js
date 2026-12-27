@@ -62,6 +62,7 @@
         lpDraftIds: [],
         accountHerosMap: Object.create(null),
         afkDailyConfigMap: Object.create(null),
+        noelEventStatusMap: Object.create(null),
         selectedNinjaId: 0,
         pendingQueueSlot: null,
         accounts: [],
@@ -511,6 +512,14 @@
                     const parsed = typeof r.value === "string" ? JSON.parse(r.value) : r.value;
                     if (parsed && typeof parsed === "object") {
                         state.afkDailyConfigMap[accId] = parsed;
+                    }
+                } catch (_e) {}
+            } else if (r.key && r.key.startsWith("noel_event_status_")) {
+                const accId = r.key.slice("noel_event_status_".length);
+                try {
+                    const parsed = typeof r.value === "string" ? JSON.parse(r.value) : r.value;
+                    if (parsed && typeof parsed === "object") {
+                        state.noelEventStatusMap[accId] = parsed;
                     }
                 } catch (_e) {}
             }
@@ -1682,6 +1691,7 @@
             renderDailyWelfare(null);
             renderRankingTab(null);
             renderAfkDailySection();
+            renderNoelEventSection();
             return;
         }
 
@@ -1765,6 +1775,7 @@
         renderLuckyWheelSection();
         renderNinjaSchoolSection();
         renderAfkDailySection();
+        renderNoelEventSection();
     }
 
     // Công thức chuẩn goods2 id=2001 trong ConfigData.json: lần n tốn min(2000, n*10) KC -> nhận tối thiểu price*1000 Vàng
@@ -2164,6 +2175,8 @@
             if (raw.includes("final_sweep")) return GH_BOOT_AND_SYNC_SEC + 900;
             return GH_BOOT_AND_SYNC_SEC + 680;
         }
+
+        if (mode === "noel_event") return 38;
 
         // hunt_only hoặc normal (dựa trên SP hiện tại + SP mua thêm: thực tế 2.0s/SP cho hunt_only, 2.35s/SP cho normal)
         const buyCount = Math.max(0, Number(inputs.buy_sp_count) || 0);
@@ -3118,6 +3131,7 @@
         guildWar: true,
         crossBoss: true,
         huntFragments: true,
+        noelEvent: true,
         autoClaim: true
     };
 
@@ -3423,6 +3437,166 @@
             } finally {
                 btnRunAfkNow.disabled = false;
                 btnRunAfkNow.textContent = "Chạy ngay";
+            }
+        });
+    }
+
+    // =========================================================
+    // SỰ KIỆN WEB NOEL (ĐIỂM DANH, CHIA SẺ FB, PASS WEB, QUAY)
+    // =========================================================
+    const NOEL_ACTION_LABELS = {
+        daily_all: "Nhận tất cả Noel hôm nay (Điểm danh + Chia sẻ FB + PASS WEB)",
+        checkin: "Điểm danh Noel (+1 lượt miễn phí)",
+        share: "Chia sẻ Facebook (+1 lượt miễn phí, không cần share thật)",
+        pass: "Điểm danh PASS WEB 14 ngày",
+        spin1: "Quay 1 lượt Vòng Quay Noel",
+        spin10: "Quay 10 lượt Vòng Quay Noel",
+        sync: "Đồng bộ trạng thái sự kiện Noel"
+    };
+
+    function renderNoelEventSection() {
+        const card = $("noel-event-card");
+        if (!card) return;
+        const acc = getActiveAccount();
+        const spinsPill = $("noel-spins-pill");
+        const subNote = $("noel-sub-note");
+        const stCheckin = $("noel-st-checkin");
+        const stShare = $("noel-st-share");
+        const stPass = $("noel-st-pass");
+        const chipCheckin = $("noel-chip-checkin");
+        const chipShare = $("noel-chip-share");
+        const chipPass = $("noel-chip-pass");
+        const rewardsEl = $("noel-last-rewards");
+        const actionBtns = card.querySelectorAll("[data-noel-action]");
+
+        if (!acc) {
+            if (spinsPill) spinsPill.textContent = "-- lượt quay";
+            if (stCheckin) stCheckin.textContent = "Chưa chọn acc";
+            if (stShare) stShare.textContent = "Chưa chọn acc";
+            if (stPass) stPass.textContent = "--/14 ngày";
+            if (rewardsEl) rewardsEl.classList.add("hidden");
+            actionBtns.forEach((b) => { b.disabled = true; });
+            return;
+        }
+
+        const st = state.noelEventStatusMap && state.noelEventStatusMap[acc.id];
+        actionBtns.forEach((b) => { b.disabled = false; });
+
+        if (!st) {
+            if (spinsPill) {
+                spinsPill.textContent = "-- lượt quay";
+                spinsPill.className = "badge badge-off";
+            }
+            if (stCheckin) stCheckin.textContent = "Chưa đồng bộ";
+            if (stShare) stShare.textContent = "Chưa đồng bộ";
+            if (stPass) stPass.textContent = "--/14 ngày";
+            if (chipCheckin) chipCheckin.classList.remove("is-done");
+            if (chipShare) chipShare.classList.remove("is-done");
+            if (chipPass) chipPass.classList.remove("is-done");
+            if (rewardsEl) rewardsEl.classList.add("hidden");
+            return;
+        }
+
+        const spinsLeft = Number(st.spins_left) || 0;
+        const passCount = Number(st.pass_count) || 0;
+        const passTotal = Number(st.pass_total) || 14;
+        const checkinDone = Boolean(st.checkin_done);
+        const shareDone = Boolean(st.share_done);
+        const passTodayDone = Boolean(st.pass_today_done);
+
+        if (spinsPill) {
+            spinsPill.textContent = `${spinsLeft.toLocaleString("vi-VN")} lượt quay`;
+            spinsPill.className = spinsLeft > 0 ? "badge badge-done" : "badge badge-off";
+        }
+        if (subNote && st.updated_at) {
+            const charTxt = st.player_name ? `${st.player_name} (${st.player_server || ""})` : acc.label;
+            subNote.textContent = `Nhân vật: ${charTxt} • Cập nhật lúc ${formatDate(st.updated_at)}`;
+        }
+        if (stCheckin) stCheckin.textContent = checkinDone ? "Đã nhận ✓" : "Chưa nhận";
+        if (stShare) stShare.textContent = shareDone ? "Đã nhận ✓" : "Chưa nhận";
+        if (stPass) stPass.textContent = `${passCount}/${passTotal}${passTodayDone ? " ✓" : ""}`;
+
+        if (chipCheckin) chipCheckin.classList.toggle("is-done", checkinDone);
+        if (chipShare) chipShare.classList.toggle("is-done", shareDone);
+        if (chipPass) chipPass.classList.toggle("is-done", passTodayDone);
+
+        const btnSpin1 = $("btn-noel-spin1");
+        const btnSpin10 = $("btn-noel-spin10");
+        if (btnSpin1) btnSpin1.disabled = spinsLeft < 1;
+        if (btnSpin10) btnSpin10.disabled = spinsLeft < 10;
+
+        if (rewardsEl) {
+            const rew = Array.isArray(st.last_rewards) ? st.last_rewards.filter(Boolean) : [];
+            if (rew.length > 0) {
+                rewardsEl.textContent = `Quà lần gần nhất: ${rew.join(" • ")}`;
+                rewardsEl.classList.remove("hidden");
+            } else {
+                rewardsEl.classList.add("hidden");
+            }
+        }
+    }
+
+    const noelCardEl = $("noel-event-card");
+    if (noelCardEl) {
+        noelCardEl.addEventListener("click", async (e) => {
+            const btn = e.target.closest("[data-noel-action]");
+            if (!btn || btn.disabled) return;
+            const acc = getActiveAccount();
+            if (!acc) return showToast("Vui lòng chọn tài khoản trước.", true);
+
+            const action = String(btn.getAttribute("data-noel-action") || "daily_all").trim().toLowerCase();
+            const labelText = NOEL_ACTION_LABELS[action] || action;
+            if (action !== "sync") {
+                if (!confirm(`Thực hiện "${labelText}" cho tài khoản [${acc.label}]?`)) return;
+            }
+
+            const note = $("noel-status-note");
+            const allBtns = noelCardEl.querySelectorAll("[data-noel-action]");
+            const prevCheckedAt = acc.last_checked_at || "";
+            const origText = btn.textContent;
+            allBtns.forEach((b) => { b.disabled = true; });
+            btn.textContent = "Đang gửi...";
+
+            try {
+                await triggerGithubWorkflow({
+                    mode: "noel_event",
+                    target_account_id: acc.id,
+                    buy_sp_count: "0",
+                    buy_gold_count: "0",
+                    force_plunder: false,
+                    sweep_tasks: `action=${action}`
+                });
+                if (note) {
+                    note.textContent = `Đã gửi lệnh "${labelText}" cho [${acc.label}]! Đang đợi đồng bộ kết quả từ web sự kiện Noel...`;
+                    note.classList.remove("hidden");
+                }
+                showToast(`Đã gửi lệnh Sự kiện Noel (${action})!`);
+                setTimeout(fetchLatestGithubRunStatus, 3000);
+
+                clearInterval(state.checkingPollTimer);
+                let tries = 0;
+                state.checkingPollTimer = setInterval(async () => {
+                    tries++;
+                    fetchLatestGithubRunStatus();
+                    const { data } = await state.sb.from("game_accounts").select("*").eq("id", acc.id).single();
+                    if (data && data.last_checked_at && data.last_checked_at !== prevCheckedAt) {
+                        clearInterval(state.checkingPollTimer);
+                        await Promise.all([loadGhSettings(), loadAccounts(), loadLogs()]);
+                        renderNoelEventSection();
+                        if (note) note.classList.add("hidden");
+                        showToast("Hoàn tất Sự kiện Noel! Đã cập nhật lượt quay & trạng thái mới nhất.");
+                        return;
+                    }
+                    if (tries >= 35) {
+                        clearInterval(state.checkingPollTimer);
+                        if (note) note.textContent = "Hết thời gian chờ tự động — bấm Làm mới sau vài giây để xem kết quả.";
+                    }
+                }, 3000);
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btn.textContent = origText;
+                renderNoelEventSection();
             }
         });
     }

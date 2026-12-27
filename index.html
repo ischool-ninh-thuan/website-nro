@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=36" />
+    <link rel="stylesheet" href="styles.css?v=37" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -535,6 +535,10 @@
                                 <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="huntFragments" checked />
                             </label>
                             <label class="afk-subtoggle-item">
+                                <span>Sự kiện Noel (Điểm danh + Chia sẻ FB + PASS WEB)</span>
+                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="noelEvent" checked />
+                            </label>
+                            <label class="afk-subtoggle-item">
                                 <span>Tự nhận NV Hàng Ngày &amp; Phúc Lợi</span>
                                 <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="autoClaim" checked />
                             </label>
@@ -543,19 +547,77 @@
                         <div class="afk-schedule-box">
                             <strong>Lịch trình cron-job.org 11 ca/ngày (phút :15 giờ VN • không trùng lịch :00 cũ • bỏ qua Tháp Vô Tận &amp; Vòng Quay):</strong>
                             <ul class="afk-schedule-list">
-                                <li><strong>07:15:</strong> Điểm danh, Cứ điểm #3 → Thuê lính (đúng tướng cũ nếu đầy &gt;30p), Rương #1, Mua SP 5/5 → Nhận Phúc Lợi SP → Càn quét tất cả (tự mua 1 SP nếu thiếu) → NV Ninja 25/25 (Vàng→KC)</li>
+                                <li><strong>07:15:</strong> Điểm danh, <strong>Sự kiện Noel</strong> (Điểm danh + Chia sẻ FB + PASS WEB), Cứ điểm #3 → Thuê lính (đúng tướng cũ nếu đầy &gt;30p), Rương #1, Mua SP 5/5 → Nhận Phúc Lợi SP → Càn quét tất cả (tự mua 1 SP nếu thiếu) → NV Ninja 25/25 (Vàng→KC)</li>
                                 <li><strong>08:15:</strong> Rương #2, Mua Vàng 5/5, Bí Kíp 50/50 (10k Vàng), Nâng 3 Skill, Vĩ Thú 1 Xương Nhỏ (10k Vàng), Đấu trường 3 vòng (Kage đã mở sau 08:05)</li>
                                 <li><strong>10:15:</strong> Rương #3, Boss Thế Giới 5/5 (Top 5 tướng, 0 KC), Đấu trường 3 vòng</li>
                                 <li><strong>12:15 / 14:15 / 16:15 / 18:15:</strong> SP 12h &amp; 18h, Rương #4–#5, Đấu trường 3 vòng/ca (xong trước giờ tổng kết 20h)</li>
                                 <li><strong>19:15:</strong> Chiến Bang 4 lượt (ưu tiên 1) → Bù Boss TG (ưu tiên 2) → <strong>Săn Mảnh Tối</strong> (chạy sau cùng, không trùng ĐT/tổng kết)</li>
                                 <li><strong>21:15:</strong> SP 21h → Đấu trường 3 vòng (sau giờ tổng kết 20h–21h) → <strong>Săn Mảnh 21h</strong> (chạy sau cùng)</li>
-                                <li><strong>22:15:</strong> <strong>Tổng kiểm tra toàn bộ</strong> mọi mục (Điểm danh, Mua SP/Vàng 5/5, Rương free, CĐ, Thuê lính, Skill, Vĩ thú, Bí Kíp 50, Càn quét tất cả, NV Ninja 25, Ải Thường/TA/AH, Boss TG, Chiến Bang, ĐT 20/20) — mục nào đủ bỏ qua, thiếu mục nào làm bù ngay (tự mua SP từng lượt 1 nếu thiếu) → Nhận sạch thưởng</li>
+                                <li><strong>22:15:</strong> <strong>Tổng kiểm tra toàn bộ</strong> mọi mục (Điểm danh, Sự kiện Noel, Mua SP/Vàng 5/5, Rương free, CĐ, Thuê lính, Skill, Vĩ thú, Bí Kíp 50, Càn quét tất cả, NV Ninja 25, Ải Thường/TA/AH, Boss TG, Chiến Bang, ĐT 20/20) — mục nào đủ bỏ qua, thiếu mục nào làm bù ngay (tự mua SP từng lượt 1 nếu thiếu) → Nhận sạch thưởng</li>
                                 <li><strong>23:15:</strong> <strong>Săn Mảnh Đêm</strong> xả sạch thể lực còn dư trước khi qua ngày mới</li>
                             </ul>
                         </div>
                     </div>
 
                     <div id="afk-status-note" class="status-banner hidden"></div>
+                </div>
+
+                <!-- Sự kiện Web Noel (20/12 - 02/01): Điểm danh, Chia sẻ FB +1 lượt, PASS WEB 14 ngày & Quay vòng quay thủ công -->
+                <div class="card noel-card" id="noel-event-card">
+                    <div class="noel-head">
+                        <div>
+                            <div class="noel-title-row">
+                                <h2>🎄 Sự Kiện Noel (20/12 – 02/01)</h2>
+                                <span id="noel-spins-pill" class="badge badge-info">-- lượt quay</span>
+                            </div>
+                            <div class="muted noel-sub" id="noel-sub-note">
+                                Điểm danh + Chia sẻ FB (+1 lượt không cần share thật) • PASS WEB 14 ngày • Quay vòng quay thủ công
+                            </div>
+                        </div>
+                        <button type="button" id="btn-noel-sync" class="btn btn-tinted btn-sm" data-noel-action="sync">Đồng bộ</button>
+                    </div>
+
+                    <div class="noel-status-grid">
+                        <div class="noel-stat-chip" id="noel-chip-checkin">
+                            <span>Điểm danh (+1)</span>
+                            <strong id="noel-st-checkin">Chưa rõ</strong>
+                        </div>
+                        <div class="noel-stat-chip" id="noel-chip-share">
+                            <span>Chia sẻ FB (+1)</span>
+                            <strong id="noel-st-share">Chưa rõ</strong>
+                        </div>
+                        <div class="noel-stat-chip" id="noel-chip-pass">
+                            <span>PASS WEB</span>
+                            <strong id="noel-st-pass">--/14 ngày</strong>
+                        </div>
+                    </div>
+
+                    <div class="noel-action-grid">
+                        <button type="button" id="btn-noel-daily-all" class="btn btn-primary" data-noel-action="daily_all">
+                            Nhận tất cả hôm nay
+                        </button>
+                        <button type="button" id="btn-noel-pass" class="btn btn-tinted" data-noel-action="pass">
+                            Điểm danh PASS WEB
+                        </button>
+                        <button type="button" id="btn-noel-checkin" class="btn btn-tinted" data-noel-action="checkin">
+                            Điểm danh (+1 lượt)
+                        </button>
+                        <button type="button" id="btn-noel-share" class="btn btn-tinted" data-noel-action="share">
+                            Chia sẻ FB (+1 lượt)
+                        </button>
+                    </div>
+
+                    <div class="noel-spin-row">
+                        <button type="button" id="btn-noel-spin1" class="btn btn-tinted" data-noel-action="spin1">
+                            🎡 Quay 1 lượt
+                        </button>
+                        <button type="button" id="btn-noel-spin10" class="btn btn-primary" data-noel-action="spin10">
+                            🎡 Quay 10 lượt
+                        </button>
+                    </div>
+
+                    <div id="noel-last-rewards" class="noel-rewards-strip hidden"></div>
+                    <div id="noel-status-note" class="status-banner hidden"></div>
                 </div>
 
                 <div class="card sweep-hero-card">
@@ -1444,7 +1506,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=47"></script>
+    <script src="app.js?v=48"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {
