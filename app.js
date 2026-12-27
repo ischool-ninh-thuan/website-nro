@@ -40,7 +40,9 @@
         catalogMap: Object.create(null),
         selectedCatalogIds: Object.create(null),
         selectedDailyIds: new Set(),
+        selectedDailyMissionIds: new Set(),
         dailyOpenState: Object.create(null),
+        dailyMissionsOpen: null,
         rankingMode: "normal",
         rankingSeedOffset: 1,
         rankingEntriesByMode: { normal: [], limited: [] },
@@ -733,7 +735,9 @@
     $("active-account-select").addEventListener("change", async (e) => {
         state.activeAccountId = e.target.value;
         state.selectedDailyIds.clear();
+        state.selectedDailyMissionIds.clear();
         state.dailyOpenState = Object.create(null);
+        state.dailyMissionsOpen = null;
         state.rankingCustomLineup = { normal: null, limited: null };
         state.rankingSimResults = Object.create(null);
         state.rankingLoadedCacheKey = "";
@@ -2079,6 +2083,7 @@
         if (mode === "check_sp") return 45;
         if (mode === "claim_free_sp") return 40;
         if (mode === "claim_daily") return 45;
+        if (mode === "claim_daily_missions") return 42;
         if (mode === "buy_gold" || mode === "buy_sp_only") return 38;
         if (mode === "arena_normal" || mode === "arena_limited" || mode === "arena_kage") return 48;
         if (mode === "arena_all") return 55;
@@ -2290,8 +2295,10 @@
                     const dailyNote = dw && Number(dw.claimable_count) > 0
                         ? ` • ${dw.claimable_count} Phúc Lợi chờ nhận`
                         : "";
+                    const dmCount = dw && dw.daily_missions ? (Number(dw.daily_missions.claimable_count) || 0) : 0;
+                    const missionNote = dmCount > 0 ? ` • ${dmCount} Nhiệm vụ chờ nhận` : "";
                     const goldStr = (Number(data.last_gold) || 0).toLocaleString("vi-VN");
-                    showToast(`Đã cập nhật: ${data.last_sp} SP • ${goldStr} Vàng${arenaNote}${dailyNote}!`);
+                    showToast(`Đã cập nhật: ${data.last_sp} SP • ${goldStr} Vàng${arenaNote}${dailyNote}${missionNote}!`);
                     return;
                 }
                 if (tries >= 24) {
@@ -3239,21 +3246,233 @@
         return openSlot;
     }
 
+    const DAILY_MISSION_ICON_MAP = {
+        0: "assets/zones/kc.webp",
+        1: "assets/zones/kc.webp",
+        2: "assets/items/bi_kip.webp",
+        3: "assets/zones/nhiem_vu.webp",
+        4: "assets/zones/nhiem_vu.webp",
+        5: "assets/zones/nhiem_vu.webp",
+        6: "assets/zones/thi_luyen.webp",
+        7: "assets/items/tham_y.webp",
+        8: "assets/zones/arena.webp",
+        9: "assets/zones/san_bat.webp",
+        10: "assets/zones/vi_thu.webp",
+        11: "assets/zones/tranh_ba.webp",
+        13: "assets/zones/sweep_ticket.webp",
+        14: "assets/zones/gold.webp",
+        15: "assets/zones/school.webp",
+        16: "assets/zones/lang_mua.webp",
+        18: "assets/zones/vi_thu.webp",
+        19: "assets/zones/kc.webp",
+        20: "assets/zones/kage.webp",
+        21: "assets/zones/kc.webp",
+        23: "assets/zones/kc.webp",
+        24: "assets/zones/kc.webp",
+        25: "assets/zones/kc.webp",
+        26: "assets/zones/kc.webp",
+        27: "assets/zones/kc.webp"
+    };
+
+    function getActiveDailyMissionsData(acc) {
+        if (!acc || !acc.last_daily_events || typeof acc.last_daily_events !== "object") {
+            return null;
+        }
+        const dm = acc.last_daily_events.daily_missions;
+        if (!dm || typeof dm !== "object" || !Array.isArray(dm.items)) return null;
+        return dm;
+    }
+
+    function syncDailyMissionsSelectionUI(acc) {
+        const dm = getActiveDailyMissionsData(acc);
+        const claimableIds = new Set();
+        if (dm) {
+            for (const item of dm.items) {
+                if (item && (item.canClaim ?? item.can_claim)) {
+                    claimableIds.add(Number(item.task_type));
+                }
+            }
+        }
+        for (const id of Array.from(state.selectedDailyMissionIds)) {
+            if (!claimableIds.has(id)) state.selectedDailyMissionIds.delete(id);
+        }
+
+        const selCount = state.selectedDailyMissionIds.size;
+        const countEl = $("daily-missions-selected-count");
+        if (countEl) countEl.textContent = String(selCount);
+
+        const claimSelBtn = $("btn-claim-selected-daily-missions");
+        if (claimSelBtn) {
+            claimSelBtn.disabled = selCount === 0;
+            claimSelBtn.textContent = selCount > 0 ? `Nhận đã chọn (${selCount})` : "Nhận đã chọn";
+        }
+
+        const claimAllBtn = $("btn-claim-all-daily-missions");
+        if (claimAllBtn) {
+            const totalClaimable = claimableIds.size;
+            claimAllBtn.disabled = !acc || (dm !== null && totalClaimable === 0);
+            claimAllBtn.textContent = totalClaimable > 0 ? `Nhận tất cả (${totalClaimable})` : "Nhận tất cả";
+        }
+
+        const clearBtn = $("btn-clear-daily-missions-selected");
+        if (clearBtn) {
+            clearBtn.classList.toggle("hidden", selCount === 0);
+        }
+
+        document.querySelectorAll("[data-daily-mission-type]").forEach((row) => {
+            const tid = Number(row.dataset.dailyMissionType);
+            const isSel = !Number.isNaN(tid) && state.selectedDailyMissionIds.has(tid);
+            row.classList.toggle("selected", isSel);
+            const circle = row.querySelector(".daily-select-circle");
+            if (circle) circle.textContent = isSel ? "✓" : "";
+        });
+    }
+
+    function renderDailyMissions(acc) {
+        const listEl = $("daily-missions-list");
+        const badgeEl = $("daily-missions-badge");
+        const hintEl = $("daily-missions-hint");
+        const cardEl = $("daily-missions-card");
+        const toggleBtn = $("btn-toggle-daily-missions");
+        if (!listEl) return 0;
+
+        const dm = getActiveDailyMissionsData(acc);
+        if (!acc || !dm) {
+            if (badgeEl) {
+                badgeEl.className = "badge badge-off";
+                badgeEl.textContent = "Chưa đồng bộ";
+            }
+            if (hintEl) {
+                hintEl.textContent = "Bấm Cập nhật hoặc Kiểm tra để tải tiến độ Nhiệm Vụ Hàng Ngày từ game";
+            }
+            listEl.innerHTML = `
+                <div class="empty-state">
+                    Chưa có dữ liệu Nhiệm Vụ Hàng Ngày. Hãy bấm <strong>Cập nhật</strong> để lấy danh sách nhiệm vụ từ game.
+                </div>
+            `;
+            if (cardEl) {
+                const isOpen = state.dailyMissionsOpen !== null ? state.dailyMissionsOpen : true;
+                cardEl.classList.toggle("is-open", isOpen);
+                if (toggleBtn) toggleBtn.setAttribute("aria-expanded", String(isOpen));
+            }
+            syncDailyMissionsSelectionUI(acc);
+            return 0;
+        }
+
+        const items = dm.items || [];
+        const claimableCount = Number(dm.claimable_count) || items.filter((x) => Boolean(x.canClaim ?? x.can_claim)).length;
+        const claimedCount = Number(dm.claimed_count) || items.filter((x) => Boolean(x.hasReceived ?? x.has_received)).length;
+        const totalCount = items.length;
+        const updatedText = dm.updated_at ? `Cập nhật lúc ${formatDate(dm.updated_at)}` : "";
+
+        if (badgeEl) {
+            if (claimableCount > 0) {
+                badgeEl.className = "badge badge-done";
+                badgeEl.textContent = `${claimableCount} chờ nhận`;
+            } else if (totalCount > 0 && claimedCount === totalCount) {
+                badgeEl.className = "badge badge-off";
+                badgeEl.textContent = `Xong ${claimedCount}/${totalCount}`;
+            } else {
+                badgeEl.className = "badge badge-off";
+                badgeEl.textContent = `${claimedCount}/${totalCount} đã nhận`;
+            }
+        }
+        if (hintEl) {
+            hintEl.textContent = `${claimedCount}/${totalCount} đã nhận${claimableCount > 0 ? ` • ${claimableCount} sẵn sàng nhận` : ""}${updatedText ? ` • ${updatedText}` : ""}`;
+        }
+
+        if (cardEl) {
+            const isOpen = state.dailyMissionsOpen !== null ? state.dailyMissionsOpen : (claimableCount > 0 || totalCount > 0);
+            cardEl.classList.toggle("is-open", isOpen);
+            if (toggleBtn) toggleBtn.setAttribute("aria-expanded", String(isOpen));
+        }
+
+        if (items.length === 0) {
+            listEl.innerHTML = `<div class="empty-state">Hiện chưa có nhiệm vụ hàng ngày nào mở khóa.</div>`;
+            syncDailyMissionsSelectionUI(acc);
+            return 0;
+        }
+
+        listEl.innerHTML = items.map((item) => {
+            const tid = Number(item.task_type);
+            const prog = Number(item.progress) || 0;
+            const target = Math.max(1, Number(item.target) || 1);
+            const pct = Math.min(100, Math.round((prog / target) * 100));
+            const isClaimable = Boolean(item.canClaim ?? item.can_claim);
+            const isClaimed = Boolean(item.hasReceived ?? item.has_received);
+            const isSel = isClaimable && state.selectedDailyMissionIds.has(tid);
+            const iconSrc = DAILY_MISSION_ICON_MAP[tid] || "assets/zones/nhiem_vu.webp";
+
+            const rowCls = isClaimable
+                ? `daily-item-row daily-mission-row claimable${isSel ? " selected" : ""}`
+                : (isClaimed ? "daily-item-row daily-mission-row claimed" : "daily-item-row daily-mission-row locked");
+
+            const rewardsHtml = (Array.isArray(item.rewards) ? item.rewards : [])
+                .map((r) => renderRewardPillHtml(r))
+                .join("");
+
+            const progressText = (item.isCard || tid === 13)
+                ? (isClaimed ? "Đã nhận hôm nay" : "Sẵn sàng nhận")
+                : `${prog.toLocaleString("vi-VN")} / ${target.toLocaleString("vi-VN")}`;
+
+            let sideHtml = "";
+            if (isClaimable) {
+                sideHtml = `
+                    <span class="daily-select-circle">${isSel ? "✓" : ""}</span>
+                    <span class="badge badge-done">Nhận</span>
+                `;
+            } else if (isClaimed) {
+                sideHtml = `<span class="badge badge-off">Đã nhận</span>`;
+            } else {
+                sideHtml = `<span class="badge badge-pending">Chưa đạt</span>`;
+            }
+
+            return `
+                <div class="${rowCls}" ${isClaimable ? `data-daily-mission-type="${tid}"` : ""}>
+                    <span class="daily-mission-icon-wrap">
+                        <img src="${iconSrc}" alt="" loading="lazy" />
+                    </span>
+                    <div class="daily-item-main">
+                        <div class="daily-mission-title">${escapeHtml(item.name || `Nhiệm vụ #${tid}`)}</div>
+                        ${item.intro ? `<div class="daily-mission-intro">${escapeHtml(item.intro)}</div>` : ""}
+                        <div class="daily-item-progress-line">
+                            <div class="daily-mini-bar">
+                                <div class="daily-mini-bar-fill ${pct >= 100 || isClaimed ? "done" : ""}" style="width:${isClaimed ? 100 : pct}%"></div>
+                            </div>
+                            <span>${progressText}</span>
+                        </div>
+                        ${rewardsHtml ? `<div class="daily-rewards-row">${rewardsHtml}</div>` : ""}
+                    </div>
+                    <div class="daily-item-side">${sideHtml}</div>
+                </div>
+            `;
+        }).join("");
+
+        syncDailyMissionsSelectionUI(acc);
+        return claimableCount;
+    }
+
     function renderDailyWelfare(acc) {
         const listEl = $("daily-welfare-list");
         const badgeEl = $("daily-claimable-badge");
         const dotEl = $("tab-daily-dot");
         const hintEl = $("daily-account-hint");
         const openFreeSp = renderFreeSpWidgets(acc);
+        const missionClaimable = renderDailyMissions(acc);
         if (!listEl) return;
 
         const dw = getActiveDailyWelfareData(acc);
         if (!acc || !dw) {
             if (badgeEl) {
-                badgeEl.className = "badge badge-off";
-                badgeEl.textContent = "Chưa đồng bộ";
+                if (missionClaimable > 0) {
+                    badgeEl.className = "badge badge-done";
+                    badgeEl.textContent = `${missionClaimable} có thể nhận`;
+                } else {
+                    badgeEl.className = "badge badge-off";
+                    badgeEl.textContent = "Chưa đồng bộ";
+                }
             }
-            if (dotEl) dotEl.classList.toggle("hidden", !openFreeSp);
+            if (dotEl) dotEl.classList.toggle("hidden", !openFreeSp && missionClaimable <= 0);
             listEl.innerHTML = `
                 <div class="card">
                     <div class="empty-state">
@@ -3265,7 +3484,8 @@
             return;
         }
 
-        const claimableCount = Number(dw.claimable_count) || 0;
+        const welfareClaimable = Number(dw.claimable_count) || 0;
+        const totalClaimable = welfareClaimable + missionClaimable;
         const totalCount = Number(dw.total_count) || 0;
         const updatedText = dw.updated_at ? `Cập nhật lúc ${formatDate(dw.updated_at)}` : "";
 
@@ -3274,16 +3494,16 @@
         }
 
         if (badgeEl) {
-            if (claimableCount > 0) {
+            if (totalClaimable > 0) {
                 badgeEl.className = "badge badge-done";
-                badgeEl.textContent = `${claimableCount} có thể nhận`;
+                badgeEl.textContent = `${totalClaimable} có thể nhận`;
             } else {
                 badgeEl.className = "badge badge-off";
                 badgeEl.textContent = totalCount > 0 ? "Đã nhận hết" : "Không có mục";
             }
         }
         if (dotEl) {
-            dotEl.classList.toggle("hidden", claimableCount <= 0 && !openFreeSp);
+            dotEl.classList.toggle("hidden", totalClaimable <= 0 && !openFreeSp);
         }
 
         if (!dw.groups || dw.groups.length === 0) {
@@ -3601,6 +3821,138 @@
     }
 
     if ($("btn-claim-free-sp-hero")) $("btn-claim-free-sp-hero").addEventListener("click", dispatchClaimFreeSp);
+
+    // =========================================================
+    // NHIỆM VỤ HÀNG NGÀY (DAILY MISSIONS — NHẬN THƯỞNG)
+    // =========================================================
+    if ($("btn-toggle-daily-missions")) {
+        $("btn-toggle-daily-missions").addEventListener("click", () => {
+            const card = $("daily-missions-card");
+            const btn = $("btn-toggle-daily-missions");
+            if (!card) return;
+            const nextOpen = !card.classList.contains("is-open");
+            card.classList.toggle("is-open", nextOpen);
+            if (btn) btn.setAttribute("aria-expanded", String(nextOpen));
+            state.dailyMissionsOpen = nextOpen;
+        });
+    }
+
+    if ($("daily-missions-list")) {
+        $("daily-missions-list").addEventListener("click", (e) => {
+            const row = e.target.closest("[data-daily-mission-type]");
+            if (!row) return;
+            const raw = row.dataset.dailyMissionType;
+            if (raw === undefined || raw === "") return;
+            const tid = Number(raw);
+            if (!Number.isInteger(tid) || tid < 0) return;
+            if (state.selectedDailyMissionIds.has(tid)) {
+                state.selectedDailyMissionIds.delete(tid);
+            } else {
+                state.selectedDailyMissionIds.add(tid);
+            }
+            syncDailyMissionsSelectionUI(getActiveAccount());
+        });
+    }
+
+    if ($("btn-clear-daily-missions-selected")) {
+        $("btn-clear-daily-missions-selected").addEventListener("click", () => {
+            state.selectedDailyMissionIds.clear();
+            syncDailyMissionsSelectionUI(getActiveAccount());
+        });
+    }
+
+    if ($("btn-refresh-daily-missions")) {
+        $("btn-refresh-daily-missions").addEventListener("click", () => {
+            const checkBtn = $("btn-check-sp");
+            if (checkBtn && !checkBtn.disabled) {
+                checkBtn.click();
+                const note = $("daily-missions-status-note");
+                if (note) {
+                    note.textContent = "Đang gọi GitHub Actions cập nhật Nhiệm Vụ Hàng Ngày mới nhất (~15-25 giây)...";
+                    note.classList.remove("hidden");
+                    setTimeout(() => note.classList.add("hidden"), 25000);
+                }
+            }
+        });
+    }
+
+    async function dispatchClaimDailyMissions(taskTypesCsv, labelDesc) {
+        const onlyActive = $("chk-daily-only-active") ? $("chk-daily-only-active").checked : true;
+        const acc = getActiveAccount();
+
+        if (onlyActive && !acc) {
+            showToast("Vui lòng chọn 1 tài khoản game trước!", true);
+            return;
+        }
+
+        const targetDesc = onlyActive ? `[${acc.label}]` : "tất cả tài khoản đang bật";
+        if (!confirm(`Kích hoạt "${labelDesc}" cho ${targetDesc}?`)) return;
+
+        const btnSel = $("btn-claim-selected-daily-missions");
+        const btnAll = $("btn-claim-all-daily-missions");
+        const note = $("daily-missions-status-note");
+        const prevCheckedAt = acc ? (acc.last_checked_at || "") : "";
+
+        if (btnSel) btnSel.disabled = true;
+        if (btnAll) btnAll.disabled = true;
+        if (note) {
+            note.textContent = `Đã gửi lệnh "${labelDesc}" cho ${targetDesc} — đang đợi đồng bộ kết quả...`;
+            note.classList.remove("hidden");
+        }
+
+        try {
+            await triggerGithubWorkflow({
+                mode: "claim_daily_missions",
+                target_account_id: onlyActive ? acc.id : "",
+                buy_sp_count: "0",
+                daily_event_ids: taskTypesCsv,
+                force_plunder: false
+            });
+            state.selectedDailyMissionIds.clear();
+            showToast(`Đã kích hoạt: ${labelDesc}!`);
+            setTimeout(fetchLatestGithubRunStatus, 3000);
+
+            if (onlyActive && acc) {
+                clearInterval(state.checkingPollTimer);
+                let tries = 0;
+                state.checkingPollTimer = setInterval(async () => {
+                    tries++;
+                    fetchLatestGithubRunStatus();
+                    const { data } = await state.sb.from("game_accounts").select("*").eq("id", acc.id).single();
+                    if (data && data.last_checked_at && data.last_checked_at !== prevCheckedAt) {
+                        clearInterval(state.checkingPollTimer);
+                        await Promise.all([loadAccounts(), loadLogs()]);
+                        if (note) note.classList.add("hidden");
+                        showToast("Đã nhận thưởng Nhiệm Vụ Hàng Ngày và cập nhật lại trạng thái!");
+                        return;
+                    }
+                    if (tries >= 24) {
+                        clearInterval(state.checkingPollTimer);
+                        if (note) note.textContent = "Hết thời gian chờ tự động — bấm Làm mới sau vài giây để xem kết quả.";
+                    }
+                }, 3000);
+            }
+        } catch (err) {
+            showToast(err.message, true);
+            if (note) note.classList.add("hidden");
+        } finally {
+            syncDailyMissionsSelectionUI(getActiveAccount());
+        }
+    }
+
+    if ($("btn-claim-selected-daily-missions")) {
+        $("btn-claim-selected-daily-missions").addEventListener("click", async () => {
+            const ids = Array.from(state.selectedDailyMissionIds);
+            if (ids.length === 0) return;
+            await dispatchClaimDailyMissions(ids.join(","), `Nhận ${ids.length} Nhiệm Vụ Hàng Ngày đã chọn`);
+        });
+    }
+
+    if ($("btn-claim-all-daily-missions")) {
+        $("btn-claim-all-daily-missions").addEventListener("click", async () => {
+            await dispatchClaimDailyMissions("", "Nhận tất cả Nhiệm Vụ Hàng Ngày đã hoàn thành");
+        });
+    }
 
     // =========================================================
     // TAB NINJA & 6 Ô THUẬT -> ĐƯA VÀO HÀNG ĐỢI SĂN MẢNH

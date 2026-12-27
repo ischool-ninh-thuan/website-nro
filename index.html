@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=33" />
+    <link rel="stylesheet" href="styles.css?v=34" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -726,6 +726,55 @@
                     <div class="free-sp-slots" id="free-sp-daily-slots"></div>
                 </div>
 
+                <!-- Nhiệm Vụ Hàng Ngày (Nhiệm vụ Daily trong game — DailyTaskAward) -->
+                <div class="ios-section-title">
+                    <span>NHIỆM VỤ HÀNG NGÀY</span>
+                    <span id="daily-missions-badge" class="badge badge-off">Chưa đồng bộ</span>
+                </div>
+                <div class="card daily-missions-card is-open" id="daily-missions-card">
+                    <div class="daily-missions-head">
+                        <button type="button" id="btn-toggle-daily-missions" class="daily-missions-toggle" aria-expanded="true" aria-controls="daily-missions-body">
+                            <span class="daily-group-art daily-missions-art">
+                                <img src="assets/zones/nhiem_vu.webp" alt="Nhiệm Vụ Hàng Ngày" />
+                            </span>
+                            <div class="daily-missions-titles">
+                                <h2>Nhiệm Vụ Hàng Ngày</h2>
+                                <span class="muted daily-missions-sub" id="daily-missions-hint">Hoàn thành nhiệm vụ ngày trong game để nhận KC, EXP Đội, EXP VIP &amp; Thẻ Càn Quét</span>
+                            </div>
+                            <span class="daily-chevron" aria-hidden="true">›</span>
+                        </button>
+                    </div>
+
+                    <div id="daily-missions-body" class="daily-missions-body">
+                        <div class="sweep-action-bar daily-missions-action-bar">
+                            <div class="sweep-action-summary">
+                                <strong>Đã chọn <span id="daily-missions-selected-count" class="text-info">0</span> nhiệm vụ</strong>
+                                <span class="muted">Chạm các nhiệm vụ đã hoàn thành để chọn nhận riêng</span>
+                            </div>
+                            <div class="sweep-action-btns daily-action-btns">
+                                <button type="button" id="btn-claim-selected-daily-missions" class="btn btn-primary" disabled>
+                                    Nhận đã chọn
+                                </button>
+                                <button type="button" id="btn-claim-all-daily-missions" class="btn btn-tinted">
+                                    Nhận tất cả
+                                </button>
+                                <button type="button" id="btn-refresh-daily-missions" class="btn btn-outline">
+                                    Cập nhật
+                                </button>
+                                <button type="button" id="btn-clear-daily-missions-selected" class="btn btn-ghost hidden">
+                                    Bỏ chọn
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="daily-missions-status-note" class="status-banner hidden"></div>
+                        <div id="daily-missions-list" class="daily-items-list"></div>
+                    </div>
+                </div>
+
+                <div class="ios-section-title">
+                    <span>HOẠT ĐỘNG • PHÚC LỢI NGÀY</span>
+                </div>
                 <div class="card daily-hero-card">
                     <div class="daily-head-row">
                         <div class="muted" id="daily-account-hint">Chỉ hiển thị mục Phúc Lợi Ngày trong Hoạt Động • Tự cập nhật mỗi khi chạy tool</div>
@@ -1231,7 +1280,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=40"></script>
+    <script src="app.js?v=41"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

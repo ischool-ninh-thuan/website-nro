@@ -2631,6 +2631,123 @@ details[open] .settings-summary .chevron {
     background: var(--ios-blue);
 }
 
+/* --- Nhiệm Vụ Hàng Ngày (Daily Missions Card inside Tab Phúc Lợi) --- */
+.daily-missions-card {
+    padding: 0;
+    overflow: hidden;
+    margin-bottom: 16px;
+    border: 1px solid rgba(245, 99, 0, 0.18);
+}
+
+.daily-missions-toggle {
+    appearance: none;
+    border: none;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+    background: linear-gradient(135deg, #fff9ef 0%, #ffffff 100%);
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    cursor: pointer;
+    transition: background 0.16s ease;
+}
+
+.daily-missions-toggle:active {
+    opacity: 0.9;
+}
+
+.daily-missions-art {
+    border-color: rgba(245, 99, 0, 0.22);
+}
+
+.daily-missions-titles {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.daily-missions-titles h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--text);
+}
+
+.daily-missions-sub {
+    font-size: 0.76rem;
+    line-height: 1.3;
+}
+
+.daily-missions-card.is-open .daily-missions-toggle .daily-chevron {
+    transform: rotate(90deg);
+    color: #b64400;
+}
+
+.daily-missions-body {
+    display: none;
+    padding: 12px 14px 14px;
+    border-top: 1px solid var(--separator);
+    background: var(--surface);
+}
+
+.daily-missions-card.is-open .daily-missions-body {
+    display: block;
+}
+
+.daily-missions-action-bar {
+    margin-bottom: 12px;
+}
+
+.daily-mission-row {
+    align-items: center;
+}
+
+.daily-mission-icon-wrap {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: #ffffff;
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    padding: 4px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.daily-mission-icon-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.daily-mission-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.28;
+}
+
+.daily-mission-intro {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    line-height: 1.32;
+}
+
+#daily-missions-badge.badge-done {
+    background: linear-gradient(135deg, #03a10e 0%, #008009 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(3, 161, 14, 0.28);
+}
+
 /* =========================================================
    TAB BXH TOP 20 & PHÂN TÍCH TỈ LỆ THẮNG (APPLE MOBILE-FIRST)
    ========================================================= */
