@@ -3148,7 +3148,7 @@
         return true;
     }
 
-    const AFK_CRON_HOURS = [7, 8, 10, 12, 14, 16, 17, 18, 19, 21, 22, 23];
+    const AFK_CRON_HOURS = [7, 8, 10, 12, 14, 16, 18, 19, 21, 22, 23];
     const AFK_CRON_MINUTES = [15];
     const afkCronState = {
         loaded: false,
@@ -3171,11 +3171,11 @@
         }
         if (afkCronState.created && afkCronState.enabled && afkCronState.nextExecution) {
             const nextTxt = formatDate(new Date(Number(afkCronState.nextExecution) * 1000).toISOString());
-            metaEl.innerHTML = `cron-job.org AFK (12 ca :15 VN) đang bật • Lần chạy kế tiếp: <b>${escapeHtml(nextTxt)}</b>`;
+            metaEl.innerHTML = `cron-job.org AFK (11 ca :15 VN) đang bật • Lần chạy kế tiếp: <b>${escapeHtml(nextTxt)}</b>`;
         } else if (afkCronState.created && !afkCronState.enabled) {
-            metaEl.textContent = "cron-job.org AFK đang TẮT — gạt bật công tắc ở trên để kích hoạt 12 ca tại phút :15.";
+            metaEl.textContent = "cron-job.org AFK đang TẮT — gạt bật công tắc ở trên để kích hoạt 11 ca tại phút :15.";
         } else {
-            metaEl.textContent = "Chưa tạo lịch cron-job.org AFK — gạt bật công tắc ở trên để tự tạo 12 ca đúng giờ (:15 VN).";
+            metaEl.textContent = "Chưa tạo lịch cron-job.org AFK — gạt bật công tắc ở trên để tự tạo 11 ca đúng giờ (:15 VN).";
         }
     }
 
@@ -3201,10 +3201,11 @@
             afkCronState.enabled = Boolean(data && data.enabled);
             afkCronState.nextExecution = (data && data.nextExecution) || null;
 
-            // Tự đồng bộ lên đủ 12 giờ mới (bổ sung 17h & 23h săn mảnh) nếu job cũ đang bật nhưng thiếu giờ mới
-            const curHours = Array.isArray(data && data.hours) ? data.hours.map(Number) : [];
-            const missingNewHours = AFK_CRON_HOURS.some((h) => !curHours.includes(h));
-            if (afkCronState.created && afkCronState.enabled && missingNewHours) {
+            // Tự đồng bộ chính xác 11 giờ mới (7,8,10,12,14,16,18,19,21,22,23) nếu job đang bật có danh sách giờ cũ
+            const curHours = Array.isArray(data && data.hours) ? data.hours.map(Number).sort((a, b) => a - b) : [];
+            const hoursMismatch = curHours.length !== AFK_CRON_HOURS.length
+                || AFK_CRON_HOURS.some((h, i) => curHours[i] !== h);
+            if (afkCronState.created && afkCronState.enabled && hoursMismatch) {
                 await syncAfkCronSchedule(true);
                 return;
             }
@@ -3287,7 +3288,7 @@
         }
         if (hint) {
             hint.textContent = cfg.enabled
-                ? `Đang bật cho [${acc.label}] — cron-job.org kích hoạt đúng giờ phút :15 (12 ca/ngày)`
+                ? `Đang bật cho [${acc.label}] — cron-job.org kích hoạt đúng giờ phút :15 (11 ca/ngày)`
                 : `Đang tắt cho [${acc.label}] — workflow afk-daily.yml sẽ bỏ qua tài khoản này`;
         }
 
@@ -3321,7 +3322,7 @@
                 if (cronRes.ok) {
                     showToast(
                         cfg.enabled
-                            ? `Đã BẬT AFK Full Daily & đồng bộ cron-job.org (12 ca :15 VN) cho [${acc.label}]!`
+                            ? `Đã BẬT AFK Full Daily & đồng bộ cron-job.org (11 ca :15 VN) cho [${acc.label}]!`
                             : `Đã TẮT AFK Full Daily & cập nhật cron-job.org cho [${acc.label}].`
                     );
                 } else if (cronRes.needsEdgeUpdate) {
@@ -3361,7 +3362,7 @@
             if (!box) return;
             const isHidden = box.classList.toggle("hidden");
             btnAfkToggleDetails.setAttribute("aria-expanded", String(!isHidden));
-            btnAfkToggleDetails.textContent = isHidden ? "Tùy chỉnh & Lịch 12 ca ▾" : "Thu gọn ▴";
+            btnAfkToggleDetails.textContent = isHidden ? "Tùy chỉnh & Lịch 11 ca ▾" : "Thu gọn ▴";
         });
     }
 
