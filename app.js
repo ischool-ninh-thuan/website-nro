@@ -488,6 +488,7 @@
         renderNinjaTab();
         fetchLatestGithubRunStatus();
         loadCronSchedule();
+        loadAfkCronSchedule();
     }
 
     async function loadGhSettings() {
@@ -3147,6 +3148,97 @@
         return true;
     }
 
+    const AFK_CRON_HOURS = [7, 8, 10, 12, 14, 16, 18, 19, 21, 22];
+    const AFK_CRON_MINUTES = [15];
+    const afkCronState = {
+        loaded: false,
+        created: false,
+        enabled: false,
+        nextExecution: null,
+        needsEdgeUpdate: false
+    };
+
+    function renderAfkCronMeta() {
+        const metaEl = $("afk-cron-meta");
+        if (!metaEl) return;
+        if (afkCronState.needsEdgeUpdate) {
+            metaEl.textContent = "⏳ Lịch cron-job.org AFK đang chờ cập nhật Edge Function cron-schedule trên Supabase.";
+            return;
+        }
+        if (!afkCronState.loaded) {
+            metaEl.textContent = "Đang đồng bộ lịch cron-job.org (AFK)...";
+            return;
+        }
+        if (afkCronState.created && afkCronState.enabled && afkCronState.nextExecution) {
+            const nextTxt = formatDate(new Date(Number(afkCronState.nextExecution) * 1000).toISOString());
+            metaEl.innerHTML = `cron-job.org AFK đang chạy đúng giờ • Lần chạy kế tiếp: <b>${escapeHtml(nextTxt)}</b> (VN)`;
+        } else if (afkCronState.created && !afkCronState.enabled) {
+            metaEl.textContent = "cron-job.org AFK đang TẮT — gạt bật công tắc ở trên để kích hoạt 10 ca tại phút :15.";
+        } else {
+            metaEl.textContent = "Chưa tạo lịch cron-job.org AFK — gạt bật công tắc ở trên để tự tạo 10 ca đúng giờ (:15 VN).";
+        }
+    }
+
+    async function loadAfkCronSchedule() {
+        if (!state.sb || !$("afk-daily-card")) return;
+        renderAfkCronMeta();
+        try {
+            const { data, error } = await state.sb.functions.invoke("cron-schedule", {
+                body: { action: "get_afk" }
+            });
+            if (error || (data && data.error)) {
+                const msg = String((data && data.error) || (error && error.message) || "");
+                if (/action|unsupported|invalid/i.test(msg)) {
+                    afkCronState.needsEdgeUpdate = true;
+                }
+                afkCronState.loaded = true;
+                renderAfkCronMeta();
+                return;
+            }
+            afkCronState.loaded = true;
+            afkCronState.needsEdgeUpdate = false;
+            afkCronState.created = Boolean(data && data.created);
+            afkCronState.enabled = Boolean(data && data.enabled);
+            afkCronState.nextExecution = (data && data.nextExecution) || null;
+            renderAfkCronMeta();
+        } catch (_e) {
+            afkCronState.loaded = true;
+            renderAfkCronMeta();
+        }
+    }
+
+    async function syncAfkCronSchedule(shouldEnable) {
+        if (!state.sb) return { ok: false, needsEdgeUpdate: false };
+        try {
+            const { data, error } = await state.sb.functions.invoke("cron-schedule", {
+                body: {
+                    action: "save_afk",
+                    enabled: Boolean(shouldEnable),
+                    hours: AFK_CRON_HOURS,
+                    minutes: AFK_CRON_MINUTES
+                }
+            });
+            if (error || (data && data.error)) {
+                const msg = String((data && data.error) || (error && error.message) || "Lỗi đồng bộ cron-job.org");
+                if (/action|unsupported|invalid/i.test(msg)) {
+                    afkCronState.needsEdgeUpdate = true;
+                    renderAfkCronMeta();
+                    return { ok: false, needsEdgeUpdate: true, error: msg };
+                }
+                return { ok: false, needsEdgeUpdate: false, error: msg };
+            }
+            afkCronState.loaded = true;
+            afkCronState.needsEdgeUpdate = false;
+            afkCronState.created = Boolean(data && data.created);
+            afkCronState.enabled = Boolean(data && data.enabled);
+            afkCronState.nextExecution = (data && data.nextExecution) || null;
+            renderAfkCronMeta();
+            return { ok: true, needsEdgeUpdate: false };
+        } catch (err) {
+            return { ok: false, needsEdgeUpdate: false, error: err && err.message ? err.message : String(err) };
+        }
+    }
+
     function renderAfkDailySection() {
         const card = $("afk-daily-card");
         const masterChk = $("chk-afk-daily-enabled");
@@ -3187,7 +3279,7 @@
         }
         if (hint) {
             hint.textContent = cfg.enabled
-                ? `Đang tự động chạy 10 ca/ngày cho [${acc.label}] (07:20 → 22:00 VN)`
+                ? `Đang bật cho [${acc.label}] — cron-job.org kích hoạt đúng giờ phút :15 (10 ca/ngày)`
                 : `Đang tắt cho [${acc.label}] — workflow afk-daily.yml sẽ bỏ qua tài khoản này`;
         }
 
@@ -3198,6 +3290,7 @@
                 inp.checked = Boolean(cfg[key]);
             }
         });
+        renderAfkCronMeta();
     }
 
     const chkAfkMaster = $("chk-afk-daily-enabled");
@@ -3209,14 +3302,30 @@
             cfg.enabled = chkAfkMaster.checked;
             chkAfkMaster.disabled = true;
             const ok = await saveAfkDailyConfig(acc.id, cfg);
+            let cronRes = { ok: false, needsEdgeUpdate: false };
+            if (ok) {
+                const anyEnabled = (state.accounts || []).some((a) => getAfkDailyConfig(a.id).enabled);
+                cronRes = await syncAfkCronSchedule(anyEnabled);
+            }
             chkAfkMaster.disabled = false;
             renderAfkDailySection();
             if (ok) {
-                showToast(
-                    cfg.enabled
-                        ? `Đã BẬT Tự động hoàn thành nhiệm vụ hàng ngày cho [${acc.label}]!`
-                        : `Đã TẮT Tự động hoàn thành nhiệm vụ hàng ngày cho [${acc.label}].`
-                );
+                if (cronRes.ok) {
+                    showToast(
+                        cfg.enabled
+                            ? `Đã BẬT AFK Full Daily & đồng bộ cron-job.org (10 ca :15 VN) cho [${acc.label}]!`
+                            : `Đã TẮT AFK Full Daily & cập nhật cron-job.org cho [${acc.label}].`
+                    );
+                } else if (cronRes.needsEdgeUpdate) {
+                    showToast("Đã lưu cấu hình AFK (cần cập nhật Edge Function cron-schedule trên Supabase để đồng bộ cron-job.org).", true);
+                } else {
+                    showToast(
+                        cfg.enabled
+                            ? `Đã lưu BẬT AFK cho [${acc.label}] (lỗi cron-job.org: ${cronRes.error || "kiểm tra lại"}).`
+                            : `Đã lưu TẮT AFK cho [${acc.label}].`,
+                        Boolean(cronRes.error)
+                    );
+                }
             }
         });
     }
