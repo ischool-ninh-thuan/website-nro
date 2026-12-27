@@ -61,6 +61,7 @@
         lpTroopFilter: 0,
         lpDraftIds: [],
         accountHerosMap: Object.create(null),
+        afkDailyConfigMap: Object.create(null),
         selectedNinjaId: 0,
         pendingQueueSlot: null,
         accounts: [],
@@ -501,6 +502,14 @@
                     const parsed = typeof r.value === "string" ? JSON.parse(r.value) : r.value;
                     if (parsed && Array.isArray(parsed.heros)) {
                         state.accountHerosMap[accId] = parsed;
+                    }
+                } catch (_e) {}
+            } else if (r.key && r.key.startsWith("afk_daily_config_")) {
+                const accId = r.key.slice("afk_daily_config_".length);
+                try {
+                    const parsed = typeof r.value === "string" ? JSON.parse(r.value) : r.value;
+                    if (parsed && typeof parsed === "object") {
+                        state.afkDailyConfigMap[accId] = parsed;
                     }
                 } catch (_e) {}
             }
@@ -1671,6 +1680,7 @@
             updateGoldBuyPreview();
             renderDailyWelfare(null);
             renderRankingTab(null);
+            renderAfkDailySection();
             return;
         }
 
@@ -1753,6 +1763,7 @@
         renderRankingTab(acc);
         renderLuckyWheelSection();
         renderNinjaSchoolSection();
+        renderAfkDailySection();
     }
 
     // Công thức chuẩn goods2 id=2001 trong ConfigData.json: lần n tốn min(2000, n*10) KC -> nhận tối thiểu price*1000 Vàng
@@ -2143,6 +2154,14 @@
                 if (k === "count") count = Math.max(1, Math.min(100, Number(v) || 50));
             }
             return Math.round(GH_BOOT_AND_SYNC_SEC + count * 1.0);
+        }
+
+        if (mode === "afk_daily") {
+            const raw = String(inputs.sweep_tasks || "").toLowerCase();
+            if (raw.includes("guild_war_boss")) return GH_BOOT_AND_SYNC_SEC + 90;
+            if (raw.includes("morning_daily")) return GH_BOOT_AND_SYNC_SEC + 480;
+            if (raw.includes("final_sweep")) return GH_BOOT_AND_SYNC_SEC + 900;
+            return GH_BOOT_AND_SYNC_SEC + 680;
         }
 
         // hunt_only hoặc normal (dựa trên SP hiện tại + SP mua thêm: thực tế 2.0s/SP cho hunt_only, 2.35s/SP cho normal)
@@ -3078,6 +3097,214 @@
             } finally {
                 btn.disabled = false;
                 renderNinjaSchoolSection();
+            }
+        });
+    }
+
+    // =========================================================
+    // TỰ ĐỘNG HOÀN THÀNH NHIỆM VỤ HÀNG NGÀY (AFK FULL DAILY)
+    // =========================================================
+    const AFK_DAILY_DEFAULT_CONFIG = {
+        enabled: false,
+        buySp5: true,
+        buyGold5: true,
+        sweepAll: true,
+        ninjaMission25: true,
+        school50: true,
+        luckyWheel30: true,
+        freeBronzeBox: true,
+        dailyMiscTasks: true,
+        arena20: true,
+        guildWar: true,
+        crossBoss: true,
+        autoClaim: true
+    };
+
+    function getAfkDailyConfig(accId) {
+        const saved = (accId && state.afkDailyConfigMap && state.afkDailyConfigMap[accId]) || {};
+        const out = { ...AFK_DAILY_DEFAULT_CONFIG };
+        for (const k of Object.keys(AFK_DAILY_DEFAULT_CONFIG)) {
+            if (saved[k] !== undefined) out[k] = Boolean(saved[k]);
+        }
+        return out;
+    }
+
+    async function saveAfkDailyConfig(accId, nextCfg) {
+        if (!accId || !state.sb) return false;
+        const clean = { ...AFK_DAILY_DEFAULT_CONFIG };
+        for (const k of Object.keys(AFK_DAILY_DEFAULT_CONFIG)) {
+            if (nextCfg[k] !== undefined) clean[k] = Boolean(nextCfg[k]);
+        }
+        state.afkDailyConfigMap[accId] = clean;
+        const key = `afk_daily_config_${accId}`;
+        const { error } = await state.sb
+            .from("app_settings")
+            .upsert([{ key, value: JSON.stringify(clean), updated_at: new Date().toISOString() }], { onConflict: "key" });
+        if (error) {
+            showToast(`Lỗi lưu cấu hình AFK Daily: ${error.message}`, true);
+            return false;
+        }
+        return true;
+    }
+
+    function renderAfkDailySection() {
+        const card = $("afk-daily-card");
+        const masterChk = $("chk-afk-daily-enabled");
+        const badge = $("afk-daily-badge");
+        const hint = $("afk-master-hint");
+        const runBtn = $("btn-run-afk-now");
+        const slotSel = $("afk-manual-slot-select");
+        if (!card || !masterChk) return;
+
+        const acc = getActiveAccount();
+        const subInputs = card.querySelectorAll(".afk-sub-toggle");
+
+        if (!acc) {
+            masterChk.checked = false;
+            masterChk.disabled = true;
+            if (runBtn) runBtn.disabled = true;
+            if (slotSel) slotSel.disabled = true;
+            card.classList.remove("is-enabled");
+            if (badge) {
+                badge.textContent = "Chưa có acc";
+                badge.className = "badge badge-off";
+            }
+            if (hint) hint.textContent = "Vui lòng chọn hoặc thêm tài khoản game trước";
+            subInputs.forEach((inp) => { inp.disabled = true; });
+            return;
+        }
+
+        const cfg = getAfkDailyConfig(acc.id);
+        masterChk.disabled = false;
+        masterChk.checked = cfg.enabled;
+        if (runBtn) runBtn.disabled = false;
+        if (slotSel) slotSel.disabled = false;
+
+        card.classList.toggle("is-enabled", cfg.enabled);
+        if (badge) {
+            badge.textContent = cfg.enabled ? "Đang bật" : "Đang tắt";
+            badge.className = cfg.enabled ? "badge badge-done" : "badge badge-off";
+        }
+        if (hint) {
+            hint.textContent = cfg.enabled
+                ? `Đang tự động chạy 10 ca/ngày cho [${acc.label}] (07:20 → 22:00 VN)`
+                : `Đang tắt cho [${acc.label}] — workflow afk-daily.yml sẽ bỏ qua tài khoản này`;
+        }
+
+        subInputs.forEach((inp) => {
+            const key = inp.getAttribute("data-afk-key");
+            inp.disabled = false;
+            if (key && cfg[key] !== undefined) {
+                inp.checked = Boolean(cfg[key]);
+            }
+        });
+    }
+
+    const chkAfkMaster = $("chk-afk-daily-enabled");
+    if (chkAfkMaster) {
+        chkAfkMaster.addEventListener("change", async () => {
+            const acc = getActiveAccount();
+            if (!acc) return;
+            const cfg = getAfkDailyConfig(acc.id);
+            cfg.enabled = chkAfkMaster.checked;
+            chkAfkMaster.disabled = true;
+            const ok = await saveAfkDailyConfig(acc.id, cfg);
+            chkAfkMaster.disabled = false;
+            renderAfkDailySection();
+            if (ok) {
+                showToast(
+                    cfg.enabled
+                        ? `Đã BẬT Tự động hoàn thành nhiệm vụ hàng ngày cho [${acc.label}]!`
+                        : `Đã TẮT Tự động hoàn thành nhiệm vụ hàng ngày cho [${acc.label}].`
+                );
+            }
+        });
+    }
+
+    document.querySelectorAll(".afk-sub-toggle").forEach((inp) => {
+        inp.addEventListener("change", async () => {
+            const acc = getActiveAccount();
+            if (!acc) return;
+            const key = inp.getAttribute("data-afk-key");
+            if (!key) return;
+            const cfg = getAfkDailyConfig(acc.id);
+            cfg[key] = inp.checked;
+            inp.disabled = true;
+            const ok = await saveAfkDailyConfig(acc.id, cfg);
+            inp.disabled = false;
+            renderAfkDailySection();
+            if (ok) showToast("Đã cập nhật tùy chọn AFK Full Daily!");
+        });
+    });
+
+    const btnAfkToggleDetails = $("btn-afk-toggle-details");
+    if (btnAfkToggleDetails) {
+        btnAfkToggleDetails.addEventListener("click", () => {
+            const box = $("afk-details-box");
+            if (!box) return;
+            const isHidden = box.classList.toggle("hidden");
+            btnAfkToggleDetails.setAttribute("aria-expanded", String(!isHidden));
+            btnAfkToggleDetails.textContent = isHidden ? "Tùy chỉnh & Lịch 10 ca ▾" : "Thu gọn ▴";
+        });
+    }
+
+    const btnRunAfkNow = $("btn-run-afk-now");
+    if (btnRunAfkNow) {
+        btnRunAfkNow.addEventListener("click", async () => {
+            const acc = getActiveAccount();
+            if (!acc) return showToast("Vui lòng chọn tài khoản trước.", true);
+            const slotSel = $("afk-manual-slot-select");
+            const slotVal = slotSel ? slotSel.value : "auto";
+            const slotText = slotSel && slotSel.selectedOptions[0] ? slotSel.selectedOptions[0].textContent : slotVal;
+
+            if (!confirm(`Chạy ngay phiên AFK Daily cho [${acc.label}]?\n• Ca chọn: ${slotText}`)) {
+                return;
+            }
+
+            const note = $("afk-status-note");
+            const prevCheckedAt = acc.last_checked_at || "";
+            btnRunAfkNow.disabled = true;
+            btnRunAfkNow.textContent = "Đang gửi...";
+
+            try {
+                await triggerGithubWorkflow({
+                    mode: "afk_daily",
+                    target_account_id: acc.id,
+                    buy_sp_count: "0",
+                    buy_gold_count: "0",
+                    force_plunder: false,
+                    sweep_tasks: `slot=${slotVal}`
+                });
+                if (note) {
+                    note.textContent = `Đã gửi lệnh chạy AFK Daily (${slotText}) cho [${acc.label}]! Đang chạy trên GitHub Actions...`;
+                    note.classList.remove("hidden");
+                }
+                showToast(`Đã kích hoạt AFK Daily (${slotVal})!`);
+                setTimeout(fetchLatestGithubRunStatus, 3000);
+
+                clearInterval(state.checkingPollTimer);
+                let tries = 0;
+                state.checkingPollTimer = setInterval(async () => {
+                    tries++;
+                    fetchLatestGithubRunStatus();
+                    const { data } = await state.sb.from("game_accounts").select("*").eq("id", acc.id).single();
+                    if (data && data.last_checked_at && data.last_checked_at !== prevCheckedAt) {
+                        clearInterval(state.checkingPollTimer);
+                        await Promise.all([loadAccounts(), loadLogs()]);
+                        if (note) note.classList.add("hidden");
+                        showToast("Hoàn tất phiên AFK Daily! Đã cập nhật số liệu mới nhất.");
+                        return;
+                    }
+                    if (tries >= 80) {
+                        clearInterval(state.checkingPollTimer);
+                        if (note) note.textContent = "Phiên AFK có thể đang chờ hồi chiêu Đấu Trường — bấm Làm mới sau vài phút để xem kết quả.";
+                    }
+                }, 4000);
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                btnRunAfkNow.disabled = false;
+                btnRunAfkNow.textContent = "Chạy ngay";
             }
         });
     }

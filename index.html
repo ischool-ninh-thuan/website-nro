@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=35" />
+    <link rel="stylesheet" href="styles.css?v=36" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -439,6 +439,119 @@
                         <img src="assets/zones/sweep_ticket.webp" alt="" />
                         <span>Không dùng KC</span>
                     </div>
+                </div>
+
+                <!-- Chế độ AFK Full Daily (Workflow độc lập afk-daily.yml, không ảnh hưởng lịch Săn Mảnh hiện tại) -->
+                <div class="card afk-daily-card" id="afk-daily-card">
+                    <div class="afk-daily-head">
+                        <div>
+                            <div class="afk-daily-title-row">
+                                <h2>Tự động hoàn thành nhiệm vụ hàng ngày</h2>
+                                <span id="afk-daily-badge" class="badge badge-off">Đang tắt</span>
+                            </div>
+                            <div class="muted afk-daily-sub" id="afk-daily-sub">
+                                Lịch AFK độc lập 10 ca/ngày (07:20 → 22:00 VN) • Giữ nguyên toàn bộ lịch Săn Mảnh cũ
+                            </div>
+                        </div>
+                    </div>
+
+                    <label class="afk-master-row" for="chk-afk-daily-enabled">
+                        <div class="afk-master-text">
+                            <strong>Bật AFK Full Daily cho tài khoản này</strong>
+                            <span id="afk-master-hint">Khi tắt, workflow afk-daily.yml sẽ bỏ qua tài khoản này</span>
+                        </div>
+                        <input type="checkbox" id="chk-afk-daily-enabled" class="ios-switch" />
+                    </label>
+
+                    <div class="afk-controls-bar">
+                        <div class="afk-manual-row">
+                            <select id="afk-manual-slot-select" aria-label="Chọn ca AFK để chạy thử">
+                                <option value="auto">Tự nhận ca theo giờ VN</option>
+                                <option value="morning_daily">07:20 — Dọn Daily Sáng (SP + Quét + NV Ninja)</option>
+                                <option value="gold_school_arena">08:30 — Vàng 5 + Bí Kíp 50 + Skill + Vĩ Thú + ĐT</option>
+                                <option value="boss_lucky_arena">10:00 — Boss TG 5 + Vòng Quay 30 + ĐT</option>
+                                <option value="noon_sp_arena">12:30 — SP 12h + Rương Free + ĐT</option>
+                                <option value="afternoon_arena">14:00 — Rương Free #5 + ĐT</option>
+                                <option value="mid_afternoon_arena">16:30 — Đấu Trường Chiều</option>
+                                <option value="evening_sp_arena">18:20 — SP 18h + ĐT</option>
+                                <option value="guild_war_boss">19:15 — Chiến Bang 4 lượt + Boss TG</option>
+                                <option value="night_sp_arena">21:10 — SP 21h + ĐT Tối</option>
+                                <option value="final_sweep">22:00 — Chốt Sổ + Quét Bù Ải + Vét ĐT 20/20</option>
+                            </select>
+                            <button type="button" id="btn-run-afk-now" class="btn btn-tinted btn-sm">Chạy ngay</button>
+                        </div>
+                        <button type="button" id="btn-afk-toggle-details" class="btn btn-ghost btn-sm" aria-expanded="false">
+                            Tùy chỉnh &amp; Lịch 10 ca ▾
+                        </button>
+                    </div>
+
+                    <div id="afk-details-box" class="afk-details-box hidden">
+                        <div class="afk-subtoggle-grid">
+                            <label class="afk-subtoggle-item">
+                                <span>Mua SP 5/5 + Nhận Phúc Lợi SP</span>
+                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="buySp5" checked />
+                            </label>
+                            <label class="afk-subtoggle-item">
+                                <span>Mua Vàng 5/5 (08:30)</span>
+                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="buyGold5" checked />
+                            </label>
+                            <label class="afk-subtoggle-item">
+                                <span>Càn quét tất cả (tự mua SP 1-lần-1)</span>
+                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="sweepAll" checked />
+                            </label>
+                            <label class="afk-subtoggle-item">
+                                <span>NV Ninja 25/25 (Vàng → KC, mua SP)</span>
+                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="ninjaMission25" checked />
+                            </label>
+                            <label class="afk-subtoggle-item">
+                                <span>Học Viện Bí Kíp 50/50 (10k Vàng)</span>
+                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="school50" checked />
+                            </label>
+                            <label class="afk-subtoggle-item">
+                                <span>Vòng Quay May Mắn 30/30</span>
+                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="luckyWheel30" checked />
+                            </label>
+                            <label class="afk-subtoggle-item">
+                                <span>Rương Đồng miễn phí 5/5 (0 Vàng)</span>
+                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="freeBronzeBox" checked />
+                            </label>
+                            <label class="afk-subtoggle-item">
+                                <span>CĐ #3, Thuê lính, 3 Skill, 1 Xương Vĩ thú, Quét bù 22h</span>
+                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="dailyMiscTasks" checked />
+                            </label>
+                            <label class="afk-subtoggle-item">
+                                <span>Đủ 20/20 cả 3 Đấu Trường</span>
+                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="arena20" checked />
+                            </label>
+                            <label class="afk-subtoggle-item">
+                                <span>Chiến Bang 19:15 (4 lượt cuối bang)</span>
+                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="guildWar" checked />
+                            </label>
+                            <label class="afk-subtoggle-item">
+                                <span>Boss Thế Giới Liên SV 5/5 (0 KC)</span>
+                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="crossBoss" checked />
+                            </label>
+                            <label class="afk-subtoggle-item">
+                                <span>Tự nhận NV Hàng Ngày &amp; Phúc Lợi</span>
+                                <input type="checkbox" class="ios-switch afk-sub-toggle" data-afk-key="autoClaim" checked />
+                            </label>
+                        </div>
+
+                        <div class="afk-schedule-box">
+                            <strong>Lịch trình 10 ca/ngày (giờ VN • bỏ qua Tháp Vô Tận • nghỉ ĐT 20:00–21:00 • Kage sau 08:05):</strong>
+                            <ul class="afk-schedule-list">
+                                <li><strong>07:20:</strong> Điểm danh, Cứ điểm #3 → Thuê lính (đúng tướng cũ nếu đầy &gt;30p), Rương #1, Mua SP 5/5 → Nhận Phúc Lợi SP → Càn quét tất cả (tự mua 1 SP nếu thiếu) → NV Ninja 25/25 (Vàng→KC)</li>
+                                <li><strong>08:30:</strong> Rương #2, Mua Vàng 5/5, Bí Kíp 50/50 (10k Vàng), Nâng 3 Skill, Vĩ Thú 1 Xương Nhỏ (10k Vàng), Đấu trường 3 vòng</li>
+                                <li><strong>10:00:</strong> Rương #3, Vòng Quay 30/30, Boss Thế Giới 5/5 (Top 5 tướng, 0 KC), Đấu trường 3 vòng</li>
+                                <li><strong>12:30 / 14:00 / 16:30 / 18:20:</strong> SP 12h &amp; 18h, Rương #4–#5, Đấu trường 3 vòng/ca</li>
+                                <li><strong>19:15:</strong> Chiến Bang 4 lượt (ưu tiên 4 người yếu nhất ở cuối bang địch) + Bù Boss TG</li>
+                                <li><strong>21:10:</strong> SP 21h + Đấu trường 3 vòng (sau giờ tổng kết 20h–21h)</li>
+                                <li><strong>22:00:</strong> Nhận NV → Quét bù ải Thường/TA/AH (chương 3★ mở cuối) → Vét ĐT đủ 20/20 → Nhận sạch NV &amp; Phúc Lợi</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div id="afk-status-note" class="status-banner hidden"></div>
                 </div>
 
                 <div class="card sweep-hero-card">
@@ -1327,7 +1440,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=42"></script>
+    <script src="app.js?v=43"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {
