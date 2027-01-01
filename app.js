@@ -488,8 +488,7 @@
         renderActionCenter();
         renderNinjaTab();
         fetchLatestGithubRunStatus();
-        loadCronSchedule();
-        loadAfkCronSchedule();
+        loadCronSchedule(false).then(() => loadAfkCronSchedule(false));
     }
 
     async function loadGhSettings() {
@@ -3168,6 +3167,9 @@
         loaded: false,
         created: false,
         enabled: false,
+        pendingSync: false,
+        rateLimited: false,
+        dbEnabledCount: 0,
         nextExecution: null,
         needsEdgeUpdate: false
     };
@@ -3183,9 +3185,18 @@
             metaEl.textContent = "Đang đồng bộ lịch cron-job.org (AFK)...";
             return;
         }
-        if (afkCronState.created && afkCronState.enabled && afkCronState.nextExecution) {
-            const nextTxt = formatDate(new Date(Number(afkCronState.nextExecution) * 1000).toISOString());
-            metaEl.innerHTML = `cron-job.org AFK (11 ca :15 VN) đang bật • Lần chạy kế tiếp: <b>${escapeHtml(nextTxt)}</b>`;
+        if (afkCronState.pendingSync) {
+            metaEl.innerHTML = "⚠️ <b>cron-job.org đang tạm giới hạn API (429, reset 07:00 VN)</b> — cấu hình từng acc đã lưu trên Web, sẽ tự đồng bộ lại lịch ngay khi hết giới hạn.";
+            return;
+        }
+        if (afkCronState.created && afkCronState.enabled) {
+            const countTxt = afkCronState.dbEnabledCount > 0 ? ` (${afkCronState.dbEnabledCount} acc đang bật)` : "";
+            if (afkCronState.nextExecution) {
+                const nextTxt = formatDate(new Date(Number(afkCronState.nextExecution) * 1000).toISOString());
+                metaEl.innerHTML = `cron-job.org AFK (11 ca :15 VN) đang bật${escapeHtml(countTxt)} • Lần chạy kế tiếp: <b>${escapeHtml(nextTxt)}</b>`;
+            } else {
+                metaEl.innerHTML = `cron-job.org AFK (11 ca :15 VN) <b>đang bật${escapeHtml(countTxt)}</b>`;
+            }
         } else if (afkCronState.created && !afkCronState.enabled) {
             metaEl.textContent = "cron-job.org AFK đang TẮT — gạt bật công tắc ở trên để kích hoạt 11 ca tại phút :15.";
         } else {
@@ -3193,12 +3204,12 @@
         }
     }
 
-    async function loadAfkCronSchedule() {
+    async function loadAfkCronSchedule(force = false) {
         if (!state.sb || !$("afk-daily-card")) return;
         renderAfkCronMeta();
         try {
             const { data, error } = await state.sb.functions.invoke("cron-schedule", {
-                body: { action: "get_afk" }
+                body: { action: "get_afk", force: Boolean(force) }
             });
             if (error || (data && data.error)) {
                 const msg = String((data && data.error) || (error && error.message) || "");
@@ -3213,13 +3224,16 @@
             afkCronState.needsEdgeUpdate = false;
             afkCronState.created = Boolean(data && data.created);
             afkCronState.enabled = Boolean(data && data.enabled);
+            afkCronState.pendingSync = Boolean(data && data.pendingSync);
+            afkCronState.rateLimited = Boolean(data && data.rateLimited);
+            afkCronState.dbEnabledCount = Number(data && data.dbEnabledCount) || 0;
             afkCronState.nextExecution = (data && data.nextExecution) || null;
 
-            // Tự đồng bộ chính xác 11 giờ mới (7,8,10,12,14,16,18,19,21,22,23) nếu job đang bật có danh sách giờ cũ
+            // Chỉ tự đồng bộ giờ khi không bị rate limit và không pendingSync
             const curHours = Array.isArray(data && data.hours) ? data.hours.map(Number).sort((a, b) => a - b) : [];
             const hoursMismatch = curHours.length !== AFK_CRON_HOURS.length
                 || AFK_CRON_HOURS.some((h, i) => curHours[i] !== h);
-            if (afkCronState.created && afkCronState.enabled && hoursMismatch) {
+            if (!afkCronState.rateLimited && !afkCronState.pendingSync && afkCronState.created && afkCronState.enabled && hoursMismatch) {
                 await syncAfkCronSchedule(true);
                 return;
             }
@@ -3241,12 +3255,18 @@
                     minutes: AFK_CRON_MINUTES
                 }
             });
-            if (error || (data && data.error)) {
+            if (error || (data && (data.error || data.ok === false))) {
                 const msg = String((data && data.error) || (error && error.message) || "Lỗi đồng bộ cron-job.org");
                 if (/action|unsupported|invalid/i.test(msg)) {
                     afkCronState.needsEdgeUpdate = true;
                     renderAfkCronMeta();
                     return { ok: false, needsEdgeUpdate: true, error: msg };
+                }
+                if (data && (data.pendingSync || data.rateLimited)) {
+                    afkCronState.loaded = true;
+                    afkCronState.pendingSync = true;
+                    afkCronState.rateLimited = Boolean(data.rateLimited);
+                    renderAfkCronMeta();
                 }
                 return { ok: false, needsEdgeUpdate: false, error: msg };
             }
@@ -3254,6 +3274,9 @@
             afkCronState.needsEdgeUpdate = false;
             afkCronState.created = Boolean(data && data.created);
             afkCronState.enabled = Boolean(data && data.enabled);
+            afkCronState.pendingSync = Boolean(data && data.pendingSync);
+            afkCronState.rateLimited = Boolean(data && data.rateLimited);
+            afkCronState.dbEnabledCount = Number(data && data.dbEnabledCount) || 0;
             afkCronState.nextExecution = (data && data.nextExecution) || null;
             renderAfkCronMeta();
             return { ok: true, needsEdgeUpdate: false };
@@ -3669,14 +3692,16 @@
 
         const metaEl = $("cron-meta-info");
         if (metaEl) {
-            if (!cronState.created) {
+            if (data && data.notice) {
+                metaEl.textContent = data.notice;
+            } else if (!cronState.created) {
                 metaEl.textContent = "Tài khoản của bạn chưa có lịch chạy tự động. Hãy bật công tắc, chọn các khung giờ mong muốn rồi bấm Lưu lịch chạy.";
             } else if (!cronState.enabled) {
                 metaEl.textContent = "Lịch chạy tự động đang TẮT. Bật công tắc ở góc trên rồi bấm Lưu để kích hoạt lại.";
             } else {
                 const nextTxt = cronState.nextExecution
                     ? formatDate(new Date(Number(cronState.nextExecution) * 1000).toISOString())
-                    : "Chưa xác định";
+                    : "Đang hoạt động theo khung giờ đã chọn";
                 metaEl.innerHTML = `Lần chạy kế tiếp: <b>${escapeHtml(nextTxt)}</b> (giờ Việt Nam)`;
             }
         }
@@ -3684,15 +3709,15 @@
         renderCronHoursGrid();
     }
 
-    async function loadCronSchedule() {
+    async function loadCronSchedule(force = false) {
         if (!state.sb || !$("cron-schedule-card")) return;
         const badge = $("cron-status-badge");
         if (badge && !cronState.loaded) badge.textContent = "Đang tải...";
         try {
             const { data, error } = await state.sb.functions.invoke("cron-schedule", {
-                body: { action: "get" }
+                body: { action: "get", force: Boolean(force) }
             });
-            if (error || (data && data.error)) {
+            if (error || (data && (data.error || data.ok === false))) {
                 const msg = (data && data.error) || (error && error.message) || "Không tải được lịch chạy";
                 if ($("cron-meta-info")) $("cron-meta-info").textContent = msg;
                 if (badge) badge.textContent = "Lỗi tải";
@@ -3721,7 +3746,7 @@
 
     if ($("btn-reload-cron-schedule")) {
         $("btn-reload-cron-schedule").addEventListener("click", async () => {
-            await loadCronSchedule();
+            await loadCronSchedule(true);
             showToast("Đã tải lại lịch chạy mới nhất!");
         });
     }
@@ -3750,7 +3775,7 @@
                         minutes: [minute]
                     }
                 });
-                if (error || (data && data.error)) {
+                if (error || (data && (data.error || data.ok === false))) {
                     throw new Error((data && data.error) || (error && error.message) || "Lưu lịch chạy thất bại");
                 }
                 applyCronResponseToUI(data);
