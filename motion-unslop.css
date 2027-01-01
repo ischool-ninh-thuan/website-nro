@@ -476,3 +476,155 @@ html[data-theme="dark"] .q-6 { color: #ff453a; }
         transition: none !important;
     }
 }
+
+/* ============================================================================
+   8. ANDROID APP & ?lite=1 ULTRA-FAST MODE (TỐI ƯU GPU MALI / REDMI 12)
+   Kích hoạt tự động trong App Android (AndroidBridge) hoặc qua ?lite=1.
+   Link web thường trên máy tính KHÔNG bị ảnh hưởng.
+   ============================================================================ */
+html.android-lite {
+    --spring: ease-out;
+    --spring-calm: ease-out;
+    --spring-snappy: ease-out;
+    --spring-tactile: ease-out;
+    --elevation-card: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --elevation-card-hover: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-float: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+/* Tắt toàn bộ backdrop-filter blur (nguyên nhân #1 gây tụt FPS trên GPU Mali) */
+html.android-lite .ios-navbar,
+html.android-lite .tab-bar,
+html.android-lite .sticky-bar,
+html.android-lite .glass-panel,
+html.android-lite .toast,
+html.android-lite .global-loading-overlay,
+html.android-lite .ninja-modal-backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+/* Nền đục sắc nét thay cho kính mờ — nhẹ gấp 3 lần nhưng vẫn giữ thẩm mỹ Apple */
+html.android-lite .ios-navbar,
+html.android-lite .tab-bar {
+    background: #fafafc !important;
+}
+
+html.android-lite .sticky-bar,
+html.android-lite .glass-panel {
+    background: #ffffff !important;
+}
+
+html.android-lite .global-loading-overlay {
+    background: rgba(245, 245, 247, 0.88) !important;
+}
+
+html.android-lite .ninja-modal-backdrop {
+    background: rgba(0, 0, 0, 0.56) !important;
+}
+
+html.android-lite .toast {
+    background: #1d1d1f !important;
+}
+
+html.android-lite[data-theme="dark"] .ios-navbar,
+html.android-lite[data-theme="dark"] .tab-bar {
+    background: #14161b !important;
+}
+
+html.android-lite[data-theme="dark"] .sticky-bar,
+html.android-lite[data-theme="dark"] .glass-panel {
+    background: #16181d !important;
+}
+
+html.android-lite[data-theme="dark"] .global-loading-overlay {
+    background: rgba(12, 13, 16, 0.88) !important;
+}
+
+html.android-lite[data-theme="dark"] .toast {
+    background: #22262f !important;
+}
+
+/* Giải phóng VRAM: tắt will-change thường trực trên panel/modal lớn */
+html.android-lite .tab-panel,
+html.android-lite .toast,
+html.android-lite .ninja-modal-sheet,
+html.android-lite .lp-modal-sheet {
+    will-change: auto !important;
+}
+
+/* Bỏ đổ bóng nhiều lớp & gradient nặng khi cuộn, thay bằng viền mảnh sắc nét */
+html.android-lite .card {
+    box-shadow: none !important;
+    border: 1px solid var(--glass-border);
+    transition: none !important;
+    contain: layout style;
+}
+
+html.android-lite .hero-card,
+html.android-lite .afk-daily-card,
+html.android-lite .noel-card {
+    background-image: none !important;
+}
+
+html.android-lite .btn-primary,
+html.android-lite .frag-icon-box,
+html.android-lite .icon-circle-btn,
+html.android-lite .daily-group-art,
+html.android-lite .daily-mission-icon-wrap {
+    box-shadow: none !important;
+}
+
+/* Chuyển tab & mở popup tức thì — bỏ toàn bộ keyframe nặng & đường cong linear() phức tạp */
+html.android-lite .tab-panel.tab-enter-from-right,
+html.android-lite .tab-panel.tab-enter-from-left,
+html.android-lite .tab-panel.swipe-snap-back,
+html.android-lite .ninja-modal-sheet,
+html.android-lite .lp-modal-sheet,
+html.android-lite .nro-loader-spiral {
+    animation: none !important;
+}
+
+html.android-lite .btn,
+html.android-lite .icon-circle-btn,
+html.android-lite .tab-btn,
+html.android-lite .tab-btn .tab-icon,
+html.android-lite .metric-chip,
+html.android-lite .noel-stat-chip,
+html.android-lite .lp-troop-btn {
+    transition: transform 0.1s ease-out, background-color 0.12s ease-out, color 0.12s ease-out !important;
+}
+
+html.android-lite .ios-switch {
+    transition: background-color 0.16s ease-out !important;
+}
+
+html.android-lite .ios-switch::after {
+    transition: transform 0.16s ease-out !important;
+    width: 27px !important;
+}
+
+html.android-lite .hero-exp-fill,
+html.android-lite .arena-bar-fill,
+html.android-lite .target-bar-fill,
+html.android-lite .progress-fill {
+    transition: width 0.2s ease-out !important;
+}
+
+/* Ẩn hoàn toàn pill trượt trong chế độ Lite */
+html.android-lite .tab-spring-pill {
+    display: none !important;
+}
+
+/* Tăng tốc cuộn danh sách dài: trình duyệt chỉ vẽ các dòng nằm trong màn hình */
+html.android-lite .ios-list > *,
+html.android-lite .ninja-grid > *,
+html.android-lite .rank-list > *,
+html.android-lite .daily-items-list > *,
+html.android-lite .catalog-grid > *,
+html.android-lite .lp-hero-grid > * {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 76px;
+}
+

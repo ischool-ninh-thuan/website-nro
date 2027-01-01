@@ -11,9 +11,18 @@
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
     <link rel="stylesheet" href="styles.css?v=37" />
-    <link rel="stylesheet" href="motion-unslop.css?v=1" />
+    <link rel="stylesheet" href="motion-unslop.css?v=2" />
     <script>
         try {
+            var sp = new URLSearchParams(location.search);
+            var liteParam = sp.get("lite");
+            if (liteParam === "1") sessionStorage.setItem("nro_lite_mode", "1");
+            else if (liteParam === "0") sessionStorage.setItem("nro_lite_mode", "0");
+            var isAndroidApp = typeof window.AndroidBridge !== "undefined";
+            var savedLite = sessionStorage.getItem("nro_lite_mode");
+            if (savedLite === "1" || (savedLite !== "0" && isAndroidApp)) {
+                document.documentElement.classList.add("android-lite");
+            }
             if (localStorage.getItem("nro_ui_theme") === "dark") {
                 document.documentElement.setAttribute("data-theme", "dark");
             }
@@ -1531,7 +1540,7 @@
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
     <script src="app.js?v=48"></script>
-    <script type="module" src="motion-ui.js?v=1"></script>
+    <script type="module" src="motion-ui.js?v=2"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

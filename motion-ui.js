@@ -14,6 +14,7 @@
  */
 
 const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const IS_LITE_MODE = document.documentElement.classList.contains("android-lite");
 const THEME_STORAGE_KEY = "nro_ui_theme";
 
 // Optional CDN enhancement handles (loaded lazily, never blocks app startup)
@@ -24,7 +25,7 @@ const libs = {
 };
 
 async function loadUnslopLibs() {
-    if (REDUCED_MOTION) return;
+    if (REDUCED_MOTION || IS_LITE_MODE) return;
     try {
         const [motionMod, animeMod] = await Promise.allSettled([
             import("https://cdn.jsdelivr.net/npm/motion@12/+esm"),
@@ -202,7 +203,7 @@ function initThemeToggle() {
         if (btn) {
             btn.setAttribute("aria-pressed", String(isDark));
             btn.title = isDark ? "Chuyển sang giao diện Sáng" : "Chuyển sang giao diện Tối";
-            if (animateBtn && !REDUCED_MOTION && typeof btn.animate === "function") {
+            if (animateBtn && !REDUCED_MOTION && !IS_LITE_MODE && typeof btn.animate === "function") {
                 try {
                     btn.animate(
                         [
@@ -678,6 +679,8 @@ function initAuthEntrance() {
 function boot() {
     try {
         initThemeToggle();
+        // Trong App Android (AndroidBridge) hoặc ?lite=1: dừng tại đây — 0 observer, 0 CDN, 0 WAAPI -> mượt tối đa!
+        if (IS_LITE_MODE) return;
         initAuthEntrance();
         initSpringTabBar();
         initTabPanelObserver();
