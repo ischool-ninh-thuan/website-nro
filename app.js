@@ -62,6 +62,7 @@
         lpDraftIds: [],
         accountHerosMap: Object.create(null),
         afkDailyConfigMap: Object.create(null),
+        hireTargetConfigMap: Object.create(null),
         noelEventStatusMap: Object.create(null),
         selectedNinjaId: 0,
         pendingQueueSlot: null,
@@ -511,6 +512,14 @@
                     const parsed = typeof r.value === "string" ? JSON.parse(r.value) : r.value;
                     if (parsed && typeof parsed === "object") {
                         state.afkDailyConfigMap[accId] = parsed;
+                    }
+                } catch (_e) {}
+            } else if (r.key && r.key.startsWith("hire_target_config_")) {
+                const accId = r.key.slice("hire_target_config_".length);
+                try {
+                    const parsed = typeof r.value === "string" ? JSON.parse(r.value) : r.value;
+                    if (parsed && typeof parsed === "object") {
+                        state.hireTargetConfigMap[accId] = parsed;
                     }
                 } catch (_e) {}
             } else if (r.key && r.key.startsWith("noel_event_status_")) {
@@ -1775,6 +1784,7 @@
         renderNinjaSchoolSection();
         renderAfkDailySection();
         renderNoelEventSection();
+        renderGuildHireSection();
     }
 
     // Công thức chuẩn goods2 id=2001 trong ConfigData.json: lần n tốn min(2000, n*10) KC -> nhận tối thiểu price*1000 Vàng
@@ -3110,6 +3120,192 @@
             } finally {
                 btn.disabled = false;
                 renderNinjaSchoolSection();
+            }
+        });
+    }
+
+    // =========================================================
+    // THUÊ LÍNH GUILD KHI SĂN MẢNH (TÙY CHỈNH RIÊNG TỪNG ACC)
+    // =========================================================
+    const HIRE_TARGET_DEFAULT_CONFIG = {
+        enabled: false,
+        ownerAccountId: "",
+        ownerPlayerId: 0,
+        ownerName: "",
+        stopWhenMaxGold: true,
+        autoRehireOwner: false
+    };
+
+    function getGuildHireConfig(accId) {
+        const saved = (accId && state.hireTargetConfigMap && state.hireTargetConfigMap[accId]) || {};
+        return {
+            enabled: Boolean(saved.enabled),
+            ownerAccountId: String(saved.ownerAccountId || "").trim(),
+            ownerPlayerId: Math.max(0, Math.floor(Number(saved.ownerPlayerId) || 0)),
+            ownerName: String(saved.ownerName || "").trim(),
+            stopWhenMaxGold: saved.stopWhenMaxGold !== undefined ? Boolean(saved.stopWhenMaxGold) : true,
+            autoRehireOwner: Boolean(saved.autoRehireOwner)
+        };
+    }
+
+    async function saveGuildHireConfig(accId, nextCfg) {
+        if (!accId || !state.sb) return false;
+        const clean = {
+            enabled: Boolean(nextCfg.enabled),
+            ownerAccountId: String(nextCfg.ownerAccountId || "").trim(),
+            ownerPlayerId: Math.max(0, Math.floor(Number(nextCfg.ownerPlayerId) || 0)),
+            ownerName: String(nextCfg.ownerName || "").trim(),
+            stopWhenMaxGold: Boolean(nextCfg.stopWhenMaxGold),
+            autoRehireOwner: Boolean(nextCfg.autoRehireOwner && nextCfg.ownerAccountId)
+        };
+        state.hireTargetConfigMap[accId] = clean;
+        const key = `hire_target_config_${accId}`;
+        const { error } = await state.sb
+            .from("app_settings")
+            .upsert([{ key, value: JSON.stringify(clean), updated_at: new Date().toISOString() }], { onConflict: "key" });
+        if (error) {
+            showToast(`Lỗi lưu cấu hình thuê lính: ${error.message}`, true);
+            return false;
+        }
+        return true;
+    }
+
+    function updateHireRehireToggleAvailability() {
+        const ownerSel = $("hire-owner-acc-select");
+        const rehireChk = $("chk-hire-auto-rehire");
+        const rehireRow = $("hire-rehire-row");
+        if (!ownerSel || !rehireChk) return;
+        const hasOwnerAcc = Boolean(ownerSel.value);
+        rehireChk.disabled = !hasOwnerAcc;
+        if (!hasOwnerAcc) rehireChk.checked = false;
+        if (rehireRow) rehireRow.style.opacity = hasOwnerAcc ? "1" : "0.55";
+    }
+
+    function renderGuildHireSection() {
+        const card = $("guild-hire-card");
+        const masterChk = $("chk-hire-enabled");
+        const badge = $("hire-config-badge");
+        const hint = $("hire-config-hint");
+        const fields = $("hire-config-fields");
+        const ownerSel = $("hire-owner-acc-select");
+        const nameInp = $("hire-owner-name-input");
+        const pidInp = $("hire-owner-pid-input");
+        const stopMaxChk = $("chk-hire-stop-max");
+        const autoRehireChk = $("chk-hire-auto-rehire");
+        const saveBtn = $("btn-save-hire-config");
+        if (!card || !masterChk) return;
+
+        const acc = getActiveAccount();
+        if (!acc) {
+            masterChk.checked = false;
+            masterChk.disabled = true;
+            if (fields) fields.classList.add("hidden");
+            if (badge) { badge.textContent = "Chưa có acc"; badge.className = "badge badge-off"; }
+            return;
+        }
+
+        const cfg = getGuildHireConfig(acc.id);
+        masterChk.disabled = false;
+        masterChk.checked = cfg.enabled;
+
+        if (badge) {
+            badge.textContent = cfg.enabled ? "Đang bật" : "Đang tắt";
+            badge.className = cfg.enabled ? "badge badge-done" : "badge badge-off";
+        }
+        if (hint) {
+            if (cfg.enabled) {
+                const targetTxt = cfg.ownerName || (cfg.ownerPlayerId ? `ID ${cfg.ownerPlayerId}` : "chưa chọn chủ lính");
+                const rehireTxt = (cfg.autoRehireOwner && cfg.ownerAccountId) ? " • Tự thu Vàng & đặt lại acc chủ" : "";
+                hint.textContent = `Đang bật cho [${acc.label}]: tự thuê lính của [${targetTxt}] khi đi ải săn mảnh${rehireTxt}.`;
+            } else {
+                hint.textContent = `Đang tắt cho [${acc.label}] — đi ải săn mảnh bằng đủ 5 tướng của bản thân.`;
+            }
+        }
+
+        if (ownerSel) {
+            const others = (state.accounts || []).filter((a) => a.id !== acc.id);
+            ownerSel.innerHTML = `<option value="">— Nhập tay tên nhân vật / Player ID —</option>`
+                + others.map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.label)} (S${a.server_id})</option>`).join("");
+            ownerSel.value = others.some((a) => a.id === cfg.ownerAccountId) ? cfg.ownerAccountId : "";
+        }
+        if (nameInp) nameInp.value = cfg.ownerName;
+        if (pidInp) pidInp.value = cfg.ownerPlayerId > 0 ? String(cfg.ownerPlayerId) : "";
+        if (stopMaxChk) stopMaxChk.checked = cfg.stopWhenMaxGold;
+        if (autoRehireChk) autoRehireChk.checked = Boolean(cfg.autoRehireOwner && ownerSel && ownerSel.value);
+        if (saveBtn) saveBtn.disabled = false;
+        if (fields) fields.classList.toggle("hidden", !cfg.enabled);
+        updateHireRehireToggleAvailability();
+    }
+
+    if ($("chk-hire-enabled")) {
+        $("chk-hire-enabled").addEventListener("change", async () => {
+            const acc = getActiveAccount();
+            if (!acc) return;
+            const cfg = getGuildHireConfig(acc.id);
+            cfg.enabled = $("chk-hire-enabled").checked;
+            if (!cfg.enabled) {
+                $("chk-hire-enabled").disabled = true;
+                const ok = await saveGuildHireConfig(acc.id, cfg);
+                $("chk-hire-enabled").disabled = false;
+                renderGuildHireSection();
+                if (ok) showToast(`Đã TẮT tự thuê lính Guild cho [${acc.label}].`);
+            } else {
+                // Mở bảng nhập cấu hình để người dùng chọn chủ lính rồi bấm Lưu
+                state.hireTargetConfigMap[acc.id] = cfg;
+                renderGuildHireSection();
+            }
+        });
+    }
+
+    if ($("hire-owner-acc-select")) {
+        $("hire-owner-acc-select").addEventListener("change", () => {
+            const selId = $("hire-owner-acc-select").value;
+            const nameInp = $("hire-owner-name-input");
+            if (selId && nameInp && !nameInp.value.trim()) {
+                const targetAcc = (state.accounts || []).find((a) => a.id === selId);
+                if (targetAcc && targetAcc.label) {
+                    nameInp.value = String(targetAcc.label).replace(/\s*[-–]\s*S\d+\s*$/i, "").trim();
+                }
+            }
+            updateHireRehireToggleAvailability();
+        });
+    }
+
+    if ($("btn-save-hire-config")) {
+        $("btn-save-hire-config").addEventListener("click", async () => {
+            const acc = getActiveAccount();
+            if (!acc) return;
+            const enabled = Boolean($("chk-hire-enabled") && $("chk-hire-enabled").checked);
+            const ownerAccountId = ($("hire-owner-acc-select") && $("hire-owner-acc-select").value) || "";
+            const ownerName = ($("hire-owner-name-input") && $("hire-owner-name-input").value.trim()) || "";
+            const ownerPlayerId = Math.max(0, Math.floor(Number($("hire-owner-pid-input") && $("hire-owner-pid-input").value) || 0));
+            const stopWhenMaxGold = Boolean($("chk-hire-stop-max") && $("chk-hire-stop-max").checked);
+            const autoRehireOwner = Boolean($("chk-hire-auto-rehire") && $("chk-hire-auto-rehire").checked && ownerAccountId);
+
+            if (enabled && !ownerName && !ownerPlayerId) {
+                showToast("Hãy nhập Tên nhân vật hoặc Player ID của acc chủ lính!", true);
+                return;
+            }
+
+            const btn = $("btn-save-hire-config");
+            btn.disabled = true;
+            btn.textContent = "Đang lưu...";
+            try {
+                const ok = await saveGuildHireConfig(acc.id, {
+                    enabled,
+                    ownerAccountId,
+                    ownerPlayerId,
+                    ownerName,
+                    stopWhenMaxGold,
+                    autoRehireOwner
+                });
+                renderGuildHireSection();
+                if (ok) {
+                    showToast(`Đã lưu cấu hình thuê lính Guild cho [${acc.label}]!`);
+                }
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Lưu cấu hình thuê lính";
             }
         });
     }

@@ -460,6 +460,56 @@
                     </form>
                     <div id="defaults-tbody" class="ios-list" style="margin-top: 14px;"></div>
                 </div>
+
+                <!-- Card: Thuê lính Guild khi săn mảnh (cho acc clone bơm Vàng acc chính) -->
+                <div class="ios-section-title">
+                    <span>THUÊ LÍNH GUILD KHI SĂN MẢNH</span>
+                    <span class="section-hint">Tùy chỉnh riêng từng tài khoản</span>
+                </div>
+                <div class="card" id="guild-hire-card">
+                    <div class="card-header" style="margin-bottom: 10px;">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <h2 style="margin:0;">Thuê lính bang hội</h2>
+                            <span id="hire-config-badge" class="badge badge-off">Đang tắt</span>
+                        </div>
+                        <input id="chk-hire-enabled" type="checkbox" class="ios-switch" aria-label="Bật tự thuê lính Guild khi săn mảnh" />
+                    </div>
+                    <p id="hire-config-hint" class="muted" style="margin:0 0 12px;">
+                        Khi bật, acc này sẽ tự rút xuống 4 tướng + thuê lính của acc chỉ định mỗi khi đi ải săn mảnh.
+                    </p>
+
+                    <div id="hire-config-fields" style="display:flex;flex-direction:column;gap:10px;">
+                        <div class="field">
+                            <label for="hire-owner-acc-select">Chọn nhanh acc chủ lính (trong tài khoản Web này)</label>
+                            <select id="hire-owner-acc-select">
+                                <option value="">— Nhập tay tên nhân vật / Player ID —</option>
+                            </select>
+                        </div>
+
+                        <div class="quick-inputs-row two-col">
+                            <div class="field">
+                                <label for="hire-owner-name-input">Tên nhân vật chủ lính</label>
+                                <input id="hire-owner-name-input" type="text" placeholder="VD: Neul" />
+                            </div>
+                            <div class="field">
+                                <label for="hire-owner-pid-input">Player ID (tùy chọn)</label>
+                                <input id="hire-owner-pid-input" type="number" min="0" placeholder="VD: 32668" />
+                            </div>
+                        </div>
+
+                        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:11px;background:var(--surface-secondary);border:1px solid var(--glass-border);font-size:0.84rem;cursor:pointer;">
+                            <span>Tự dừng thuê khi các tướng đã đầy <b>max_gold</b></span>
+                            <input id="chk-hire-stop-max" type="checkbox" class="ios-switch" checked />
+                        </label>
+
+                        <label id="hire-rehire-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:11px;background:var(--surface-secondary);border:1px solid var(--glass-border);font-size:0.84rem;cursor:pointer;">
+                            <span>Tự log acc chủ thu Vàng &amp; đặt lại đúng 3 tướng đó (khi ≥ 30 phút)</span>
+                            <input id="chk-hire-auto-rehire" type="checkbox" class="ios-switch" />
+                        </label>
+
+                        <button type="button" id="btn-save-hire-config" class="btn btn-primary btn-full">Lưu cấu hình thuê lính</button>
+                    </div>
+                </div>
             </section>
 
             <!-- ===================================================
@@ -1539,7 +1589,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=49"></script>
+    <script src="app.js?v=50"></script>
     <script type="module" src="motion-ui.js?v=2"></script>
     <script>
         if ("serviceWorker" in navigator) {
