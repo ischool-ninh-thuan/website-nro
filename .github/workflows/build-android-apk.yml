@@ -1,0 +1,88 @@
+name: Build Android APK (Ninja Auto)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/build-android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build NinjaAuto.apk
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tải mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Cài đặt JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Cài đặt Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Chuẩn bị Keystore ký APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS || 'ninjaauto123' }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'ninjaauto' }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS || 'ninjaauto123' }}
+        run: |
+          KS_PATH="${{ runner.temp }}/ninjaauto-release.jks"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "$KS_PATH"
+          else
+            keytool -genkeypair -v \
+              -keystore "$KS_PATH" \
+              -storetype JKS \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias "$KEY_ALIAS" \
+              -storepass "$KEYSTORE_PASS" \
+              -keypass "$KEY_PASS" \
+              -dname "CN=Ninja Auto, OU=Mobile, O=NinjaAuto, L=VN, S=VN, C=VN"
+          fi
+          echo "ANDROID_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASS=$KEYSTORE_PASS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASS=$KEY_PASS" >> "$GITHUB_ENV"
+
+      - name: Build Release APK siêu gọn
+        run: |
+          gradle -p android-app assembleRelease --no-daemon
+          cp android-app/app/build/outputs/apk/release/app-release.apk NinjaAuto.apk
+          ls -lh NinjaAuto.apk
+
+      - name: Lưu Artifact NinjaAuto.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: NinjaAuto-APK
+          path: NinjaAuto.apk
+          retention-days: 90
+
+      - name: Phát hành link tải trực tiếp (GitHub Release)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="android-latest"
+          SIZE=$(du -h NinjaAuto.apk | cut -f1)
+          NOTES="Bản App Android siêu gọn (**${SIZE}**) kết nối trực tiếp website https://ischool-ninh-thuan.github.io/website-nro/ — tự động cập nhật giao diện & tính năng mới mà không cần cài lại APK."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" NinjaAuto.apk --clobber
+            gh release edit "$TAG" --title "Ninja Auto Android (Latest)" --notes "$NOTES"
+          else
+            gh release create "$TAG" NinjaAuto.apk \
+              --title "Ninja Auto Android (Latest)" \
+              --notes "$NOTES" \
+              --latest
+          fi
