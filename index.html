@@ -11,6 +11,14 @@
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
     <link rel="stylesheet" href="styles.css?v=37" />
+    <link rel="stylesheet" href="motion-unslop.css?v=1" />
+    <script>
+        try {
+            if (localStorage.getItem("nro_ui_theme") === "dark") {
+                document.documentElement.setAttribute("data-theme", "dark");
+            }
+        } catch (_e) {}
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -62,6 +70,22 @@
                     </div>
                     <button id="btn-import-catalog" class="btn btn-tinted btn-sm hidden" title="Nạp 100 mảnh thuật vào Supabase">
                         Nạp DB
+                    </button>
+                    <button id="btn-theme-toggle" class="icon-circle-btn" type="button" title="Chuyển chế độ Sáng / Tối" aria-label="Chuyển chế độ Sáng / Tối" aria-pressed="false">
+                        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
+                        </svg>
+                        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4" />
+                            <line x1="12" y1="2" x2="12" y2="4" />
+                            <line x1="12" y1="20" x2="12" y2="22" />
+                            <line x1="4.93" y1="4.93" x2="6.34" y2="6.34" />
+                            <line x1="17.66" y1="17.66" x2="19.07" y2="19.07" />
+                            <line x1="2" y1="12" x2="4" y2="12" />
+                            <line x1="20" y1="12" x2="22" y2="12" />
+                            <line x1="4.93" y1="19.07" x2="6.34" y2="17.66" />
+                            <line x1="17.66" y1="6.34" x2="19.07" y2="4.93" />
+                        </svg>
                     </button>
                     <button id="btn-refresh" class="icon-circle-btn" title="Làm mới dữ liệu" aria-label="Làm mới">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -1507,6 +1531,7 @@
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
     <script src="app.js?v=48"></script>
+    <script type="module" src="motion-ui.js?v=1"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", () => {

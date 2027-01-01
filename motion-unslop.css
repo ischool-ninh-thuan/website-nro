@@ -1,0 +1,478 @@
+/* ============================================================================
+   UNSLOP MOTION & CALM UI LAYER (120FPS SPRING PHYSICS + AFFECTUI + TASTE)
+   Pure visual & motion enhancement layer — zero coupling to app.js backend.
+   ============================================================================ */
+
+:root {
+    /* Fallback cubic-bezier for browsers without CSS linear() */
+    --spring-calm: cubic-bezier(0.22, 1, 0.36, 1);
+    --spring-snappy: cubic-bezier(0.2, 0.9, 0.3, 1);
+    --spring-tactile: cubic-bezier(0.34, 1.4, 0.64, 1);
+    --ease-calm-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* Layered Taste Skill elevation tokens */
+    --elevation-card:
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 10px 26px -10px rgba(15, 23, 42, 0.08),
+        0 0 0 1px rgba(15, 23, 42, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    --elevation-card-hover:
+        0 2px 6px rgba(15, 23, 42, 0.05),
+        0 16px 34px -12px rgba(15, 23, 42, 0.12),
+        0 0 0 1px rgba(15, 23, 42, 0.07),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    --pill-bg: rgba(0, 113, 227, 0.11);
+    --pill-border: rgba(0, 113, 227, 0.18);
+    --pill-shadow: 0 2px 10px rgba(0, 113, 227, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* Mathematically solved spring curves:
+   - calm: stiffness=190, damping=19 (Motion default spring from Unslop guide)
+   - snappy: stiffness=340, damping=26 (sliding tab pill, switches, sheets)
+   - tactile: stiffness=480, damping=28 (button detent & release) */
+@supports (transition-timing-function: linear(0, 1)) {
+    :root {
+        --spring-calm: linear(0, 0.0646, 0.2159, 0.392, 0.5647, 0.7206, 0.8404, 0.9287, 0.9902, 1.0258, 1.0436, 1.049, 1.0463, 1.0394, 1.0306, 1.022, 1.0145, 1.0083, 1.0038, 1.0008, 0.9988, 0.9979, 0.9976, 0.9977, 1);
+        --spring-snappy: linear(0, 0.0712, 0.227, 0.4024, 0.5797, 0.7315, 0.85, 0.9351, 0.9909, 1.0222, 1.0381, 1.0422, 1.0393, 1.0327, 1.0253, 1.0178, 1.0114, 1.0064, 1.0028, 1.0004, 0.9991, 0.9984, 1);
+        --spring-tactile: linear(0, 0.0836, 0.265, 0.4752, 0.671, 0.8301, 0.9451, 1.0183, 1.0571, 1.0707, 1.0681, 1.0567, 1.0419, 1.0274, 1.0152, 1.006, 1, 0.9965, 1);
+        --spring: var(--spring-snappy);
+    }
+}
+
+/* ============================================================================
+   1. TASTE SKILL: LAYERED DEPTH, CRISP CONTROLS & ZERO "transition: all" SLOP
+   ============================================================================ */
+.card {
+    box-shadow: var(--elevation-card);
+    transition:
+        transform 0.42s var(--spring-snappy),
+        box-shadow 0.32s var(--ease-calm-out),
+        border-color 0.22s var(--ease-calm-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .card:hover {
+        box-shadow: var(--elevation-card-hover);
+    }
+}
+
+/* Tactile spring buttons — explicit GPU properties only, no transition: all */
+.btn,
+.icon-circle-btn,
+.lp-troop-btn {
+    transition:
+        transform 0.34s var(--spring-tactile),
+        background-color 0.2s var(--ease-calm-out),
+        border-color 0.2s var(--ease-calm-out),
+        box-shadow 0.24s var(--ease-calm-out),
+        color 0.18s var(--ease-calm-out),
+        opacity 0.18s var(--ease-calm-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn:hover:not(:disabled) {
+        transform: translateY(-1px);
+    }
+    .icon-circle-btn:hover:not(:disabled) {
+        transform: translateY(-1px) scale(1.03);
+    }
+}
+
+.btn:active:not(:disabled) {
+    transform: scale(0.955) translateY(0.5px);
+    transition-duration: 0.08s;
+    transition-timing-function: ease-out;
+}
+
+.icon-circle-btn:active:not(:disabled) {
+    transform: scale(0.9);
+    transition-duration: 0.08s;
+    transition-timing-function: ease-out;
+}
+
+.btn-primary {
+    box-shadow:
+        0 1px 2px rgba(0, 113, 227, 0.24),
+        0 6px 16px -4px rgba(0, 113, 227, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover:not(:disabled) {
+        box-shadow:
+            0 2px 4px rgba(0, 113, 227, 0.26),
+            0 10px 22px -4px rgba(0, 113, 227, 0.42),
+            inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+}
+
+/* Authentic iOS spring toggle switch with physical thumb squash-and-stretch */
+.ios-switch {
+    transition: background-color 0.32s var(--ease-calm-out), box-shadow 0.26s var(--ease-calm-out);
+}
+
+.ios-switch::after {
+    transition:
+        transform 0.46s var(--spring-snappy),
+        width 0.2s var(--ease-calm-out),
+        box-shadow 0.22s var(--ease-calm-out);
+}
+
+.ios-switch:active:not(:disabled)::after {
+    width: 30px;
+}
+
+.ios-switch:checked:active:not(:disabled)::after {
+    transform: translateX(17px);
+}
+
+/* Smooth spring progress fills */
+.hero-exp-fill,
+.arena-bar-fill,
+.target-bar-fill,
+.progress-fill {
+    transition: width 0.56s var(--spring-calm);
+}
+
+/* Metric chips tactile depth + live update micro-highlight */
+.metric-chip,
+.noel-stat-chip {
+    transition:
+        transform 0.38s var(--spring-snappy),
+        box-shadow 0.28s var(--ease-calm-out),
+        border-color 0.22s var(--ease-calm-out),
+        background-color 0.22s var(--ease-calm-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .metric-chip:hover {
+        transform: translateY(-1.5px);
+    }
+}
+
+.metric-chip.metric-updated {
+    box-shadow: 0 0 0 2px rgba(0, 113, 227, 0.22), 0 8px 20px -8px rgba(0, 113, 227, 0.24);
+}
+
+/* ============================================================================
+   2. LIQUID-GLASS SLIDING SPRING TAB PILL (DESKTOP & MOBILE)
+   ============================================================================ */
+.tab-bar-inner {
+    position: relative;
+}
+
+.tab-btn {
+    position: relative;
+    z-index: 1;
+    transition: color 0.22s var(--ease-calm-out), transform 0.34s var(--spring-tactile);
+}
+
+.tab-btn .tab-icon {
+    transition: transform 0.42s var(--spring-tactile);
+}
+
+.tab-spring-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: 14px;
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
+    box-shadow: var(--pill-shadow);
+    opacity: 0;
+    will-change: transform, width, height, opacity;
+}
+
+@media (min-width: 768px) {
+    body:not(.phone-portrait-locked) .tab-spring-pill {
+        border-radius: 999px;
+    }
+
+    body:not(.phone-portrait-locked) .tab-bar-inner.has-spring-pill .tab-btn.active {
+        background: transparent;
+    }
+}
+
+/* Replace stiff CSS tab slide keyframes with smoother spring curve */
+.tab-panel.tab-enter-from-right {
+    animation: unslopTabFromRight 0.52s var(--spring-calm) both;
+}
+
+.tab-panel.tab-enter-from-left {
+    animation: unslopTabFromLeft 0.52s var(--spring-calm) both;
+}
+
+@keyframes unslopTabFromRight {
+    0% { opacity: 0.45; transform: translate3d(32px, 0, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes unslopTabFromLeft {
+    0% { opacity: 0.45; transform: translate3d(-32px, 0, 0); }
+    100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* ============================================================================
+   3. DYNAMIC ISLAND TOAST & SPRING MODAL SHEETS
+   ============================================================================ */
+.toast {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+        0 14px 36px -6px rgba(0, 0, 0, 0.28),
+        0 2px 6px rgba(0, 0, 0, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    will-change: transform, opacity;
+}
+
+/* Disable old linear CSS modal animations so Motion spring drives them cleanly */
+.ninja-modal-sheet,
+.lp-modal-sheet {
+    animation: none;
+    will-change: transform, opacity;
+}
+
+/* ============================================================================
+   4. THEME TOGGLE BUTTON (AFFECTUI CALM LIGHT / DARK MODE)
+   ============================================================================ */
+#btn-theme-toggle .icon-sun {
+    display: none;
+}
+
+#btn-theme-toggle .icon-moon {
+    display: block;
+}
+
+html[data-theme="dark"] #btn-theme-toggle .icon-sun {
+    display: block;
+}
+
+html[data-theme="dark"] #btn-theme-toggle .icon-moon {
+    display: none;
+}
+
+/* ============================================================================
+   5. AFFECTUI CALM DARK MODE (NEUTRAL APPLE CHARCOAL — ZERO PURPLE SLOP)
+   ============================================================================ */
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0c0d10;
+    --surface: #16181d;
+    --surface-secondary: #1c1f26;
+    --surface-elevated: #22262f;
+    --surface-tertiary: #2b303b;
+    --glass-bg: rgba(20, 22, 27, 0.84);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.15);
+    --separator: rgba(255, 255, 255, 0.08);
+
+    --text: #f5f5f7;
+    --text-alt: #d1d1d6;
+    --text-secondary: #9a9aa3;
+    --text-tertiary: #73737c;
+
+    --ios-blue: #0a84ff;
+    --ios-blue-hover: #2492ff;
+    --ios-blue-active: #0071e3;
+    --ios-link: #409cff;
+    --ios-blue-soft: rgba(10, 132, 255, 0.17);
+
+    --ios-green: #30d158;
+    --ios-green-fill: #28cd41;
+    --ios-green-switch: #30d158;
+    --ios-green-soft: rgba(48, 209, 88, 0.14);
+
+    --ios-orange: #ff9f0a;
+    --ios-orange-fill: #ff9500;
+    --ios-orange-soft: rgba(255, 159, 10, 0.14);
+
+    --ios-yellow-fill: #ffd60a;
+    --ios-yellow-soft: rgba(255, 214, 10, 0.12);
+
+    --ios-red: #ff453a;
+    --ios-product-red: #ff375f;
+    --ios-red-soft: rgba(255, 69, 58, 0.15);
+
+    --ios-cyan: #5ac8fa;
+    --ios-cyan-soft: rgba(90, 200, 250, 0.14);
+
+    --shadow-card: 0 2px 14px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(255, 255, 255, 0.1);
+    --elevation-card:
+        0 1px 2px rgba(0, 0, 0, 0.34),
+        0 12px 28px -10px rgba(0, 0, 0, 0.52),
+        0 0 0 1px rgba(255, 255, 255, 0.07),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --elevation-card-hover:
+        0 4px 12px rgba(0, 0, 0, 0.42),
+        0 18px 36px -12px rgba(0, 0, 0, 0.62),
+        0 0 0 1px rgba(255, 255, 255, 0.11),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --pill-bg: rgba(10, 132, 255, 0.18);
+    --pill-border: rgba(10, 132, 255, 0.28);
+    --pill-shadow: 0 2px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .glass-panel {
+    background: rgba(24, 26, 32, 0.86);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme="dark"] .ios-navbar,
+html[data-theme="dark"] .tab-bar {
+    background: rgba(18, 20, 25, 0.84) !important;
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .hero-card {
+    background:
+        radial-gradient(circle at 96% 0%, rgba(10, 132, 255, 0.11), transparent 46%),
+        radial-gradient(circle at 4% 100%, rgba(48, 209, 88, 0.07), transparent 44%),
+        var(--surface);
+}
+
+html[data-theme="dark"] .afk-daily-card,
+html[data-theme="dark"] .noel-card,
+html[data-theme="dark"] .daily-missions-card {
+    background: var(--surface);
+    border-color: rgba(255, 255, 255, 0.09);
+}
+
+html[data-theme="dark"] .afk-daily-card.is-enabled {
+    background:
+        radial-gradient(circle at 100% 0%, rgba(48, 209, 88, 0.12), transparent 50%),
+        var(--surface);
+    border-color: rgba(48, 209, 88, 0.3);
+}
+
+html[data-theme="dark"] .noel-card {
+    background:
+        radial-gradient(circle at 100% 0%, rgba(255, 69, 58, 0.1), transparent 48%),
+        var(--surface);
+}
+
+html[data-theme="dark"] .metric-chip,
+html[data-theme="dark"] .noel-stat-chip,
+html[data-theme="dark"] .arena-tracker-box,
+html[data-theme="dark"] .afk-master-row,
+html[data-theme="dark"] .afk-details-box,
+html[data-theme="dark"] .ios-inset-group,
+html[data-theme="dark"] .status-banner,
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+    background-color: var(--surface-secondary);
+    border-color: var(--glass-border);
+    color: var(--text);
+}
+
+html[data-theme="dark"] .account-pill-wrap select {
+    background-color: var(--ios-blue-soft);
+    border-color: rgba(10, 132, 255, 0.28);
+    color: var(--ios-blue);
+}
+
+html[data-theme="dark"] .account-pill-wrap select option {
+    background: #16181d;
+    color: #f5f5f7;
+}
+
+html[data-theme="dark"] .sticky-bar {
+    background: rgba(22, 24, 29, 0.88);
+    border-color: rgba(10, 132, 255, 0.24);
+}
+
+html[data-theme="dark"] .daily-group-art,
+html[data-theme="dark"] .daily-mission-icon-wrap {
+    background: var(--surface-elevated);
+    border-color: var(--glass-border);
+}
+
+html[data-theme="dark"] .daily-item-row.claimable .reward-pill {
+    background: rgba(28, 31, 38, 0.92);
+    border-color: rgba(255, 159, 10, 0.32);
+}
+
+html[data-theme="dark"] .daily-item-row.claimed {
+    background: var(--surface-secondary);
+}
+
+html[data-theme="dark"] .nro-loader-box {
+    background: rgba(24, 26, 32, 0.92);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="dark"] .icon-circle-btn,
+html[data-theme="dark"] .btn-outline,
+html[data-theme="dark"] .btn-ghost,
+html[data-theme="dark"] .lp-troop-btn {
+    background-color: var(--surface-secondary);
+    border-color: var(--glass-border);
+    color: var(--text-alt);
+}
+
+html[data-theme="dark"] .badge-off {
+    background: var(--surface-tertiary);
+    color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .toast {
+    background: rgba(34, 38, 47, 0.94);
+    border-color: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
+html[data-theme="dark"] .global-loading-overlay {
+    background: rgba(12, 13, 16, 0.72);
+}
+
+html[data-theme="dark"] .q-1 { color: #b8b8c2; }
+html[data-theme="dark"] .q-2 { color: #30d158; }
+html[data-theme="dark"] .q-3 { color: #409cff; }
+html[data-theme="dark"] .q-4 { color: #bf5af2; }
+html[data-theme="dark"] .q-5 { color: #ff9f0a; }
+html[data-theme="dark"] .q-6 { color: #ff453a; }
+
+/* ============================================================================
+   6. MOBILE COMPACT NAVBAR FIT (ZERO OVERFLOW WITH THEME TOGGLE ON 360-480PX)
+   ============================================================================ */
+@media (max-width: 480px) {
+    .navbar-controls {
+        gap: 5px;
+    }
+
+    .account-pill-wrap select {
+        max-width: 118px;
+        padding: 6px 22px 6px 10px;
+        font-size: 0.78rem;
+    }
+
+    .icon-circle-btn {
+        width: 32px;
+        height: 32px;
+    }
+
+    .navbar-sub {
+        max-width: 108px;
+    }
+}
+
+/* ============================================================================
+   7. ACCESSIBILITY: RESPECT PREFERS-REDUCED-MOTION
+   ============================================================================ */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .tab-spring-pill {
+        transition: none !important;
+    }
+}
