@@ -9,4 +9,5 @@
 
     <color name="bg_light">#F5F5F7</color>
     <color name="bg_dark">#0C0D10</color>
+    <color name="ic_launcher_bg">#2D0505</color>
 </resources>
