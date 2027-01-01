@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/webp" href="assets/app-icon.webp" />
     <link rel="apple-touch-icon" href="assets/app-icon.webp" />
-    <link rel="stylesheet" href="styles.css?v=37" />
+    <link rel="stylesheet" href="styles.css?v=38" />
     <link rel="stylesheet" href="motion-unslop.css?v=2" />
     <script>
         try {
@@ -463,24 +463,24 @@
 
                 <!-- Card: Thuê lính Guild khi săn mảnh (cho acc clone bơm Vàng acc chính) -->
                 <div class="ios-section-title">
-                    <span>THUÊ LÍNH GUILD KHI SĂN MẢNH</span>
-                    <span class="section-hint">Tùy chỉnh riêng từng tài khoản</span>
+                    <span>BƠM VÀNG LÍNH THUÊ GUILD (0 SP)</span>
+                    <span class="section-hint">Workflow riêng • Pending Login an toàn</span>
                 </div>
                 <div class="card" id="guild-hire-card">
                     <div class="card-header" style="margin-bottom: 10px;">
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                            <h2 style="margin:0;">Thuê lính bang hội</h2>
+                            <h2 style="margin:0;">Bơm Vàng lính bang hội</h2>
                             <span id="hire-config-badge" class="badge badge-off">Đang tắt</span>
                         </div>
-                        <input id="chk-hire-enabled" type="checkbox" class="ios-switch" aria-label="Bật tự thuê lính Guild khi săn mảnh" />
+                        <input id="chk-hire-enabled" type="checkbox" class="ios-switch" aria-label="Bật tự bơm Vàng lính Guild cho tài khoản clone này" />
                     </div>
                     <p id="hire-config-hint" class="muted" style="margin:0 0 12px;">
-                        Khi bật, acc này sẽ tự rút xuống 4 tướng + thuê lính của acc chỉ định mỗi khi đi ải săn mảnh.
+                        Khi bật cho acc Clone, workflow riêng sẽ tự gọi BeforeFight (0 SP, 0 lượt ải) theo khung giờ đã chọn rồi tự log acc Chủ thu Vàng &amp; đặt lại đúng các tướng đó.
                     </p>
 
                     <div id="hire-config-fields" style="display:flex;flex-direction:column;gap:10px;">
                         <div class="field">
-                            <label for="hire-owner-acc-select">Chọn nhanh acc chủ lính (trong tài khoản Web này)</label>
+                            <label for="hire-owner-acc-select">Acc chủ lính nhận Vàng (trong tài khoản Web này)</label>
                             <select id="hire-owner-acc-select">
                                 <option value="">— Nhập tay tên nhân vật / Player ID —</option>
                             </select>
@@ -497,17 +497,36 @@
                             </div>
                         </div>
 
-                        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:11px;background:var(--surface-secondary);border:1px solid var(--glass-border);font-size:0.84rem;cursor:pointer;">
-                            <span>Tự dừng thuê khi các tướng đã đầy <b>max_gold</b></span>
-                            <input id="chk-hire-stop-max" type="checkbox" class="ios-switch" checked />
-                        </label>
+                        <div class="field">
+                            <label for="hire-min-gold-input">Sàn Vàng tối thiểu giữ lại cho acc Clone</label>
+                            <input id="hire-min-gold-input" type="number" min="0" step="100000" value="1000000" placeholder="1000000" />
+                        </div>
 
                         <label id="hire-rehire-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:11px;background:var(--surface-secondary);border:1px solid var(--glass-border);font-size:0.84rem;cursor:pointer;">
-                            <span>Tự log acc chủ thu Vàng &amp; đặt lại đúng 3 tướng đó (khi ≥ 30 phút)</span>
-                            <input id="chk-hire-auto-rehire" type="checkbox" class="ios-switch" />
+                            <span>Tự log acc Chủ thu Vàng &amp; đặt lại lính (hỗ trợ đợi thông minh ≤ 4p nếu sắp đủ 30p)</span>
+                            <input id="chk-hire-auto-rehire" type="checkbox" class="ios-switch" checked />
                         </label>
 
-                        <button type="button" id="btn-save-hire-config" class="btn btn-primary btn-full">Lưu cấu hình thuê lính</button>
+                        <div class="field" style="margin-top:2px;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                                <label style="margin:0;">Khung giờ cho phép chạy (Giờ VN 00h – 23h)</label>
+                                <span id="hire-hours-summary" class="muted" style="font-size:0.78rem;"></span>
+                            </div>
+                            <div class="gold-pump-presets" id="hire-hours-presets">
+                                <button type="button" class="gold-pump-preset-btn" data-preset="night">Đêm 0–6h</button>
+                                <button type="button" class="gold-pump-preset-btn" data-preset="noon">Trưa 12–17h</button>
+                                <button type="button" class="gold-pump-preset-btn" data-preset="late">Khuya 22–23h</button>
+                                <button type="button" class="gold-pump-preset-btn" data-preset="default">Gợi ý (15h)</button>
+                                <button type="button" class="gold-pump-preset-btn" data-preset="all">Cả ngày</button>
+                                <button type="button" class="gold-pump-preset-btn" data-preset="clear">Bỏ chọn</button>
+                            </div>
+                            <div id="hire-hours-grid" class="gold-pump-hours-grid" role="group" aria-label="Chọn khung giờ bơm Vàng"></div>
+                        </div>
+
+                        <div class="gold-pump-actions-row">
+                            <button type="button" id="btn-save-hire-config" class="btn btn-primary btn-full">Lưu cấu hình</button>
+                            <button type="button" id="btn-run-gold-pump-now" class="btn btn-secondary btn-full">Bơm &amp; Thu Vàng ngay</button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -1589,7 +1608,7 @@
     <script src="config.js"></script>
     <script src="data/manh_thuat.js"></script>
     <script src="data/ninja_data.js"></script>
-    <script src="app.js?v=50"></script>
+    <script src="app.js?v=51"></script>
     <script type="module" src="motion-ui.js?v=2"></script>
     <script>
         if ("serviceWorker" in navigator) {

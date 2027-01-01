@@ -5338,3 +5338,60 @@ details[open] .settings-summary .chevron {
 
 
 
+
+
+/* ===== Guild Gold Pump 24h Schedule Grid ===== */
+.gold-pump-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+.gold-pump-preset-btn {
+    padding: 5px 10px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    border-radius: 999px;
+    border: 1px solid var(--glass-border);
+    background: var(--surface-secondary);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+.gold-pump-preset-btn:hover {
+    border-color: var(--accent, #007aff);
+}
+.gold-pump-hours-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+}
+.gold-pump-hour-btn {
+    padding: 7px 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    border-radius: 9px;
+    border: 1px solid var(--glass-border);
+    background: var(--surface-secondary);
+    color: var(--text-secondary);
+    cursor: pointer;
+    text-align: center;
+    user-select: none;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.gold-pump-hour-btn.active {
+    background: var(--accent, #007aff);
+    border-color: var(--accent, #007aff);
+    color: #fff;
+}
+.gold-pump-actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 2px;
+}
+@media (max-width: 420px) {
+    .gold-pump-actions-row {
+        grid-template-columns: 1fr;
+    }
+}

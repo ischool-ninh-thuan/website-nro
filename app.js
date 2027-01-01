@@ -3125,37 +3125,48 @@
     }
 
     // =========================================================
-    // THUÊ LÍNH GUILD KHI SĂN MẢNH (TÙY CHỈNH RIÊNG TỪNG ACC)
+    // BƠM VÀNG LÍNH THUÊ GUILD (WORKFLOW RIÊNG 0 SP + KHUNG GIỜ VN)
     // =========================================================
-    const HIRE_TARGET_DEFAULT_CONFIG = {
-        enabled: false,
-        ownerAccountId: "",
-        ownerPlayerId: 0,
-        ownerName: "",
-        stopWhenMaxGold: true,
-        autoRehireOwner: false
-    };
+    const HIRE_DEFAULT_ALLOWED_HOURS = [0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 22, 23];
+    const HIRE_DEFAULT_MIN_GOLD = 1000000;
+    let hireSelectedHours = new Set(HIRE_DEFAULT_ALLOWED_HOURS);
+
+    function normalizeHireAllowedHours(raw) {
+        if (!Array.isArray(raw)) return [...HIRE_DEFAULT_ALLOWED_HOURS];
+        const set = new Set();
+        for (const h of raw) {
+            const n = Math.floor(Number(h));
+            if (Number.isFinite(n) && n >= 0 && n <= 23) set.add(n);
+        }
+        return Array.from(set).sort((a, b) => a - b);
+    }
 
     function getGuildHireConfig(accId) {
         const saved = (accId && state.hireTargetConfigMap && state.hireTargetConfigMap[accId]) || {};
+        const rawMin = Number(saved.minCloneGold);
         return {
             enabled: Boolean(saved.enabled),
             ownerAccountId: String(saved.ownerAccountId || "").trim(),
             ownerPlayerId: Math.max(0, Math.floor(Number(saved.ownerPlayerId) || 0)),
             ownerName: String(saved.ownerName || "").trim(),
-            stopWhenMaxGold: saved.stopWhenMaxGold !== undefined ? Boolean(saved.stopWhenMaxGold) : true,
-            autoRehireOwner: Boolean(saved.autoRehireOwner)
+            allowedHours: normalizeHireAllowedHours(saved.allowedHours),
+            minCloneGold: Number.isFinite(rawMin) && rawMin >= 0 ? Math.floor(rawMin) : HIRE_DEFAULT_MIN_GOLD,
+            maxWaitSec: Number.isFinite(Number(saved.maxWaitSec)) ? Math.max(0, Math.min(600, Math.floor(Number(saved.maxWaitSec)))) : 240,
+            autoRehireOwner: saved.autoRehireOwner !== undefined ? Boolean(saved.autoRehireOwner) : true
         };
     }
 
     async function saveGuildHireConfig(accId, nextCfg) {
         if (!accId || !state.sb) return false;
+        const rawMin = Number(nextCfg.minCloneGold);
         const clean = {
             enabled: Boolean(nextCfg.enabled),
             ownerAccountId: String(nextCfg.ownerAccountId || "").trim(),
             ownerPlayerId: Math.max(0, Math.floor(Number(nextCfg.ownerPlayerId) || 0)),
             ownerName: String(nextCfg.ownerName || "").trim(),
-            stopWhenMaxGold: Boolean(nextCfg.stopWhenMaxGold),
+            allowedHours: normalizeHireAllowedHours(nextCfg.allowedHours),
+            minCloneGold: Number.isFinite(rawMin) && rawMin >= 0 ? Math.floor(rawMin) : HIRE_DEFAULT_MIN_GOLD,
+            maxWaitSec: 240,
             autoRehireOwner: Boolean(nextCfg.autoRehireOwner && nextCfg.ownerAccountId)
         };
         state.hireTargetConfigMap[accId] = clean;
@@ -3164,10 +3175,46 @@
             .from("app_settings")
             .upsert([{ key, value: JSON.stringify(clean), updated_at: new Date().toISOString() }], { onConflict: "key" });
         if (error) {
-            showToast(`Lỗi lưu cấu hình thuê lính: ${error.message}`, true);
+            showToast(`Lỗi lưu cấu hình Bơm Vàng: ${error.message}`, true);
             return false;
         }
         return true;
+    }
+
+    function renderHireHoursGrid() {
+        const grid = $("hire-hours-grid");
+        const summaryEl = $("hire-hours-summary");
+        if (!grid) return;
+
+        if (!grid.dataset.built) {
+            grid.dataset.built = "1";
+            let html = "";
+            for (let h = 0; h < 24; h++) {
+                const lbl = `${String(h).padStart(2, "0")}h`;
+                html += `<button type="button" class="gold-pump-hour-btn" data-hour="${h}">${lbl}</button>`;
+            }
+            grid.innerHTML = html;
+            grid.addEventListener("click", (e) => {
+                const btn = e.target.closest(".gold-pump-hour-btn");
+                if (!btn) return;
+                const h = Number(btn.dataset.hour);
+                if (!Number.isFinite(h)) return;
+                if (hireSelectedHours.has(h)) hireSelectedHours.delete(h);
+                else hireSelectedHours.add(h);
+                renderHireHoursGrid();
+            });
+        }
+
+        const btns = grid.querySelectorAll(".gold-pump-hour-btn");
+        btns.forEach((btn) => {
+            const h = Number(btn.dataset.hour);
+            btn.classList.toggle("active", hireSelectedHours.has(h));
+        });
+
+        if (summaryEl) {
+            const cnt = hireSelectedHours.size;
+            summaryEl.textContent = cnt > 0 ? `Đã chọn ${cnt}/24 khung giờ (~${cnt * 2} chu kỳ/ngày)` : "Chưa chọn giờ nào";
+        }
     }
 
     function updateHireRehireToggleAvailability() {
@@ -3190,9 +3237,10 @@
         const ownerSel = $("hire-owner-acc-select");
         const nameInp = $("hire-owner-name-input");
         const pidInp = $("hire-owner-pid-input");
-        const stopMaxChk = $("chk-hire-stop-max");
+        const minGoldInp = $("hire-min-gold-input");
         const autoRehireChk = $("chk-hire-auto-rehire");
         const saveBtn = $("btn-save-hire-config");
+        const runNowBtn = $("btn-run-gold-pump-now");
         if (!card || !masterChk) return;
 
         const acc = getActiveAccount();
@@ -3215,10 +3263,10 @@
         if (hint) {
             if (cfg.enabled) {
                 const targetTxt = cfg.ownerName || (cfg.ownerPlayerId ? `ID ${cfg.ownerPlayerId}` : "chưa chọn chủ lính");
-                const rehireTxt = (cfg.autoRehireOwner && cfg.ownerAccountId) ? " • Tự thu Vàng & đặt lại acc chủ" : "";
-                hint.textContent = `Đang bật cho [${acc.label}]: tự thuê lính của [${targetTxt}] khi đi ải săn mảnh${rehireTxt}.`;
+                const rehireTxt = (cfg.autoRehireOwner && cfg.ownerAccountId) ? " • Tự log acc Chủ thu Vàng & đặt lại" : "";
+                hint.textContent = `Đang bật cho [${acc.label}]: bơm Vàng (0 SP) cho [${targetTxt}] trong ${cfg.allowedHours.length} khung giờ VN${rehireTxt}.`;
             } else {
-                hint.textContent = `Đang tắt cho [${acc.label}] — đi ải săn mảnh bằng đủ 5 tướng của bản thân.`;
+                hint.textContent = `Đang tắt cho [${acc.label}] — bật công tắc nếu đây là acc Clone dùng để bơm Vàng cho acc Chính.`;
             }
         }
 
@@ -3230,11 +3278,44 @@
         }
         if (nameInp) nameInp.value = cfg.ownerName;
         if (pidInp) pidInp.value = cfg.ownerPlayerId > 0 ? String(cfg.ownerPlayerId) : "";
-        if (stopMaxChk) stopMaxChk.checked = cfg.stopWhenMaxGold;
+        if (minGoldInp) minGoldInp.value = String(cfg.minCloneGold);
         if (autoRehireChk) autoRehireChk.checked = Boolean(cfg.autoRehireOwner && ownerSel && ownerSel.value);
+
+        hireSelectedHours = new Set(cfg.allowedHours);
+        renderHireHoursGrid();
+
         if (saveBtn) saveBtn.disabled = false;
+        if (runNowBtn) runNowBtn.disabled = false;
         if (fields) fields.classList.toggle("hidden", !cfg.enabled);
         updateHireRehireToggleAvailability();
+    }
+
+    if ($("hire-hours-presets")) {
+        $("hire-hours-presets").addEventListener("click", (e) => {
+            const btn = e.target.closest(".gold-pump-preset-btn");
+            if (!btn) return;
+            const preset = btn.dataset.preset;
+            const clusters = {
+                night: [0, 1, 2, 3, 4, 5, 6],
+                noon: [12, 13, 14, 15, 16, 17],
+                late: [22, 23]
+            };
+            if (clusters[preset]) {
+                const arr = clusters[preset];
+                const allOn = arr.every((h) => hireSelectedHours.has(h));
+                arr.forEach((h) => {
+                    if (allOn) hireSelectedHours.delete(h);
+                    else hireSelectedHours.add(h);
+                });
+            } else if (preset === "default") {
+                hireSelectedHours = new Set(HIRE_DEFAULT_ALLOWED_HOURS);
+            } else if (preset === "all") {
+                hireSelectedHours = new Set(Array.from({ length: 24 }, (_, i) => i));
+            } else if (preset === "clear") {
+                hireSelectedHours = new Set();
+            }
+            renderHireHoursGrid();
+        });
     }
 
     if ($("chk-hire-enabled")) {
@@ -3248,9 +3329,8 @@
                 const ok = await saveGuildHireConfig(acc.id, cfg);
                 $("chk-hire-enabled").disabled = false;
                 renderGuildHireSection();
-                if (ok) showToast(`Đã TẮT tự thuê lính Guild cho [${acc.label}].`);
+                if (ok) showToast(`Đã TẮT Bơm Vàng Guild cho [${acc.label}].`);
             } else {
-                // Mở bảng nhập cấu hình để người dùng chọn chủ lính rồi bấm Lưu
                 state.hireTargetConfigMap[acc.id] = cfg;
                 renderGuildHireSection();
             }
@@ -3271,19 +3351,30 @@
         });
     }
 
+    function readGuildHireFormValues() {
+        const enabled = Boolean($("chk-hire-enabled") && $("chk-hire-enabled").checked);
+        const ownerAccountId = ($("hire-owner-acc-select") && $("hire-owner-acc-select").value) || "";
+        const ownerName = ($("hire-owner-name-input") && $("hire-owner-name-input").value.trim()) || "";
+        const ownerPlayerId = Math.max(0, Math.floor(Number($("hire-owner-pid-input") && $("hire-owner-pid-input").value) || 0));
+        const rawMinGold = Number($("hire-min-gold-input") && $("hire-min-gold-input").value);
+        const minCloneGold = Number.isFinite(rawMinGold) && rawMinGold >= 0 ? Math.floor(rawMinGold) : HIRE_DEFAULT_MIN_GOLD;
+        const autoRehireOwner = Boolean($("chk-hire-auto-rehire") && $("chk-hire-auto-rehire").checked && ownerAccountId);
+        const allowedHours = Array.from(hireSelectedHours).sort((a, b) => a - b);
+        return { enabled, ownerAccountId, ownerPlayerId, ownerName, minCloneGold, autoRehireOwner, allowedHours };
+    }
+
     if ($("btn-save-hire-config")) {
         $("btn-save-hire-config").addEventListener("click", async () => {
             const acc = getActiveAccount();
             if (!acc) return;
-            const enabled = Boolean($("chk-hire-enabled") && $("chk-hire-enabled").checked);
-            const ownerAccountId = ($("hire-owner-acc-select") && $("hire-owner-acc-select").value) || "";
-            const ownerName = ($("hire-owner-name-input") && $("hire-owner-name-input").value.trim()) || "";
-            const ownerPlayerId = Math.max(0, Math.floor(Number($("hire-owner-pid-input") && $("hire-owner-pid-input").value) || 0));
-            const stopWhenMaxGold = Boolean($("chk-hire-stop-max") && $("chk-hire-stop-max").checked);
-            const autoRehireOwner = Boolean($("chk-hire-auto-rehire") && $("chk-hire-auto-rehire").checked && ownerAccountId);
+            const formVals = readGuildHireFormValues();
 
-            if (enabled && !ownerName && !ownerPlayerId) {
+            if (formVals.enabled && !formVals.ownerName && !formVals.ownerPlayerId) {
                 showToast("Hãy nhập Tên nhân vật hoặc Player ID của acc chủ lính!", true);
+                return;
+            }
+            if (formVals.enabled && formVals.allowedHours.length === 0) {
+                showToast("Hãy chọn ít nhất 1 khung giờ chạy!", true);
                 return;
             }
 
@@ -3291,21 +3382,52 @@
             btn.disabled = true;
             btn.textContent = "Đang lưu...";
             try {
-                const ok = await saveGuildHireConfig(acc.id, {
-                    enabled,
-                    ownerAccountId,
-                    ownerPlayerId,
-                    ownerName,
-                    stopWhenMaxGold,
-                    autoRehireOwner
-                });
+                const ok = await saveGuildHireConfig(acc.id, formVals);
                 renderGuildHireSection();
                 if (ok) {
-                    showToast(`Đã lưu cấu hình thuê lính Guild cho [${acc.label}]!`);
+                    showToast(`Đã lưu lịch Bơm Vàng Guild (${formVals.allowedHours.length} khung giờ) cho [${acc.label}]!`);
                 }
             } finally {
                 btn.disabled = false;
-                btn.textContent = "Lưu cấu hình thuê lính";
+                btn.textContent = "Lưu cấu hình";
+            }
+        });
+    }
+
+    if ($("btn-run-gold-pump-now")) {
+        $("btn-run-gold-pump-now").addEventListener("click", async () => {
+            const acc = getActiveAccount();
+            if (!acc || !state.sb) return;
+            const formVals = readGuildHireFormValues();
+            if (!formVals.ownerName && !formVals.ownerPlayerId) {
+                showToast("Hãy chọn acc chủ lính hoặc nhập Tên / Player ID trước!", true);
+                return;
+            }
+
+            const btn = $("btn-run-gold-pump-now");
+            btn.disabled = true;
+            btn.textContent = "Đang gửi lệnh...";
+            try {
+                const savedOk = await saveGuildHireConfig(acc.id, { ...formVals, enabled: true });
+                if (!savedOk) return;
+                renderGuildHireSection();
+
+                const { data, error } = await state.sb.functions.invoke("github-actions", {
+                    body: {
+                        action: "dispatch",
+                        workflow: "guild-gold-pump.yml",
+                        inputs: { target_account_id: acc.id }
+                    }
+                });
+                if (error || (data && data.error)) {
+                    throw new Error((data && data.error) || (error && error.message) || "Không kích hoạt được workflow Bơm Vàng.");
+                }
+                showToast(`Đã kích hoạt Bơm & Thu Vàng ngay cho [${acc.label}] (bỏ qua lọc khung giờ)!`);
+            } catch (err) {
+                showToast(`Lỗi kích hoạt Bơm Vàng: ${err.message}`, true);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Bơm & Thu Vàng ngay";
             }
         });
     }
