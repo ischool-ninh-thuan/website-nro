@@ -559,7 +559,7 @@ html.android-lite .card {
     box-shadow: none !important;
     border: 1px solid var(--glass-border);
     transition: none !important;
-    contain: layout style;
+    contain: style;
 }
 
 html.android-lite .hero-card,
