@@ -1,5 +1,5 @@
 const CACHE_NAME = "ninja-auto-pwa-v7";
-const ENGINE_CACHE_NAME = "ninja-auto-engine-v1";
+const ENGINE_CACHE_NAME = "ninja-auto-engine-v2";
 
 self.addEventListener("install", (event) => {
     event.waitUntil(self.skipWaiting());

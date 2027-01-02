@@ -84,9 +84,7 @@ Game.initLanguageGlobel = function() {
             ["thấp hơn sẽ đổi hạng với bên thủ.", "thấp hơn sẽ đổi hạng\nvới bên thủ."], ["miễn phí, làm mới lúc 5h sáng mỗi ngày", "miễn phí, làm mới\nlúc 00:00 mỗi ngày"],
             // giờ tranh đỉnh (ADR 0101, lịch theo thứ 2026-12-13)
             ["7. Mỗi tối 8h sẽ tổng kết Bảng Xếp Hạng và gửi thưởng qua thư.", "7. Thứ 2, 4, 6, Chủ nhật có giờ tranh đỉnh 19:00 - 20:00:\ntop 1 - 10 xếp theo tổng thời gian giữ hạng 1 (bằng nhau\nthì so hạng 2, 3...). Lúc 20:00 phải còn trong top 10,\ntừ hạng 11 trở xuống là mất top.\n8. Thứ 3, 5, 7: chốt theo hạng đang đứng.\n9. Mỗi ngày khóa đấu 20:00 - 21:00, gửi thưởng qua thư lúc 21:00."]],
-        frame_tip_30: [["Khung avatar sẻ được mở khi đạt thứ hạng 1 ở đấu trường lúc 21 giờ", "Khung avatar dành cho top 1 Đấu trường mỗi ngày (giờ tranh đỉnh hoặc chốt hạng 21:00)"]], ShadowExplain_rule: [["CD 10 phút", "CD 5 phút"]],
-        // Boss Thế Giới: 5 lượt / ngày theo config CS_BOSS_MAX_FIGHT_COUNT (ADR 0037 A1) — sửa chữ "1 lần" (người dùng chọn 2026-12-06)
-        CS_BossExplain_rule: [["thách đấu 1 lần mỗi ngày", "thách đấu 5 lần mỗi ngày"]] };
+        frame_tip_30: [["Khung avatar sẻ được mở khi đạt thứ hạng 1 ở đấu trường lúc 21 giờ", "Khung avatar dành cho top 1 Đấu trường mỗi ngày (giờ tranh đỉnh hoặc chốt hạng 21:00)"]], ShadowExplain_rule: [["CD 10 phút", "CD 5 phút"]] };
     for (var k in nrCd) if (typeof LANSTR[k] == "string") for (var j = 0; j < nrCd[k].length; j++) LANSTR[k] = LANSTR[k].replace(nrCd[k][j][0], nrCd[k][j][1]);
     // Lôi Đài liên server 7v7: viết lại thể lệ tiếng Việt (người dùng chọn 2026-12-21; bản Anh ở en.json). Số xu gốc mục 13 + tỷ lệ mục 12 phải khớp
     // BE modules/crossShadow COIN / coinRate (test:csshadow kiểm); quà mục 1 = events.json rankRewards.csDuel (đổi trên trang quản trị thì sửa cả đây).
@@ -102,7 +100,7 @@ Game.initLanguageGlobel = function() {
         "9. Từ 12:00 đến 23:00, top 200 mỗi mốc được cộng Xu đấu sau mỗi giờ. Từ hạng 201 không có xu.",
         "10. Giữ tối đa 1.000.000 Xu đấu, đạt giới hạn thì ngừng cộng.",
         "11. Lên mốc cấp mới sẽ rời bảng cũ. Hãy vào lại màn này để vào bảng mới và leo hạng từ đầu. Xu chưa nhận vẫn giữ nguyên.",
-        "12. Xu mỗi giờ = xu gốc × tỷ lệ mốc: cấp 70–76 40%, 77–81 50%, 82–86 60%, 87–91 70%, 92–96 80%, 97–101 90%, từ 102 100%.",
+        "12. Xu mỗi giờ = xu gốc × tỷ lệ mốc: cấp 70–76 40%, 77–81 50%, 82–89 60%, 90–99 70%, 100–109 80%, 110–124 90%, từ 125 100%.",
         "13. Xu gốc mỗi giờ theo hạng:",
         "Hạng 1: 450 xu",
         "Hạng 2: 375 xu",
@@ -123,6 +121,30 @@ Game.initLanguageGlobel = function() {
         "Hạng 101–200: 50 xu"
     ];
     if (typeof LANSTR.CS_ShadowExplain_rule == "string" && LANSTR.CS_ShadowExplain_rule.indexOf("Mỗi ngày vào 22:00") >= 0) LANSTR.CS_ShadowExplain_rule = nrCsDuelRule.join("\n");
+    // Boss liên server: viết lại thể lệ tiếng Việt kèm bảng thưởng (người dùng yêu cầu 2026-12-27; bản Anh ở en.json). Số liệu phải khớp BE modules/crossBoss,
+    // cs_world_boss_rank_box, goods2 20001, pk/csBands (test:bossrule kiểm) — đổi thưởng / lượt / mốc thì sửa cả đây.
+    var nrCsBossRule = [
+        "1. Cấp đội 70 trở lên được tham gia. Mỗi ngày 5 lượt đánh, tính chung Boss thường và Boss tinh anh, làm mới lúc 00:00.",
+        "2. Mỗi lượt chọn tối đa 5 ninja. Trận đấu tự động.",
+        "3. Sát thương của mọi lượt trong ngày được cộng dồn để xếp hạng. Bằng sát thương thì ai đạt trước xếp trên.",
+        "4. Boss thường đánh miễn phí. Boss tinh anh tốn KC theo số lần đánh trong ngày: 200 / 400 / 600 / 800 / 1.000 KC.",
+        "5. Kaguya xuất hiện mỗi ngày, đi cùng: Thứ 2 Nhất Vĩ, Thứ 3 Nhị Vĩ, Thứ 4 Tam Vĩ, Thứ 5 Tứ Vĩ, Thứ 6 6P Naruto và Rinnegan Sasuke, Thứ 7 Ashura và Indra. Chủ nhật chỉ có Kaguya.",
+        "6. Kaguya kháng hiệu ứng theo % máu: sát thương theo % máu bị giới hạn, giảm máu tối đa và kết liễu không có tác dụng.",
+        "7. Bảng xếp hạng gồm người chơi mọi máy chủ, chia theo cấp đội: 70–76, 77–81, 82–89, 90–99, 100–109, 110–124, từ 125.",
+        "8. Lên mốc cấp mới trong ngày thì sát thương đã đánh được chuyển sang bảng mới.",
+        "9. Chốt hạng lúc 00:00 mỗi ngày, quà gửi qua thư. Ngày nào không đánh thì không có quà. Từ hạng 201 không có quà.",
+        "10. Phần thưởng mỗi ngày (mọi mốc cấp như nhau):",
+        "Hạng 1: 890 KC + 890.000 vàng",
+        "Hạng 2: 550 KC + 550.000 vàng",
+        "Hạng 3: 340 KC + 340.000 vàng",
+        "Hạng 4–5: 210 KC + 210.000 vàng",
+        "Hạng 6–10: 130 KC + 130.000 vàng",
+        "Hạng 11–20: 80 KC + 80.000 vàng",
+        "Hạng 21–50: 50 KC + 50.000 vàng",
+        "Hạng 51–100: 30 KC + 30.000 vàng",
+        "Hạng 101–200: 20 KC + 20.000 vàng"
+    ];
+    if (typeof LANSTR.CS_BossExplain_rule == "string" && LANSTR.CS_BossExplain_rule.indexOf("Bạn có thể thách đấu") >= 0) LANSTR.CS_BossExplain_rule = nrCsBossRule.join("\n");
     Tails.TAILS_NUM = ["", LANSTR.num_01, LANSTR.num_02, LANSTR.num_03, LANSTR.num_04, LANSTR.num_05, LANSTR.num_06, LANSTR.num_07, LANSTR.num_08, LANSTR.num_09];
 }
 
@@ -617,7 +639,7 @@ var NET_SCHEME = "https://";
 
 // [Ninja Rebirth] dấu phiên bản trận đánh (ConfigData VN + engine trận, FE/tools/battle_stamp.py --write; P1 2026-11-24): gửi kèm mọi gói
 // (trường nrb) — server so với dữ liệu của nó; lệch = máy đang chạy bản cũ (mở game trước đợt cập nhật) -> cướp cứ điểm báo khởi động lại.
-var NR_BATTLE_STAMP = "e3b6a78dc1de";
+var NR_BATTLE_STAMP = "f799274e0111";
 
 // [Ninja Rebirth] Kiểm toàn vẹn file client (ADR 0111, 2026-12-20): sau Login gửi NrIntegrity [ngôn ngữ] -> server trả nonce + danh sách
 // { p: đường dẫn, o: vị trí, l: độ dài (0 = cả file) } trong gói cập nhật nóng -> đọc file (search path: nr_hot trước), md5(nonce + byte),
@@ -4801,6 +4823,32 @@ Loading.addPlist = function(resources) {
     }
 };
 
+// [Ninja Rebirth] ADR 0118: prepareLoadingRes (bản gốc) chỉ nạp hình của chiêu tướng đang mang, không biết chiêu phụ -> nạp thêm hình hiệu ứng ở đây.
+// chiêu -> các hình effect_<id>: Kiba chiêu 4 (choáng khi đánh thường 2002), Đệ Tam 3+ (rồng đất 1176, giảm tốc 2023 — bản gốc chỉ nạp cho 20413)
+var NR_EXTRA_EFFECTS = { 20274: [2002], 30274: [2002], 30413: [1176, 2023] };
+if (typeof NumUnit != "undefined" && NumUnit.prepareLoadingRes && !NumUnit._nrExtraFx) {
+    NumUnit._nrExtraFx = true;
+    var nrPrepareLoadingRes = NumUnit.prepareLoadingRes;
+    NumUnit.prepareLoadingRes = function(bmlist) {
+        var res = nrPrepareLoadingRes.apply(this, arguments);
+        for (var i in bmlist) {
+            var us = (bmlist[i].attackGroup || []).concat(bmlist[i].defenceGroup || []);
+            for (var j = 0; j < us.length; j++) {
+                var sks = us[j] && us[j].hero && us[j].hero.getSkills ? us[j].hero.getSkills() : [];
+                for (var k in sks) {
+                    var fx = sks[k] && sks[k].config && sks[k].status == 0 ? NR_EXTRA_EFFECTS[sks[k].config.id] : null;
+                    for (var n = 0; fx && n < fx.length; n++) {
+                        if (res.indexOf("res/character/skeleton_effect_" + fx[n] + ".json") >= 0) continue;
+                        res.push("res/character/texture_effect_" + fx[n] + ".json", "res/character/texture_effect_" + fx[n] + ".png",
+                            "res/character/skeleton_effect_" + fx[n] + ".json");
+                    }
+                }
+            }
+        }
+        return res;
+    };
+}
+
 } catch (e) { console.error("[nrpatch] src/utils/Loading.js", e); }
 ;/* ==== src/utils/DropMenu.js (patches) ==== */
 try {
@@ -6610,7 +6658,8 @@ var ServerListView = cc.Layer.extend({
                     j++;
 
                 // 上次登陆
-                if (servers[i].id == last_id)
+                // [Ninja Rebirth] ADR 0117: server lần trước đã gộp (nr_merged) -> chọn server nhận nó, không rơi về S1
+                if (servers[i].id == last_id || (servers[i].nr_merged && servers[i].nr_merged.indexOf(Number(last_id)) >= 0))
                 {
                     _this.last_server = servers[i];
                 }
@@ -6897,6 +6946,140 @@ var ServerListScene = cc.Scene.extend({
 });
 
 } catch (e) { console.error("[nrpatch] src/modules/login/ServerListView.js", e); }
+;/* ==== src/modules/login/ChoosePlayerView.js (patches) ==== */
+try {
+var NR_T = (typeof NR_T != "undefined") ? NR_T : function(s) { return (typeof LANSTR != "undefined" && LANSTR && LANSTR.NR_TR && LANSTR.NR_TR[s]) || s; };   // [Ninja Rebirth] dịch chữ viết cứng (en.json NR_TR)
+/**
+ * Created by chen36 on 2015/3/19.
+ *
+ * "选择玩家界面"
+ */
+var ChoosePlayerView = BaseLayer.extend({
+
+    _bg : null,
+    _data:null,
+    _scrollView : null,
+
+    ctor : function () {
+        this._super();
+        this.init_bg();
+        this.init_scroll();
+    },
+
+    init_bg : function () {
+        this._bg = NumUnit.initImage(WINSIZE.width/2, WINSIZE.height/2, LandingRes.choose_bg, this);
+        // [Ninja Rebirth] ADR 0117: tiêu đề (bản gốc không có chữ)
+        NumUnit.initLabel(this._bg.x, this._bg.y + this._bg.height / 2 + 22, this, 26, NR_T("Chọn nhân vật"), gameColor.gold, null, null, null, 0.5, 0.5);
+    },
+
+    init_scroll : function () {
+        var scroll_W = 260;
+        var scroll_H = 330;
+        this._scrollView = ccui.ScrollView.create();
+        this._scrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
+        this._scrollView.setSize(cc.size(scroll_W, scroll_H));
+        this._scrollView.setPosition(cc.p(this._bg.x - scroll_W/2, this._bg.height/2 - 30));
+        this._scrollView.setTouchEnabled(true);
+        this.addChild(this._scrollView);
+    },
+
+    setData: function (data) {
+        this._data = data;
+        this.commitData();
+    },
+
+    commitData: function () {
+        if(!this._data) return;
+        var all_content_height = this._data.length * 110;
+        this._scrollView.setInnerContainerSize(cc.size(260, all_content_height));
+        for(var i = 0; i < this._data.length; i++)
+        {
+            var item = new ChoosePlayerItemRender();
+            item.setData(this._data[i]);
+            item.x = this._scrollView.width/2;
+            item.y = this._scrollView.getInnerContainerSize().height - 55 - 110 * i;
+            this._scrollView.addChild(item);
+        }
+    }
+});
+
+} catch (e) { console.error("[nrpatch] src/modules/login/ChoosePlayerView.js", e); }
+;/* ==== src/modules/login/ChoosePlayerItemRender.js (patches) ==== */
+try {
+/**
+ * Created by chen36 on 2015/3/19.
+ */
+// [Ninja Rebirth] ADR 0117 (gộp server): hiện server gốc, bấm lại sau lỗi không chồng listener, GetLastGuide trống -> 12 như LoginLogic.getLogin.
+ccui.Layout.extend = cc.Class.extend;
+
+var ChoosePlayerItemRender = ccui.Layout.extend({
+
+    _data:null,
+    _nameTxt:null,
+    _levelTxt:null,
+    _item_bg:null,
+
+    ctor : function() {
+        this._super();
+        this.init_bg();
+    },
+
+    init_bg : function() {
+        this._item_bg = NumUnit.initButtonUI(LandingRes.choose_btn_up, LandingRes.choose_btn_down, this.toChoose, this);
+        this._item_bg.anchorX = this._item_bg.anchorY = 0.5;
+        this.addChild(this._item_bg);
+
+        // [Ninja Rebirth] căn trái từ mép phải ảnh đại diện (bản gốc căn giữa: khung VIP che mất chữ "Lv.")
+        this._nameTxt = NumUnit.initLabel(this._item_bg.width/2 - 22, this._item_bg.height/2 + 20, this._item_bg, 20, "", null, null, null, null, 0, 0.5);
+        this._levelTxt = NumUnit.initLabel(this._item_bg.width/2 - 22, this._item_bg.height/2 - 16, this._item_bg, 20, "", null, null, null, null, 0, 0.5);
+    },
+
+    setData: function (data) {
+        this._data = data;
+        if(!this._data) return;
+        this._levelTxt.string = "Lv." + this._data.team_lv + (this._data.nr_origin ? "  (S" + this._data.nr_origin + ")" : "");
+        this._nameTxt.string = this._data.team_name ? this._data.team_name:LANSTR.nonameteam;
+        var head_img = NumUnit.initImageTwo(this._item_bg.width/2 - 75, this._item_bg.height/2 - 5, gamePlayer.getIcon(this._data.icon), gamePlayer.getFrame(this._data.icon), this._item_bg);
+        head_img.setScale(0.675);
+    },
+
+    /**
+     * 选择角色
+     */
+    toChoose : function() {
+        if(!this._data || !this._data.player_id) return;
+        Loading.add();
+        EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.Login);
+        EventDispatcher.shared().addListener(SVRCMD.Login,function(cmd,pkg){
+            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.Login);
+            var errorcode = pkgReader.getPkgError(pkg);
+            if(errorcode) {
+                Loading.remove();
+                return;
+            }
+
+            Cache.currentPlayerId = this._data.player_id;
+            gameGuide.getGuideStep(function(step) {
+                step = (step !== undefined && step !== null) ? step : 12;
+                GameGuideStep = step;
+                if (step == 0) {
+                    Loading.remove();
+                    Loading.loadRes(res_newChapter, function () {
+                        isInGuildMode = true;
+                        cc.director.runScene(new NewChapter());
+                    }, null, false, 2);
+                } else {
+                    // go MainScene
+                    LoginLogic.initPlayerStart();
+                }
+            });
+        },this);
+
+        Netty.shared().sendPackage(SVRCMD.Login,[Cache.accountInfo.userId,Cache.accountInfo.sessionKey, this._data.player_id]);
+    }
+});
+
+} catch (e) { console.error("[nrpatch] src/modules/login/ChoosePlayerItemRender.js", e); }
 ;/* ==== src/MainScene.js (patches) ==== */
 try {
 var NR_T = (typeof NR_T != "undefined") ? NR_T : function(s) { return (typeof LANSTR != "undefined" && LANSTR && LANSTR.NR_TR && LANSTR.NR_TR[s]) || s; };   // [Ninja Rebirth] dịch chữ viết cứng (en.json NR_TR)
@@ -7407,11 +7590,7 @@ var MainSceneLayer = cc.Layer.extend({
         this.shop_bo = NumUnit.initImage(scene_sea.width / 2 - 30, 260, resPlist.mainbg_boren, scene_sea);
         var bo_name_floor = NumUnit.initImage(this.shop_bo.x, this.shop_bo.y - this.shop_bo.height / 2 - 25, resPlist.mainbg_panel, scene_sea, 1);
         this.bo_name = NumUnit.initLabel(bo_name_floor.width / 2, bo_name_floor.height / 2, bo_name_floor, Cache.languageConfig.MainScene_plagueSize, LANSTR.borenshop);
-        if (gamePlayer.team_lv < 90)
-        {
-            this.bo_lock = NumUnit.initImage(-10, bo_name_floor.height / 2, resPlist.lock, bo_name_floor);
-            NumUnit.initLabelBlack(27, 22, this.bo_lock, 16, "LV" + 90);
-        }
+        // [NR] bỏ khóa LV90: mọi cấp vào được tab Shop Giới Hạn, tab Shop Boruto tự kiểm cấp 90 (người dùng chọn 2026-12-29)
 
         this.cross_shadow_area = NumUnit.onEffectforever(scene_sea, scene_sea.width / 2 + 190, 340, "skeleton_mainscene_cs_shadow", "texture_mainscene_cs_shadow", "mainscene_cs_shadow", 1);
         this.cross_shadow_area.scale = 0.8
@@ -9423,12 +9602,7 @@ var MainSceneLayer = cc.Layer.extend({
 
     // 博人商店
     goBoRen: function() {
-        if (gamePlayer.team_lv < 90)
-        {
-            NumUnit.prompts(LANSTR.teamlevelto + 90 + LANSTR.jiopen);
-            return;
-        }
-        var shop = new ShopBoRen();
+        var shop = new ShopBoRen();   // [NR] cấp 90 kiểm ở tab Shop Boruto (ShopBoRen.onTab)
         this.addChild(shop, tagMain.ABOARD_LAYER);
     },
 
@@ -10151,6 +10325,17 @@ var RaidHeroPicker=BaseLayer.extend({
     onExit:function(){if(this.owner&&this.owner._picker===this)this.owner._picker=null;EventDispatcher.shared().removeListenerByDelgate(this);this._super();}
 });
 
+/** Chấm đỏ của nút tròn hàng icon màn chính (on = hiện / ẩn). Là con của nút đã thu nhỏ (84 / cỡ ảnh) nên phóng ngược lại cho bằng chấm các
+ *  nút gốc (Điểm danh, Hoạt động… tỉ lệ 1; người dùng chọn 2026-12-27). Web tải ảnh chậm: NR_mainBadge gọi lại khi có cỡ thật. */
+function NR_mainRed(item,on){
+    if(!on){ if(item._red){ item._red.removeFromParent(); item._red=null; } return; }
+    var sz=item.getContentSize();
+    if(!item._red) item._red=NumUnit.initImage(0,0,UiRes.icon_red,item);
+    item._red.setPosition(sz.width-15,sz.height-15);
+    item._red.setScale(1/(item.getScale()||1));
+    item._red.setLocalZOrder(10);
+}
+
 /** Nút tròn hàng icon màn chính (UPDATE, TREO MÁY): thu về ~84 px như các nút gốc + vòng vàng effect_main_recharge
  *  (cùng hiệu ứng Nạp / Hoạt động / MEDAL — MEDAL: nút 90 px, effect tỉ lệ 1 -> effect con của nút nhân theo cỡ ảnh / 90). */
 function NR_mainBadge(item){
@@ -10166,7 +10351,7 @@ function NR_mainBadge(item){
             var e=NumUnit.onEffectforever(item, sz.width/2, sz.height/2, "skeleton_main_recharge", "texture_main_recharge", "effect_main_recharge");
             if(e) e.setScale(Math.max(sz.width,sz.height)/90);
         } catch(ignore){}
-        if(item._red){ item._red.setPosition(sz.width-15,sz.height-15); item._red.setLocalZOrder(10); }
+        if(item._red) NR_mainRed(item,true);
         if(item._clock){ item._clock.setPosition(sz.width/2,-20); item._clock.setLocalZOrder(10); }
         item._nrReady=true;
         return true;
@@ -10388,7 +10573,7 @@ UpdateView.maxId=function(list){var m=0;for(var i=0;i<list.length;i++)m=Math.max
 UpdateView.markSeen=function(list){
     try{cc.sys.localStorage.setItem(UpdateView.SEEN_KEY,String(UpdateView.maxId(list)));}catch(ignore){}
     var b=UpdateView.badge;
-    if(b&&b._red){b._red.removeFromParent();b._red=null;}
+    if(b) NR_mainRed(b,false);
 };
 
 (function(){
@@ -10419,10 +10604,7 @@ function checkNew(item){
         if(pkgReader.getPkgError(pkg)||!pkg.data) return;
         var seen=0;
         try{seen=Number(cc.sys.localStorage.getItem(UpdateView.SEEN_KEY))||0;}catch(ignore){}
-        if(UpdateView.maxId(pkg.data.updates||[])>seen&&!item._red){
-            var size=item.getContentSize();
-            item._red=NumUnit.initImage(size.width-15,size.height-15,UiRes.icon_red,item); item._red.setLocalZOrder(10);
-        }
+        if(UpdateView.maxId(pkg.data.updates||[])>seen) NR_mainRed(item,true);
     },item);
     Netty.shared().sendPackage('GetUpdateNotes',[]);
 }
@@ -10674,8 +10856,7 @@ function refresh(item){
     var txt=!n?NR_T('Đã nhận hết'):(n.left===0?NR_T('Nhận quà!'):OnlineGift.clock(n.left));
     if(item._clock.getString()!==txt) item._clock.setString(txt);
     var red=!!(n&&n.left===0);
-    if(red&&!item._red){ var sz=item.getContentSize(); item._red=NumUnit.initImage(sz.width-15,sz.height-15,UiRes.icon_red,item); item._red.setLocalZOrder(10); }
-    else if(!red&&item._red){ item._red.removeFromParent(); item._red=null; }
+    NR_mainRed(item,red);
 }
 function install(layer){
     if(layer._onlineGiftMenu){ place(layer,layer._onlineGiftMenu); return; }
@@ -10738,8 +10919,7 @@ var NR_FRIEND = {
             var item = NR_FRIEND.badge;
             if (!item || !item.getParent()) return;
             var red = (d.requests || 0) > 0 || (d.can_gift || 0) > 0;
-            if (red && !item._red) { var sz = item.getContentSize(); item._red = NumUnit.initImage(sz.width - 15, sz.height - 15, UiRes.icon_red, item); item._red.setLocalZOrder(10); }
-            else if (!red && item._red) { item._red.removeFromParent(); item._red = null; }
+            NR_mainRed(item, red);
         }, null, true);
     },
     // 48120 -> "48.120"
@@ -11209,9 +11389,22 @@ function place(layer,menu){
     }else return;
     if(menu.getPositionX()!==x||menu.getPositionY()!==y) menu.setPosition(x,y);
 }
+// Nghe FriendNotice (lời mời / đồng ý kết bạn) gắn với menu nút Bạn bè; gỡ khi màn chính rời cảnh (onExit bên dưới).
+// [NR 2026-12-08] Trước đây không gỡ -> EventDispatcher giữ menu -> giữ CẢ MainScene cũ (mỗi lần về màn chính sau trận / Loading
+// tạo MainScene mới) -> rò ~3 MB+/trận, bản web lag dần (log nrweb: heap PC 78 -> 490 MB p90 sau 2 giờ, tỉ lệ thuận số trận).
+function listen(menu){
+    if(menu._nrFriendListen) return;
+    menu._nrFriendListen=true;
+    EventDispatcher.shared().addListener('FriendNotice',function(c,pkg){
+        var d=pkg&&pkg.data;
+        if(d&&d.type==='request') NumUnit.prompts(d.name+NR_T(' muốn kết bạn với bạn'));
+        else if(d&&d.type==='accept') NumUnit.prompts(d.name+NR_T(' đã đồng ý kết bạn'));
+        NR_FRIEND.refreshBadge();
+    },menu);
+}
 function install(layer){
     NR_FRIEND.main=layer;
-    if(layer._friendMenu){ place(layer,layer._friendMenu); return; }
+    if(layer._friendMenu){ place(layer,layer._friendMenu); listen(layer._friendMenu); return; }
     if(!layer.btn_gift) return;
     var menu=cc.Menu.create();
     layer.addChild(menu,tagMain.PLAYER_ICON);
@@ -11226,12 +11419,7 @@ function install(layer){
     NR_FRIEND.badge=item;
     place(layer,menu);
     menu.schedule(function(){ place(layer,menu); },1);   // nút Treo máy hiện / ẩn sau khi tải -> đặt lại
-    EventDispatcher.shared().addListener('FriendNotice',function(c,pkg){
-        var d=pkg&&pkg.data;
-        if(d&&d.type==='request') NumUnit.prompts(d.name+NR_T(' muốn kết bạn với bạn'));
-        else if(d&&d.type==='accept') NumUnit.prompts(d.name+NR_T(' đã đồng ý kết bạn'));
-        NR_FRIEND.refreshBadge();
-    },menu);
+    listen(menu);
     NR_FRIEND.refreshBadge();
 }
 var update=MainSceneLayer.prototype.updateZhuanPanPos;
@@ -11244,6 +11432,13 @@ MainSceneLayer.prototype.onEnter=function(){
     enter.apply(this,arguments);
     install(this);
     NR_FRIEND.refreshBadge();
+};
+var exit=MainSceneLayer.prototype.onExit;
+MainSceneLayer.prototype.onExit=function(){
+    var menu=this._friendMenu;
+    if(menu){ EventDispatcher.shared().removeListenerByDelgate(menu,'FriendNotice'); menu._nrFriendListen=false; }
+    if(NR_FRIEND.main===this){ NR_FRIEND.main=null; NR_FRIEND.badge=null; }
+    return exit.apply(this,arguments);
 };
 })();
 
@@ -11684,8 +11879,7 @@ function refresh(layer,item){
     if(!show) return;
     place(layer,item.getParent());
     var red=EventPass.claimable()>0;
-    if(red&&!item._red){ var sz=item.getContentSize(); item._red=NumUnit.initImage(sz.width-15,sz.height-15,UiRes.icon_red,item); item._red.setLocalZOrder(10); }
-    else if(!red&&item._red){ item._red.removeFromParent(); item._red=null; }
+    NR_mainRed(item,red);
 }
 function install(layer){
     if(layer._eventPassMenu){ place(layer,layer._eventPassMenu); return; }
@@ -16916,75 +17110,9 @@ var MineralView = BaseLayer.extend({
         // 回退按钮
         NumUnit.initBtnBack(50, WINSIZE.height - 50, this, this.onClose, 3);
 
-        EventDispatcher.shared().addListener(SVRCMD.DailyInfo, function(cmd, data) {
-            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.DailyInfo);
-            var errorcode = pkgReader.getPkgError(data);
-            if (errorcode)
-            {
-                Loading.remove();
-                return;
-            }
-
-            var dailyCount = data.data["dailyCount"];
-            if (dailyCount)
-            {
-                this._hold_num_today = dailyCount["DUG_COUNT"] || 0;
-                var count = dailyCount["PLUNDER_COUNT"] || 0;
-                this._plunder_num = this._plunder_max - count;
-            }
-
-            Netty.shared().sendPackage(SVRCMD.GetTreasureDropMulti, []);
-        }, this);
-
-        EventDispatcher.shared().addListener(SVRCMD.GetTreasureDropMulti, function(cmd, data) {
-            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.GetTreasureDropMulti);
-            var errorcode = pkgReader.getPkgError(data);
-            if (errorcode)
-            {
-                Loading.remove();
-                return;
-            }
-            var mulit = data.data["mulit"];
-            // [vá online] KC / Kẹo cứ điểm theo cấu hình server
-            MineralData.stoneRate = data.data["stone_rate"] != null ? Number(data.data["stone_rate"]) : null;
-            MineralData.candyFull = data.data["candy_full"] != null ? Number(data.data["candy_full"]) : null;
-            MineralData.raidLossPct = Number(data.data["raid_loss_pct"]) || 0;
-            MineralData.raidCandyLoss = Number(data.data["raid_candy_loss"]) || 0;
-            if (mulit)
-                MineralData.mulit = mulit + 1;
-            else
-                MineralData.mulit = 1;
-
-            Netty.shared().sendPackage(SVRCMD.GetAllHeroStatus, []);
-        }, this);
-
-        EventDispatcher.shared().addListener(SVRCMD.GetAllHeroStatus, function(cmd, data) {
-            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.GetAllHeroStatus);
-            var errorcode = pkgReader.getPkgError(data);
-            if (errorcode)
-            {
-                Loading.remove();
-                return;
-            }
-
-            var heros = data.data.heros;
-            for (var i in heros)
-            {
-                for (var j in gamePlayer.getHeros)
-                {
-                    if (heros[i].hero_id == gamePlayer.getHeros[j].id)
-                    {
-                        gamePlayer.getHeros[j].idle = heros[i].status;
-                        break;
-                    }
-                }
-            }
-
-            Netty.shared().sendPackage(SVRCMD.PlayerGroupInfo, []);
-        }, this);
-
-        EventDispatcher.shared().addListener(SVRCMD.PlayerGroupInfo, function(cmd, data) {
-            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.PlayerGroupInfo);
+        // [vá online] mở màn bằng một lệnh gộp (2026-12-24): bản gốc gửi 5 lệnh nối đuôi, mạng yếu chờ 5 lượt
+        EventDispatcher.shared().addListener("NrMineralInit", function(cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, "NrMineralInit");
             Loading.remove();
             var errorcode = pkgReader.getPkgError(data);
             if (errorcode)
@@ -16992,24 +17120,29 @@ var MineralView = BaseLayer.extend({
                 return;
             }
 
-            var group = data.data;
-            if (group["playerGroup"])
-                MineralView.group_name = group["group"]["name"];
-            else
-                MineralView.group_name = "";
+            this._hold_num_today = data.data["daily"]["DUG_COUNT"] || 0;
+            this._plunder_num = this._plunder_max - (data.data["daily"]["PLUNDER_COUNT"] || 0);
 
-            Netty.shared().sendPackage(SVRCMD.PlayerTreasure, []);
-        }, this);
+            // KC / Kẹo cứ điểm theo cấu hình server
+            var drop = data.data["drop"];
+            MineralData.stoneRate = drop["stone_rate"] != null ? Number(drop["stone_rate"]) : null;
+            MineralData.candyFull = drop["candy_full"] != null ? Number(drop["candy_full"]) : null;
+            MineralData.raidLossPct = Number(drop["raid_loss_pct"]) || 0;
+            MineralData.raidCandyLoss = Number(drop["raid_candy_loss"]) || 0;
+            MineralData.mulit = drop["mulit"] ? drop["mulit"] + 1 : 1;
 
-        // 获取初始信息
-        EventDispatcher.shared().addListener(SVRCMD.PlayerTreasure, function(cmd, data) {
-            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.PlayerTreasure);
-            Loading.remove();
-            var errorcode = pkgReader.getPkgError(data);
-            if (errorcode)
+            var status = {};
+            var heros = data.data["heros"];
+            for (var h in heros)
+                status[heros[h].hero_id] = heros[h].status;
+            for (var k in gamePlayer.getHeros)
             {
-                return;
+                if (status[gamePlayer.getHeros[k].id] != null)
+                    gamePlayer.getHeros[k].idle = status[gamePlayer.getHeros[k].id];
             }
+
+            MineralView.group_name = data.data["group_name"] || "";
+
             var treasures = data.data["treasures"];
             for (var j in treasures)
             {
@@ -17050,7 +17183,7 @@ var MineralView = BaseLayer.extend({
         }, this);
 
         Loading.add();
-        Netty.shared().sendPackage(SVRCMD.DailyInfo, []);
+        Netty.shared().sendPackage("NrMineralInit", []);
 
         // 购买掠夺次数更新
         EventDispatcher.shared().addListener(EventConst.updatePlunderTimes, function(cmd, data) {
@@ -17111,6 +17244,12 @@ var MineralView = BaseLayer.extend({
         EventDispatcher.shared().addListener(EventConst.updateMineral, function(cmd, data) {
             if (!data)
                 return;
+            // [vá online] tìm cứ điểm không thành (lỗi / hết lượt / thiếu vàng): vẽ lại, trả nút + cho vuốt trang như trước khi bấm
+            if (data === MineralView.REDRAW)
+            {
+                this.initScroll();
+                return;
+            }
             this.page_now = data[0];
             var vo = data[1];       // 详细数据
 
@@ -17485,6 +17624,7 @@ var MineralView = BaseLayer.extend({
 });
 
 MineralView.group_name = "";
+MineralView.REDRAW = "redraw";
 
 } catch (e) { console.error("[nrpatch] src/modules/mineral/MineralView.js", e); }
 ;/* ==== src/modules/mineral/MineralItemRender.js (patches) ==== */
@@ -17635,8 +17775,10 @@ var MineralItemRender = ccui.Layout.extend({
         point.runAction(cc.repeatForever(cc.sequence(move, move.reverse())));
 
         // 重新查找用
+        // [vá online] không tìm được (hết lượt / thiếu vàng): MineralView đã ẩn nút và khóa vuốt trước khi gọi -> vẽ lại
         EventDispatcher.shared().addListener(EventConst.findNewMineral, function() {
-            this.onPlunder();
+            if (!this.onPlunder())
+                EventDispatcher.shared().dispatchEvent(EventConst.updateMineral, MineralView.REDRAW);
         }, this);
     },
 
@@ -17734,22 +17876,19 @@ var MineralItemRender = ccui.Layout.extend({
 
             var buy = new BuyPlunderTimes();
             cc.director.getRunningScene().addChild(buy, 2);
-            return;
+            return false;
         }
 
         if (gamePlayer.gold < MineralData.FIND_GOLD)
         {
             NumUnit.prompts(LANSTR.error_12002);
-            return;
+            return false;
         }
 
         if (this._flag)
         {
             juggler.remove(this._flag);
         }
-
-        var findEnd = false;    // 是否搜完
-        var plunderData = null; // 敌方数据
 
         var nodes = this.getChildren();
 
@@ -17761,100 +17900,59 @@ var MineralItemRender = ccui.Layout.extend({
             }
         }
 
-        var p = cc.p(this.width / 2, this.height / 2);
-        var moveto1 = cc.moveTo(0.1, NumUnit.getPointByDu(p, 60, 30));
-        var moveto2 = cc.moveTo(0.1, NumUnit.getPointByDu(p, 60, 60));
-        var moveto3 = cc.moveTo(0.1, NumUnit.getPointByDu(p, 60, 90));
-        var moveto4 = cc.moveTo(0.1, NumUnit.getPointByDu(p, 60, 120));
-        var moveto5 = cc.moveTo(0.1, NumUnit.getPointByDu(p, 60, 150));
-        var moveto6 = cc.moveTo(0.1, NumUnit.getPointByDu(p, 60, 180));
-        var moveto7 = cc.moveTo(0.1, NumUnit.getPointByDu(p, 60, 210));
-        var moveto8 = cc.moveTo(0.1, NumUnit.getPointByDu(p, 60, 240));
-        var moveto9 = cc.moveTo(0.1, NumUnit.getPointByDu(p, 60, 270));
-        var moveto10 = cc.moveTo(0.1, NumUnit.getPointByDu(p, 60, 300));
-        var moveto11 = cc.moveTo(0.1, NumUnit.getPointByDu(p, 60, 330));
-        var moveto12 = cc.moveTo(0.1, NumUnit.getPointByDu(p, 60, 360));
-
-        var seq = cc.sequence(moveto1, moveto2, moveto3, moveto4, moveto5, moveto6, moveto7, moveto8, moveto9, moveto10, moveto11, moveto12);
-        var callfun = cc.callFunc(function() {
-            if (!findEnd)
-            {
-                findEnd = true;
-                Loading.add();
-            } else
-            {
-                if (!plunderData || plunderData.id == 0)
-                {
-                    NumUnit.prompts(LANSTR.Mineral_nofindplunder);
-                    EventDispatcher.shared().dispatchEvent(EventConst.updateMineral, [this._page, null, this._data]);
-                } else
-                {
-                    var vo = new PlunderVo(plunderData);
-                    EventDispatcher.shared().dispatchEvent(EventConst.updateMineral, [this._page, vo]);
-
-                    if (vo.types == MineralData.HOLD_CUN)
-                    {
-                        NumUnit.prompts(LANSTR.Mineral_findcun);
-                    } else if (vo.types == MineralData.HOLD_GANG)
-                    {
-                        NumUnit.prompts(LANSTR.Mineral_findgang);
-                    } else if (vo.types == MineralData.HOLD_LIN)
-                    {
-                        NumUnit.prompts(LANSTR.Mineral_findlin);
-                    }
-                }
-            }
-        }, this);
+        // [vá online] kính lúp quay tới khi server trả lời, tối thiểu 0,6 giây (bản gốc luôn quay đủ 2,4 giây; lỗi về sớm thì treo "đang tải") 2026-12-24
+        var center = cc.p(this.width / 2, this.height / 2);
+        var steps = [];
+        for (var d = 30; d <= 360; d += 30)
+            steps.push(cc.moveTo(0.05, NumUnit.getPointByDu(center, 60, d)));
         var icon_find = NumUnit.initImage(this.width / 2 + 60, this.height / 2, resPlist.judian_find, this);
-        icon_find.runAction(cc.sequence(seq, seq.clone(), callfun));
+        icon_find.runAction(cc.repeatForever(cc.sequence(steps)));
 
-        // 搜索
+        var minDone = false;    // đã quay đủ thời gian tối thiểu
+        var reply = null;       // gói trả lời của SearchTreasure
+        var finish = function() {
+            if (!minDone || !reply)
+                return;
+            if (pkgReader.getPkgError(reply))
+            {
+                EventDispatcher.shared().dispatchEvent(EventConst.updateMineral, MineralView.REDRAW);
+                return;
+            }
+            var dd = reply.data || {};
+            var found = dd["treasure"];
+            MineralItemRender.foe_group_name = dd["group_name"] ? dd["group_name"] : "";
+            if (!found || found.id == 0)
+            {
+                NumUnit.prompts(LANSTR.Mineral_nofindplunder);
+                EventDispatcher.shared().dispatchEvent(EventConst.updateMineral, [this._page, null, this._data]);
+                return;
+            }
+            var vo = new PlunderVo(found);
+            EventDispatcher.shared().dispatchEvent(EventConst.updateMineral, [this._page, vo]);
+            if (vo.types == MineralData.HOLD_CUN)
+                NumUnit.prompts(LANSTR.Mineral_findcun);
+            else if (vo.types == MineralData.HOLD_GANG)
+                NumUnit.prompts(LANSTR.Mineral_findgang);
+            else if (vo.types == MineralData.HOLD_LIN)
+                NumUnit.prompts(LANSTR.Mineral_findlin);
+        }.bind(this);
+
+        this.runAction(cc.sequence(cc.delayTime(0.6), cc.callFunc(function() {
+            minDone = true;
+            if (!reply)
+                Loading.add();
+            finish();
+        }, this)));
+
         EventDispatcher.shared().addListener(SVRCMD.SearchTreasure, function(cmd, data) {
             EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.SearchTreasure);
             Loading.remove();
-            var errorcode = pkgReader.getPkgError(data);
-            if (errorcode)
-            {
-                return;
-            }
-            var dd = data.data;
-            MineralItemRender.foe_group_name = "";
-            if (dd)
-            {
-                plunderData = dd["treasure"];
-                MineralItemRender.foe_group_name = dd["group_name"] ? dd["group_name"] : "";
-            }
-
-            if (!findEnd)
-            {
-                findEnd = true;
-            } else
-            {
-                if (!dd || !plunderData || plunderData.id == 0)
-                {
-                    NumUnit.prompts(LANSTR.Mineral_nofindplunder);
-                    EventDispatcher.shared().dispatchEvent(EventConst.updateMineral, [this._page, null, this._data]);
-                } else
-                {
-                    var vo = new PlunderVo(plunderData);
-                    EventDispatcher.shared().dispatchEvent(EventConst.updateMineral, [this._page, vo]);
-
-                    if (vo.types == MineralData.HOLD_CUN)
-                    {
-                        NumUnit.prompts(LANSTR.Mineral_findcun);
-                    } else if (vo.types == MineralData.HOLD_GANG)
-                    {
-                        NumUnit.prompts(LANSTR.Mineral_findgang);
-                    } else if (vo.types == MineralData.HOLD_LIN)
-                    {
-                        NumUnit.prompts(LANSTR.Mineral_findlin);
-                    }
-                }
-            }
+            reply = data;
+            finish();
         }, this);
 
-        //Loading.add();
         Netty.shared().sendPackage(SVRCMD.SearchTreasure, []);
+        return true;
     },
 
     // 攻城
@@ -18030,6 +18128,799 @@ MineralItemRender.foe_group_name = "";   // 敌方公会名
 
 
 } catch (e) { console.error("[nrpatch] src/modules/mineral/MineralItemRender.js", e); }
+;/* ==== src/modules/mineral/MineralTeamSet.js (patches) ==== */
+try {
+/**
+ * Created by Administrator on 2014/10/9.
+ */
+
+var MineralTeamSet = BaseLayer.extend({
+
+    bg: null,
+    _type: 0,              // 选择类型
+    _hold: 0,              // 占领类型
+    _page: 0,              // 当前页
+    _parcent: null,        // 父级
+
+    _select: 0,            // 当前选中页签
+    sprite_select: null,   // 页签选中时，加一层图在上面
+    container: null,
+    scrollView: null,      // 所有忍者列表
+    armyScrollView: null,  // 准备战斗队伍列表
+    gap: 30,               // 滚动条各元素间距
+    iconHero: null,
+    army_index: 0,         // 已进战斗队伍的个数
+
+    army_bg: null,
+    army_arr: null,        // 准备战斗队伍
+    hero_arr: null,        // 所获得的hero(根据页签变化)
+
+    _data: null,
+    _groupHires: null,
+    atkGroup: null,          // 攻击阵容
+    allmonsters: null,
+    bmlist: null,
+
+    tabName: null,
+    seed: 0,
+    _nrFight: 0,          // [Ninja Rebirth] khóa nút đánh: 0 rảnh | 1 đã gửi BeforePlunderTreasure | 2 đang vào trận
+
+    ctor: function(type, hold, page, parcent, army_arr, data) {
+        this._super();
+
+        //tabName:["全部", "前排", "中排", "后排"],
+        this.tabName = [LANSTR.PkTeamSet_tabName01, LANSTR.PkTeamSet_tabName02, LANSTR.PkTeamSet_tabName03, LANSTR.PkTeamSet_tabName04];
+        this._type = type;
+        this._hold = hold;
+        this._page = page;
+        this._data = data;
+        this._parcent = parcent;
+        this.army_index = 0;
+        this.army_arr = [];
+
+        if (type == MineralData.TYPE_PLUNDER)    // 抢夺增加佣兵列
+        {
+            this._groupHires = army_arr;
+            this.tabName.push(LANSTR.FightEmbattleView_tabName05);
+
+            var arr = gameArmy.mineral_str.split(",");
+            for (var i in arr)
+            {
+                var id = Number(arr[i]);
+                for (var j in gamePlayer.getHeros)
+                {
+                    if (id == gamePlayer.getHeros[j].id)
+                        this.army_arr.push(gamePlayer.getHeros[j]);
+                }
+            }
+
+            this.army_index = this.army_arr.length;
+        }
+        else if (army_arr)
+        {
+            for (var i in army_arr)
+            {
+                var id = army_arr[i].id;
+                for (var j in gamePlayer.getHeros)
+                {
+                    if (id == gamePlayer.getHeros[j].id)
+                        this.army_arr.push(gamePlayer.getHeros[j]);
+                }
+            }
+
+            this.army_index = this.army_arr.length;
+        }
+
+        this.init_bg();
+
+        this.initNinja();       // 按类型显示忍者
+        this.onArmySort();      // 排序
+        this.updateArmy();      // 显示准备战斗队伍
+
+        // 选中英雄
+        EventDispatcher.shared().addListener(EventConst.chooseHero, function(cmd, data) {
+            this.onChooseHero(data[0]);
+        }, this);
+    },
+
+    init_bg: function() {
+
+        this.bg = NumUnit.initImage(WINSIZE.width / 2 - 50, WINSIZE.height / 2 + 80, MapRes.board_fight_choose, this);
+        NumUnit.initBtnBack(50, WINSIZE.height - 50, this, this.onClose, 2);
+
+        // 准备作战忍者背景图
+        this.army_bg = NumUnit.initImage(WINSIZE.width / 2 - 80, 40, MapRes.board_choosed, this);
+        for (var j = 0; j < 5; j++)
+        {
+            var icon_bg = NumUnit.initImage(this.army_bg.x - 275 + j * 137, 48, UiRes.kuang_ninja, this);
+            icon_bg.setTag(1004 - j);
+            NumUnit.initImage(icon_bg.x, 93, MapRes.board_choosed_frame, this);
+        }
+
+        // 开始战斗按钮
+        var _this = this;
+        var start_btn = null;
+        if (this._type == MineralData.TYPE_HOLD)     // 占领
+        {
+            start_btn = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, this.onSetDefTeam, this);
+            var txt = NumUnit.initLabelYellow(start_btn.width / 2, start_btn.height / 2, start_btn, 24, LANSTR.PkTeamSet_sure);
+        }
+        else if (this._type == MineralData.TYPE_PLUNDER)     // 掠夺
+        {
+            start_btn = new cc.MenuItemImage(MapRes.icon_fight_up, MapRes.icon_fight_down, function() {
+                var len = this.army_arr.length;
+                if (len <= 0)
+                {
+                    NumUnit.prompts(LANSTR.FightEmbattleView_chooseHero);
+                    return;
+                }
+                if (gamePlayer.getHeros.length >= 5)
+                {
+                    if (len < 5 && len > 0)
+                    {
+                        NumUnit.confirm(LANSTR.FightEmbattleView_isgoon, function() {
+                            _this.requestBattle();
+                        });
+                    } else
+                    {
+                        this.requestBattle();
+                    }
+                } else
+                {
+                    this.requestBattle();
+                }
+            }, this);
+        }
+        else            // 攻城
+        {
+            start_btn = new cc.MenuItemImage(MapRes.icon_fight_up, MapRes.icon_fight_down, function() {
+
+            }, this);
+        }
+
+        var menu_start = cc.Menu.create(start_btn);
+        menu_start.x = WINSIZE.width - 130;
+        menu_start.y = 100;
+        this.addChild(menu_start);
+
+        // 页签
+        var table_select = cc.Menu.create();
+        for (var i = 0; i < this.tabName.length; i++)
+        {
+            var btn = new cc.MenuItemImage(resPlist.tap_up, resPlist.tap_up, this.onTableSelect, this);
+            btn.anchorX = 1;
+            btn.x = this.bg.x + this.bg.width / 2 + btn.width - 38;
+            btn.y = this.bg.y + this.bg.height / 2 - 85 * i - 60;
+            btn.tag = Hero.TROOP_ALL + i;
+            NumUnit.initLabelBlack(btn.width - 30, btn.height / 2, btn, Cache.languageConfig.FightEmbattleView_labelSize, this.tabName[i], null, null, 0, 0, 1);   // 页签上的文字
+            table_select.addChild(btn);
+        }
+        table_select.setPosition(0, 0);
+        this.addChild(table_select, 0);
+
+        // 选中页签时加一层假的覆盖其上
+        this.sprite_select = cc.Sprite.create(resPlist.tap_down);
+        this.sprite_select.anchorX = 1;
+        this.sprite_select.x = btn.x;
+        this.sprite_select.y = this.bg.y + this.bg.height / 2 - 85 * (this._select % 1000) - 60;
+        // 页签上的文字
+        this.sprite_select.txt = NumUnit.initLabelBlue(this.sprite_select.width - 30, this.sprite_select.height / 2, this.sprite_select, Cache.languageConfig.FightEmbattleView_labelSize, this.tabName[0], gameColor.brown, null, 0, 0, 1);
+        this.addChild(this.sprite_select, 2);
+    },
+
+    // 按类型显示忍者
+    initNinja: function() {
+
+        // 忍者
+        this.hero_arr = [];
+        var arr_getHero = [];
+        for (var i in gamePlayer.getHeros)
+        {
+            if ((this._select == Hero.TROOP_ALL) || (this._select == gamePlayer.getHeros[i].config.type))
+            {
+                arr_getHero.push(gamePlayer.getHeros[i]);
+            }
+        }
+        for (var i in gamePlayer.getHires)
+        {     // 佣兵
+            if (this._select == Hero.TROOP_HIRE)
+            {
+                arr_getHero.push(gamePlayer.getHires[i]);
+            }
+        }
+
+        // 避免受其他战斗模块选英雄后改变英雄选中状态影响
+        for (var i in arr_getHero)
+        {
+            arr_getHero[i].ischoosed = false;
+            for (var j in this.army_arr)
+            {
+                if (arr_getHero[i].id == this.army_arr[j].id)
+                {
+                    arr_getHero[i].ischoosed = true;
+                }
+            }
+        }
+
+        // 英雄按先品质、后等级、最后id排列
+        arr_getHero.sort(function(a, b) {
+            if (a.quality.quality < b.quality.quality)
+                return 1;
+            else if (a.quality.quality > b.quality.quality)
+                return -1;
+            else
+            {
+                if (a.level < b.level)
+                    return 1;
+                else if (a.level > b.level)
+                    return -1;
+                else
+                {
+                    if (a.config.id < b.config.id)
+                        return -1;
+                    else
+                        return 1;
+                }
+            }
+        });
+
+        // 切换页签时先删除之前的
+        if (this.scrollView)
+        {
+            this.scrollView.removeFromParent();
+            this.scrollView = null;
+        }
+
+        this.scrollView = ccui.ScrollView.create();
+        this.scrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
+        this.scrollView.setTouchEnabled(true);
+        this.scrollView.setSize(cc.size(700, 370));
+        this.scrollView.x = this.bg.x - this.scrollView.width / 2;
+        this.scrollView.y = this.scrollView.height / 2 + 30;
+        this.addChild(this.scrollView);
+
+        var innerWidth = this.scrollView.width;
+
+        if (this._select != Hero.TROOP_HIRE)
+        {
+            var innerHeight = (parseInt(arr_getHero.length / 5) + 1) * (100 + this.gap);
+            this.scrollView.setInnerContainerSize(cc.size(innerWidth, innerHeight));
+
+            for (var j = 0; j < arr_getHero.length; j++)
+            {
+                var item = new MineralTeamItem(arr_getHero[j], this.army_arr, this._type);
+                item.x = innerWidth / 2 - (item.width + this.gap) * (2 - j % 5);
+                item.y = this.scrollView.getInnerContainerSize().height - item.height / 2 - (item.height + this.gap) * parseInt(j / 5) - this.gap / 2;
+                this.hero_arr.push(item);
+                this.scrollView.addChild(this.hero_arr[j]);
+            }
+        }
+        else    // 佣兵页签时
+        {
+            var innerHeight = (parseInt(arr_getHero.length / 3) + 1) * (240 + this.gap);
+            this.scrollView.setInnerContainerSize(cc.size(innerWidth, innerHeight));
+
+            for (var j = 0; j < arr_getHero.length; j++)
+            {
+                var item = new MineralMercenaryItemRender(arr_getHero[j], this.army_arr, this._groupHires);
+                item.x = innerWidth / 2 - (item.width + this.gap) * (1 - j % 3);
+                item.y = this.scrollView.getInnerContainerSize().height - item.height / 2 - (item.height + this.gap) * parseInt(j / 3) - this.gap / 2;
+                this.hero_arr.push(item);
+                this.scrollView.addChild(this.hero_arr[j]);
+            }
+        }
+
+    },
+
+    // 选择页签
+    onTableSelect: function(btn) {
+        if (this._select == btn.tag)
+            return;
+        this._select = btn.tag;
+
+        if (this._select == Hero.TROOP_HIRE && this._groupHires == null)
+        {
+            EventDispatcher.shared().addListener(SVRCMD.GetGroupHires, function(cmd, data) {
+                EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.GetGroupHires);
+                Loading.remove();
+                var errorcode = pkgReader.getPkgError(data);
+                if (errorcode)
+                {
+                    return;
+                }
+
+                for (var i = 0; i < data.data.hires.length; i++)
+                {
+                    data.data.hires[i].heroObj = JSON.parse(data.data.hires[i].hero);
+                    data.data.hires[i].maxhp = data.data.hires[i].heroObj.hp;
+                }
+
+                gamePlayer.init_getHires(data.data.hires);
+                this._groupHires = data.data.hires;
+
+                this.initNinja();
+                this.sprite_select.y = this.bg.y + this.bg.height / 2 - 85 * (this._select) - 60;
+                this.sprite_select.txt.setString(this.tabName[this._select]);
+                cc.log("切页" + btn.tag);
+            }, this);
+
+            Loading.add(LANSTR.Loading_txt3, 0.1);
+            Netty.shared().sendPackage(SVRCMD.GetGroupHires, []);
+
+            return;
+        }
+
+        this.initNinja();
+        this.sprite_select.y = this.bg.y + this.bg.height / 2 - 85 * (this._select) - 60;
+        this.sprite_select.txt.setString(this.tabName[this._select]);
+        cc.log("切页" + btn.tag);
+    },
+
+    // 更新战斗队伍
+    updateArmy: function() {
+
+        if (this.armyScrollView)
+            this.armyScrollView.removeFromParent();
+
+        this.armyScrollView = ccui.ScrollView.create();
+        this.armyScrollView.setDirection(ccui.ScrollView.DIR_HORIZONTAL);
+        this.armyScrollView.setTouchEnabled(true);
+        this.armyScrollView.setAnchorPoint(cc.p(0, 0));
+        this.armyScrollView.setSize(cc.size(750, 180));
+        this.armyScrollView.setPosition(this.army_bg.x - this.army_bg.width / 2 + 30, this.army_bg.y - 35);
+        this.addChild(this.armyScrollView);
+
+        var innerWidth = this.armyScrollView.width;
+        var innerHeight = this.armyScrollView.height;
+        this.armyScrollView.setInnerContainerSize(cc.size(innerWidth, innerHeight));
+
+        for (var i = 0; i < this.army_arr.length; i++)
+        {
+            var frame = this.getChildByTag(1000 + i);
+            var item = new FightArmyHeroItem(this.army_arr, i);
+            item.setAnchorPoint(cc.p(0, 0.5));
+            item.x = 8 + (4 - i) * 137;
+            item.y = this.armyScrollView.height / 2
+            this.armyScrollView.addChild(item);
+        }
+    },
+
+    // 选择忍者
+    onChooseHero: function(data) {
+        for (var i in this.army_arr)
+        {
+            if (data.id <= Hero.Hire_ID_BASE)   // 选择自己英雄
+            {
+                if (this.army_arr[i].id == data.id && this.army_arr[i].id <= Hero.Hire_ID_BASE)    // 选择相同忍者
+                {
+                    // 从战斗队伍飞到选择区域
+                    this.flyBackEffect(data);
+                    return;
+                }
+                else if (this.army_arr[i].config.id == data.config.id && this.army_arr[i].id > Hero.Hire_ID_BASE)
+                {
+                    NumUnit.prompts(LANSTR.FightEmbattleView_notongshishangchang);
+                    return;
+                }
+            }
+            else        // 选择佣兵
+            {
+                if (this.army_arr[i].id != data.id && this.army_arr[i].id > Hero.Hire_ID_BASE)
+                {
+                    NumUnit.prompts(LANSTR.FightEmbattleView_zhinengonly);
+                    return;
+                }
+                if (this.army_arr[i].config.id == data.config.id && this.army_arr[i].id <= Hero.Hire_ID_BASE)
+                {
+                    NumUnit.prompts(LANSTR.FightEmbattleView_notongshishangchang);
+                    return;
+                }
+                else if (this.army_arr[i].id == data.id && this.army_arr[i].id > Hero.Hire_ID_BASE)    // 选择相同忍者
+                {
+                    // 从战斗队伍飞到选择区域
+                    this.flyBackEffect(data);
+                    return;
+                }
+            }
+        }
+
+        if (this.army_index >= 5)   // 战斗队伍已满
+            return;
+
+        data.ischoosed = true;
+        this.army_arr.push(data);
+        this.onArmySort();
+        EventDispatcher.shared().dispatchEvent(EventConst.updateHeroChoosedStatus, [data]);
+
+        this.army_index++;
+
+        // 忍者飞到战斗队伍效果
+        this.enterArmyEffect(data);
+    },
+
+    // 忍者飞到战斗队伍效果
+    enterArmyEffect: function(data) {
+        // 计算出起始点
+        var obj = null;
+        for (var i in this.hero_arr)
+        {
+            if (data.id == this.hero_arr[i]._hero.id)
+            {
+                obj = this.hero_arr[i];
+            }
+        }
+        var star_pos = obj.convertToWorldSpaceAR(cc.p(0.5, 0.5));
+        var icon_id = Hero.getHeroAwakenIconId(data);
+        var img = NumUnit.initImageTwo(star_pos.x, star_pos.y, "#head_" + icon_id + ".jpg", "#head_quality_" + data.quality.quality + ".png", this, 10);
+        var icon_lv = NumUnit.initImage(10, 10, UiRes.team_level, img, 1);
+        var txt_lv = NumUnit.initLabel(icon_lv.width / 2, icon_lv.height / 2, icon_lv, 26, data.level);
+        icon_lv.scale = 0.8;
+        if (data.id > Hero.Hire_ID_BASE)
+        {
+            NumUnit.initImage(icon_lv.x, img.height - 10, UiRes.icon_hire, img, 1);
+        }
+
+        var index = null;
+        for (var i in this.army_arr)
+        {
+            if (this.army_arr[i].id == data.id)
+            {
+                index = i;
+            }
+        }
+
+        // 计算出终点
+        var _this = this;
+        var end_pos = { x: this.army_bg.x - 275 + (4 - index) * 137, y: 93 };
+        var action = cc.moveTo(0.15, cc.p(end_pos.x, end_pos.y));
+        img.runAction(cc.sequence(action, cc.callFunc(function() {
+            img.removeFromParent();
+            img = null;
+
+            _this.updateArmy();
+            //            EventDispatcher.shared().dispatchEvent(EventConst.updateHeroChoosedStatus, [data]);
+        }, this)));
+    },
+
+    // 从战斗队伍飞到选择区域
+    flyBackEffect: function(data) {
+        // 起始点
+        var index = null;
+        for (var i in this.army_arr)
+        {
+            if (this.army_arr[i].config.id == data.config.id)
+            {
+                index = i;
+            }
+        }
+        var star_pos = { x: this.army_bg.x - 275 + (4 - index) * 137, y: 93 };
+        var icon_id = Hero.getHeroAwakenIconId(data);
+        var img = NumUnit.initImageTwo(star_pos.x, star_pos.y, "#head_" + icon_id + ".jpg", "#head_quality_" + data.quality.quality + ".png", this, 10);
+        img.setCascadeOpacityEnabled(true);
+        var icon_lv = NumUnit.initImage(10, 10, UiRes.team_level, img, 1);
+        icon_lv.setCascadeOpacityEnabled(true);
+        var txt_lv = NumUnit.initLabel(icon_lv.width / 2, icon_lv.height / 2, icon_lv, 26, data.level);
+        icon_lv.scale = 0.8;
+        if (data.id > Hero.Hire_ID_BASE)
+        {
+            NumUnit.initImage(icon_lv.x, img.height - 10, UiRes.icon_hire, img, 1);
+        }
+
+        // 获取完起始点后更新作战队伍
+        this.army_index--;
+        data.ischoosed = false;
+        for (var i in this.army_arr)
+        {
+            if (this.army_arr[i].id == data.id)
+            {
+                this.army_arr.splice(i, 1);
+            }
+        }
+        this.onArmySort();
+        this.updateArmy();
+        EventDispatcher.shared().dispatchEvent(EventConst.updateHeroChoosedStatus, [data]);
+
+        // 终点
+        var obj = null;
+        var end_pos = null;
+        for (var i in this.hero_arr)
+        {
+            if (this.hero_arr[i]._hero.config.id == data.id)
+            {
+                obj = this.hero_arr[i];
+            }
+        }
+        if (obj)
+            end_pos = obj.convertToWorldSpaceAR(cc.p(0.5, 0.5));
+        else
+            end_pos = { x: WINSIZE.width / 2, y: WINSIZE.height / 2 };
+
+        var action = cc.moveTo(0.3, cc.p(end_pos.x, end_pos.y));
+        var action1 = cc.fadeOut(0.15);
+        img.runAction(action1);
+        img.runAction(cc.sequence(action, cc.callFunc(function() {
+            img.removeFromParent();
+            img = null;
+        }, this)));
+    },
+
+    // 战斗队伍忍者排序
+    onArmySort: function() {
+        this.army_arr.sort(function(a, b) {
+            if (Config.skill[a.config.id].getValByKey("target_point") > Config.skill[b.config.id].getValByKey("target_point"))
+            {
+                return 1;
+            } else if (Config.skill[a.config.id].getValByKey("target_point") < Config.skill[b.config.id].getValByKey("target_point"))
+            {
+                return -1;
+            } else
+            {
+                return a.config.id - b.config.id;
+            }
+        });
+    },
+
+
+    // 设置防守阵容（占领）
+    onSetDefTeam: function() {
+        if (this.army_arr.length <= 0)
+        {
+            NumUnit.prompts(LANSTR.PkTeamSet_choosehero);
+            return;
+        }
+
+        // 调整队伍时不刷新页面
+        if (this._page != null)      // 占领
+        {
+            // 设置占领队伍
+            EventDispatcher.shared().addListener(SVRCMD.DugTreasure, function(cmd, data) {
+                EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.DugTreasure);
+                Loading.remove();
+                var errorcode = pkgReader.getPkgError(data);
+                if (errorcode)
+                {
+                    return;
+                }
+
+                var vo = new PlunderVo(data.data["treasure"]);
+                //vo.type = MineralData.TYPE_HOLD;
+
+                EventDispatcher.shared().dispatchEvent(EventConst.updateMineral, [this._page, vo]);
+
+                var txt_0 = null;
+                var txt_1 = null;
+                var txt_2 = null;
+                var icon_1 = null;
+                var icon_2 = null;
+
+                var node = cc.Node.create();
+                node.anchorX = node.anchorY = 0.5;
+
+                if (vo.types == MineralData.HOLD_CUN)
+                {
+                    txt_0 = NumUnit.initLabel(0, 60, node, 30, LANSTR.Mineral_holdcun);
+                    txt_1 = NumUnit.initLabel(0, 20, node, 30, LANSTR.Mineral_everyhourget, null, null, 0, 0, 0);
+                    icon_1 = NumUnit.initImage(txt_1.x + txt_1.getContentSize().width + 30, txt_1.y, UiRes.icon_gold, node);
+                    icon_1.scale = 0.65;
+                    txt_2 = NumUnit.initLabel(icon_1.x + 30, icon_1.y, node, 30, MineralData.getCunRes(vo.player_lv), null, null, 0, 0, 0);
+                }
+                else if (vo.types == MineralData.HOLD_GANG)
+                {
+                    txt_0 = NumUnit.initLabel(0, 60, node, 30, LANSTR.Mineral_holdgang);
+                    txt_1 = NumUnit.initLabel(0, 20, node, 30, LANSTR.Mineral_everyhourget, null, null, 0, 0, 0);
+                    icon_1 = NumUnit.initImageTwo(txt_1.x + txt_1.getContentSize().width + 30, txt_1.y, "#item_1002.jpg", "#item_frame_2.png", node);
+                    icon_1.scale = 0.4;
+                    txt_2 = NumUnit.initLabel(icon_1.x + 30, icon_1.y, node, 30, MineralData.getGangRes(vo.player_lv), null, null, 0, 0, 0);
+                }
+                else if (vo.types == MineralData.HOLD_LIN)
+                {
+                    txt_0 = NumUnit.initLabel(0, 60, node, 30, LANSTR.Mineral_holdlin);
+                    txt_1 = NumUnit.initLabel(0, 20, node, 30, LANSTR.Mineral_everyhourget, null, null, 0, 0, 0);
+                    icon_1 = NumUnit.initImageTwo(txt_1.x + txt_1.getContentSize().width + 30, txt_1.y, "#item_6001.jpg", "#item_frame_2.png", node);
+                    icon_1.scale = 0.4;
+                    txt_2 = NumUnit.initLabel(icon_1.x + 30, icon_1.y, node, 30, MineralData.getLinRes(vo.player_lv), null, null, 0, 0, 0);
+                }
+
+                icon_2 = NumUnit.initImage(txt_2.x + txt_2.getContentSize().width + 40, icon_1.y, UiRes.icon_money, node);
+                icon_2.scale = 0.65;
+                var txt_3 = NumUnit.initLabel(icon_2.x + 25, icon_2.y, node, 30, MineralData.getStone(), null, null, 0, 0, 0);
+
+
+                var icon_3 = NumUnit.initImage(txt_3.x + txt_3.getContentSize().width + 40, icon_1.y, "#icon_money2.png", node);
+                icon_3.scale = 0.65;
+                NumUnit.initLabel(icon_3.x + 25, icon_3.y, node, 30, 1, null, null, 0, 0, 0);
+
+                node.setContentSize(txt_1.getContentSize().width + txt_2.getContentSize().width + txt_3.getContentSize().width + 160 + 35, 80);
+                txt_0.x = node.width / 2;
+                NumUnit.promptsNode(node);
+
+                this._parcent.removeFromParent();
+                this.onClose();
+            }, this);
+
+            var str = "";
+            for (var i in this.army_arr)
+            {
+                if (i == (this.army_arr.length - 1))
+                    str += this.army_arr[i].id;
+                else
+                    str += this.army_arr[i].id + ",";
+            }
+
+            Loading.add();
+            Netty.shared().sendPackage(SVRCMD.DugTreasure, [this._hold, str]);
+        }
+        else        // 更改队伍
+        {
+            // 更改占领队伍
+            EventDispatcher.shared().addListener(SVRCMD.ResetTreasureLinneup, function(cmd, data) {
+                EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.ResetTreasureLinneup);
+                var errorcode = pkgReader.getPkgError(data);
+                if (errorcode)
+                {
+                    Loading.remove();
+                    return;
+                }
+
+                Netty.shared().sendPackage(SVRCMD.PlayerTreasure, []);
+            }, this);
+
+            // 更新 所有防守的英雄
+            EventDispatcher.shared().addListener(SVRCMD.PlayerTreasure, function(cmd, data) {
+                EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.PlayerTreasure);
+                Loading.remove();
+                var errorcode = pkgReader.getPkgError(data);
+                if (errorcode)
+                {
+                    return;
+                }
+                MineralData.heros = [];
+                var treasures = data.data["treasures"];
+                for (var i in treasures)
+                {
+                    var vo = new PlunderVo(treasures[i]);
+                    MineralData.heros = MineralData.heros.concat(vo.hero_ids);
+                }
+
+                this._parcent.removeFromParent();
+                this.onClose();
+            }, this);
+
+            var str = "";
+            for (var i in this.army_arr)
+            {
+                if (i == (this.army_arr.length - 1))
+                    str += this.army_arr[i].id;
+                else
+                    str += this.army_arr[i].id + ",";
+            }
+
+            Loading.add();
+            Netty.shared().sendPackage(SVRCMD.ResetTreasureLinneup, [this._data.id, str]);
+        }
+    },
+
+    /**
+     * 申请战斗
+     */
+    // [Ninja Rebirth 2026-12-27] bấm đúp nút đánh: lần 2 tạo lại bmlist (mất mã trận) + gửi thêm lệnh (trừ thêm lượt) -> đánh xong báo
+    // "Server sai", mất thưởng. Khóa từ lần bấm đầu; server báo lỗi / mất kết nối thì mở lại.
+    requestBattle: function() {
+        if (this._nrFight) return;
+        SoundManager.playEffect(res.battleStartBgm);
+
+        this.atkGroup = [];
+        var heroids = [];
+        var uid = 0;
+        var hire_key = "";  // 佣兵
+        // 我方阵容
+        // sortByHeroId(this.army_arr)
+        for (var i = 0; i < this.army_arr.length; i++)
+        {
+            var bu = new BattleUnit(this.army_arr[i], this.army_arr[i].maxhp, 0);
+            bu.id = ++uid;
+            this.atkGroup.push(bu);
+            if (this.army_arr[i].id > Hero.Hire_ID_BASE)
+            {  // 判断是否有佣兵
+                hire_key = Math.floor(this.army_arr[i].id / Hero.Hire_ID_BASE) + "_" + this.army_arr[i].config.id;
+                continue;
+            }
+            heroids.push(this.army_arr[i].config.id);
+        }
+
+        // 敌方阵容
+        var defHeros = this._data.heros;
+        this.allmonsters = [];
+        this.bmlist = [];
+
+        var bm = new BattleModle();
+        bm.attackGroup = this.atkGroup;
+        bm.attackGroupBackup = this.atkGroup.slice(0);
+        for (var k = 0; k < defHeros.length; k++)
+        {
+            var mu = new BattleUnit(defHeros[k], defHeros[k].maxhp, 0);
+            mu.id = ++uid;
+            mu.isMonster = true;
+            mu.isboss = false;
+            bm.defenceGroup.push(mu);
+            this.allmonsters.push(mu);
+        }
+
+        collectBattleModel(bm)
+        this.bmlist.push(bm);
+
+        this._nrFight = 1;
+        EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.Disconnected);
+        EventDispatcher.shared().addListener(SVRCMD.Disconnected, function() {
+            if (this._nrFight == 1) this._nrFight = 0;
+        }, this);
+        EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.BeforePlunderTreasure);   // còn sót từ lần gửi bị mất kết nối
+        EventDispatcher.shared().addListener(SVRCMD.BeforePlunderTreasure, function(cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, cmd);
+            Loading.remove();
+            var errorcode = pkgReader.getPkgError(data);
+            if (errorcode)
+            {
+                this._nrFight = 0;
+                return;
+            }
+
+            this._nrFight = 2;
+            this.signCode = data.data["sign"];
+            this.seed = data.data["seed"]
+            this.bmlist[0].signCode = this.signCode;
+
+            var str = "";
+            for (var i in this.army_arr)
+            {
+                if (i == (this.army_arr.length - 1))
+                    str += this.army_arr[i].id;
+                else
+                    str += this.army_arr[i].id + ",";
+            }
+            EventDispatcher.shared().dispatchEvent(EventConst.updateMineralArmy, [str]);
+
+            this.onStart();
+        }, this);
+
+        Loading.add();
+        Netty.shared().sendPackage(SVRCMD.BeforePlunderTreasure, [this._data.player_id, this._data.id, heroids.join(","), hire_key]);
+    },
+
+    // 开始战斗
+    onStart: function() {
+        MineralData.PlunderData = this._data;
+        MineralData.PlunderData.plunder_time = parseInt(Cache.getServerTime() / 1000);
+        var bglist = Cache.mineBg;
+        var resources = NumUnit.prepareLoadingRes(this.bmlist);
+        resources = resources.concat(res_fight);
+        resources = resources.concat(bglist);
+
+        var _this = this;   // MAYBE LEAK
+        Loading.loadRes(resources, function() {
+            if (!checkBattleModel(_this.bmlist))
+            {
+                return
+            }
+
+            var fs = new FightScene();
+            fs.setBattleData([bglist], _this.bmlist, _this.signCode, false, true, true, _this.seed);
+            cc.director.runScene(fs);
+        });
+    },
+
+    onExit: function() {
+        for (var i = 0; i < this.hero_arr.length; i++)
+        {
+            this.hero_arr[i]._hero.ischoosed = false;
+        }
+        EventDispatcher.shared().removeListenerByDelgate(this);
+        this._super();
+    }
+});
+
+
+} catch (e) { console.error("[nrpatch] src/modules/mineral/MineralTeamSet.js", e); }
 ;/* ==== src/modules/chat/ChatContentItemRender.js (patches) ==== */
 try {
 /**
@@ -21453,10 +22344,32 @@ var ShopNinja = BaseLayer.extend({
         this.selectedLabel.setLocalZOrder(6);
     },
 
+    // [NR] cấp đội mở tab cửa hàng `type` (0 = mọi cấp)
+    nrOpenLv:function(type) {
+        switch(type) {
+            case ShopType.SHOP_MYSTERY: return ConfigGlobalVar.MYSTERY_SHOP_OPEN_LV;
+            case ShopType.SHOP_LIUDAO: return ConfigGlobalVar.LIUDAO_SHOP_OPEN_LV;
+            case ShopType.SHOP_PK: return ConfigGlobalVar.ARENA_OPEN_LV;
+            case ShopType.SHOP_WAR: return ConfigGlobalVar.NINJA_FIGHT_OPEN_LV;
+            case ShopType.SHOP_UNION: return ConfigGlobalVar.GROUP_OPEN_LV;
+            case ShopType.SHOP_SHADOW: return ConfigGlobalVar.DARK_ARENA_OPEN_LV;
+            case ShopType.SHOP_CS_SHADOW: return ConfigGlobalVar.CS_DARK_ARENA_OPEN_LV;
+            case ShopType.SHOP_CS_UNION: return ConfigGlobalVar.GROUP_OPEN_LV;
+        }
+        return 0;
+    },
+
     // 选择页签
     onTableSelect:function(btn) {
         if(this._select == btn.tag)
             return ;
+        // [NR] Kiểm cấp TRƯỚC khi đổi tab: bản gốc đổi shop_type rồi mới báo thiếu cấp -> màn hình vẫn là shop cũ nhưng làm mới xong lại tải hàng
+        // của shop kia (mất KC, shop đứng yên), mua hàng thì gửi sai loại shop (2026-12-24)
+        var need = this.nrOpenLv(this.shopList[btn.tag] + 1);
+        if(gamePlayer.team_lv < need) {
+            NumUnit.prompts(LANSTR.teamlevelto + need + LANSTR.jiopen);
+            return;
+        }
         this._select = btn.tag;
 
         // 商店类型 ID 重定义
@@ -21466,60 +22379,28 @@ var ShopNinja = BaseLayer.extend({
             this.shop_id = ConfigGoods2.ID_SHOP_NINJA;
         }
         else if(this.shop_type == ShopType.SHOP_MYSTERY) {
-            if(gamePlayer.team_lv < ConfigGlobalVar.MYSTERY_SHOP_OPEN_LV) {
-                NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.MYSTERY_SHOP_OPEN_LV + LANSTR.jiopen);
-                return;
-            }
             this.shop_id = ConfigGoods2.ID_SHOP_MYSTERY;
         }
         else if(this.shop_type == ShopType.SHOP_LIUDAO) {
-            if(gamePlayer.team_lv < ConfigGlobalVar.LIUDAO_SHOP_OPEN_LV) {
-                NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.LIUDAO_SHOP_OPEN_LV + LANSTR.jiopen);
-                return;
-            }
             this.shop_id = ConfigGoods2.ID_SHOP_LIUDAO;
         }
         else if(this.shop_type == ShopType.SHOP_PK) {
-            if(gamePlayer.team_lv < ConfigGlobalVar.ARENA_OPEN_LV) {
-                NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.ARENA_OPEN_LV + LANSTR.jiopen);
-                return;
-            }
             this.shop_id = ConfigGoods2.ID_SHOP_PK;
         }
         else if(this.shop_type == ShopType.SHOP_WAR) {
-            if(gamePlayer.team_lv < ConfigGlobalVar.NINJA_FIGHT_OPEN_LV) {
-                NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.NINJA_FIGHT_OPEN_LV + LANSTR.jiopen);
-                return;
-            }
             this.shop_id = ConfigGoods2.ID_SHOP_WAR;
         }
         else if(this.shop_type == ShopType.SHOP_UNION) {
-            if(gamePlayer.team_lv < ConfigGlobalVar.GROUP_OPEN_LV) {
-                NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.GROUP_OPEN_LV + LANSTR.jiopen);
-                return;
-            }
             this.shop_id = ConfigGoods2.ID_SHOP_UNION;
         }
         else if(this.shop_type == ShopType.SHOP_SHADOW)
         {
-            if(gamePlayer.team_lv < ConfigGlobalVar.DARK_ARENA_OPEN_LV) {
-                NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.DARK_ARENA_OPEN_LV + LANSTR.jiopen);
-                return;
-            }
             this.shop_id = ConfigGoods2.ID_SHOP_SHADOW;
         }
         else if(this.shop_type == ShopType.SHOP_CS_SHADOW)
         {
-            if(gamePlayer.team_lv < ConfigGlobalVar.CS_DARK_ARENA_OPEN_LV) {
-                NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.CS_DARK_ARENA_OPEN_LV + LANSTR.jiopen);
-                return;
-            }
             this.shop_id = ConfigGoods2.ID_CS_SHOP_SHADOW;
         }else if(this.shop_type == ShopType.SHOP_CS_UNION) {
-            if(gamePlayer.team_lv < ConfigGlobalVar.GROUP_OPEN_LV) {
-                NumUnit.prompts(LANSTR.teamlevelto + ConfigGlobalVar.GROUP_OPEN_LV + LANSTR.jiopen);
-                return;
-            }
             this.shop_id = ConfigGoods2.ID_SHOP_CS_UNION;
         }
 
@@ -21633,7 +22514,7 @@ var ShopNinja = BaseLayer.extend({
         var len = this.shopItems.length;
         if(len <= 0)
             return ;
-        var all_itemW = (this._itemW + this.gap) * Math.ceil(len/2) - this.gap;      // 全部 honors 的总高度
+        var all_itemW = (this._itemW + this.gap) * Math.ceil(len/2) - this.gap + 20;   // [NR] +20: lề 10 hai bên, thẻ cuối không bị cắt
         if(all_itemW < this.scroll_W)
             all_itemW = this.scroll_W;
 
@@ -21706,6 +22587,7 @@ ShopType.SHOP_CS_UNION = 10;         // 跨服工会商店
 } catch (e) { console.error("[nrpatch] src/modules/shop/ShopNinja.js", e); }
 ;/* ==== src/modules/shop/ShopBoRen.js (patches) ==== */
 try {
+var NR_T = (typeof NR_T != "undefined") ? NR_T : function(s) { return (typeof LANSTR != "undefined" && LANSTR && LANSTR.NR_TR && LANSTR.NR_TR[s]) || s; };   // [Ninja Rebirth] dịch chữ viết cứng (en.json NR_TR)
 /**
  * Created by WHK on 2016/2/29.
  */
@@ -21719,34 +22601,97 @@ var ShopBoRen = BaseLayer.extend({
     },
 
     addRes: function() {
-        this._super(res_shop_ninja);
+        this._super(res_shop_ninja.concat(res_shop_stone));   // [NR] thêm pay.plist: đồng Ryo + nút giá
     },
+
+    // [NR] 2 tab (người dùng chọn 2026-12-29): 0 = Shop Giới Hạn (rương Ryo, BE shop/limitShop.js), mọi cấp; 1 = Shop Boruto (đổi hồn), cấp 90
+    OPEN_LV: 90,   // khớp BE soulShop.js OPEN_LV: chưa đủ cấp thì KHÔNG được gửi lệnh đổi hồn (server ghi vi phạm)
+    _tab: 0,
 
     initLayer: function () {
         this._super();
 
+        if(WINSIZE.width < 1085)
+            this.scale = WINSIZE.width / 1085;
+
+        var on = function(cmd, fn) { EventDispatcher.shared().addListener(cmd, fn, this); }.bind(this);
+        on(SVRCMD.GetSoulShopInfo, this.onSoulData);
+        on('SoulShopRefresh', this.onSoulData);
+        on('LimitShopInfo', this.onLimitData);
+        on('LimitShopBuy', this.onLimitData);
+
         this.initBg();
+        this.initTabs();
+        NumUnit.initBtnClose(this._bg.x + this._bg.width/2 - 10, this._bg.y + this._bg.height/2 - 10, this, this.onClose, 2);
+        this.load();
+    },
 
-        // 获取魂魄商店信息
-        EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.GetSoulShopInfo);
-        EventDispatcher.shared().addListener(SVRCMD.GetSoulShopInfo, function(cmd, data) {
-            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.GetSoulShopInfo);
-            Loading.remove();
-            var errorcode = pkgReader.getPkgError(data);
-            if (errorcode) {
-                return;
-            }
-
-            this.initItems(data.data);
-        }, this);
-
+    load: function() {
         Loading.add();
-        var playerId = (typeof gamePlayer !== "undefined" && gamePlayer && gamePlayer.id) ? gamePlayer.id : 0;
-        Netty.shared().sendPackage(SVRCMD.GetSoulShopInfo, [playerId]);
+        if(this._tab == 0) {
+            Netty.shared().sendPackage('LimitShopInfo', []);
+        } else {
+            var playerId = (typeof gamePlayer !== "undefined" && gamePlayer && gamePlayer.id) ? gamePlayer.id : 0;
+            Netty.shared().sendPackage(SVRCMD.GetSoulShopInfo, [playerId]);
+        }
+    },
+
+    // tab gỗ bên trái, cùng vị trí / ảnh với màn Cửa hàng (ShopNinja.initTab)
+    initTabs: function() {
+        if(this._tabs) this._tabs.removeFromParent();
+        var box = this._tabs = new cc.Node();
+        this.addChild(box, 0);
+        var names = [NR_T('Shop Giới Hạn'), NR_T('Shop Boruto')];
+        for(var i = 0; i < names.length; i++) {
+            var on = i == this._tab, x = this._bg.x - 510, y = this._bg.y + this._bg.height/2 - 63 - 77 * i;
+            var btn = NumUnit.initButtonUI(on ? resPlist.hire_tap_down : resPlist.hire_tap_up, on ? resPlist.hire_tap_down : resPlist.hire_tap_up, this.onTab, this);
+            btn.scaleX = -1;
+            btn.setPosition(x, y);
+            btn.tag = i;
+            box.addChild(btn, on ? 2 : 1);
+            NumUnit.initLabelBlack(x - 5, y, box, Cache.languageConfig.ShopNinja_labelSize, names[i], on ? gameColor.gold2 : null, null, 110).setLocalZOrder(4);
+        }
+    },
+
+    onTab: function(btn) {
+        if(btn.tag == this._tab) return;
+        if(btn.tag == 1 && gamePlayer.team_lv < this.OPEN_LV) {
+            NumUnit.prompts(LANSTR.teamlevelto + this.OPEN_LV + LANSTR.jiopen);
+            return;
+        }
+        this._tab = btn.tag;
+        this.initTabs();
+        this.initBg();
+        this.load();
+    },
+
+    // GetSoulShopInfo / SoulShopRefresh
+    onSoulData: function(cmd, pkg) {
+        Loading.remove();
+        if(pkgReader.getPkgError(pkg) || this._tab != 1) return;
+        this._refresh = pkg.data.refresh || null;
+        this.initBg();   // vẽ lại từ đầu: bỏ rương cũ
+        this.initItems(pkg.data);
+        if(cmd == 'SoulShopRefresh') NumUnit.prompts(NR_T('Đã làm mới'));
+    },
+
+    onRefresh: function() {
+        var r = this._refresh;
+        if(!r) return;
+        var price = r.prices[r.used];
+        if(!price) { NumUnit.prompts(NR_T('Hôm nay đã hết lượt làm mới')); return; }
+        if(gamePlayer.stone < price) { NumUnit.prompts(LANSTR.stone + LANSTR.ShopNinja_buzu); return; }
+        var self = this;
+        NumUnit.confirm(NR_T('Làm mới để có lại ') + r.buys + NR_T(' lượt đổi, tốn ') + price + ' ' + LANSTR.stone + '?\n' + NR_T('Hôm nay đã làm mới: ') + r.used + '/' + r.prices.length, function() {
+            if(!self.isRunning() || self._tab != 1) return;
+            Loading.add();
+            Netty.shared().sendPackage('SoulShopRefresh', []);
+        });
     },
 
     initBg: function() {
-        var bg = this._bg = NumUnit.initImage(WINSIZE.width / 2, WINSIZE.height/2 - 60, resPlist.shop_ninja_bg, this, 1);
+        if(this._bg) this._bg.removeFromParent();
+        var bg = this._bg = NumUnit.initImage(WINSIZE.width / 2 + 40, WINSIZE.height/2 - 60, resPlist.shop_ninja_bg, this, 1);
 
         this._speak_bg = cc.Scale9Sprite.createWithSpriteFrameName("shop_talk_bg.png", cc.rect(50, 10, 70, 30));
         this._txt_speak = NumUnit.initLabel(25, 30, this._speak_bg, 24, LANSTR.ShopNinja_yishouwan, null, null, 500,0,0);
@@ -21760,12 +22705,10 @@ var ShopBoRen = BaseLayer.extend({
         this._txt_speak.setOpacity(0);
         bg.addChild(this._speak_bg, 2);
 
-        NumUnit.initBtnClose(bg.x + bg.width/2 - 10, bg.y + bg.height/2 - 10, this, this.onClose, 1);
-
         var title = NumUnit.initImage(bg.width/2, bg.height+35, resPlist.shop_title_floor, bg);
         NumUnit.initImage(title.width / 2, 45, resPlist.shop_boren, title);
         var tips_hei = NumUnit.initImage(bg.width/2, bg.height - 50, resPlist.shop_tips_hei, bg);
-        NumUnit.initLabel(tips_hei.width/2, tips_hei.height / 2, tips_hei, 24, LANSTR.ShopNinja_update24, gameColor.gold);
+        NumUnit.initLabel(tips_hei.width/2, tips_hei.height / 2, tips_hei, 24, this._tab == 0 ? NR_T('Mỗi ngày chỉ mua được 1 rương') : LANSTR.ShopNinja_update24, gameColor.gold);
 
         var btn_head = new cc.MenuItemImage(resPlist.shop_boren_head, resPlist.shop_boren_head, this.toSpeak, this);
         btn_head.setPosition(120, bg.height+30);
@@ -21773,6 +22716,100 @@ var ShopBoRen = BaseLayer.extend({
         var menu = cc.Menu.create(btn_head);
         menu.setPosition(0, 0);
         bg.addChild(menu, 1);
+
+        if(this._tab == 0) {   // [NR] số dư Ryo
+            NumUnit.initImage(708, bg.height - 50, '#pay_ryo.png', bg).setScale(0.7);
+            this._txt_ryo = NumUnit.initLabel(730, bg.height - 50, bg, 24, NR_RYO_UI.fmt(gamePlayer.ryo), null, null, 0,0,0);
+        } else {   // [NR] nút làm mới như Shop Lục Đạo
+            var btn_ref = new cc.MenuItemImage(UiRes.button_small_up, UiRes.button_small_down, this.onRefresh, this);
+            btn_ref.setPosition(bg.width - 125, bg.height);
+            NumUnit.initLabelWithStrParser(btn_ref.width/2+15, btn_ref.height/2, btn_ref,LANSTR.ShopNinja_ref,null,null,null,null,null,null,null,gameColor.btn_yellow,3);
+            NumUnit.initImage(btn_ref.width/2-30, btn_ref.height/2, resPlist.icon_shuaxin, btn_ref);
+            menu.addChild(btn_ref);
+        }
+    },
+
+    // ---- [NR] Shop Giới Hạn: rương Ryo, 1 rương / ngày ----
+    onLimitData: function(cmd, pkg) {
+        Loading.remove();
+        if(this._tab != 0) return;
+        if(pkgReader.getPkgError(pkg)) {
+            // mua lỗi (đã mua ở máy khác, giá đổi…): tải lại cho khớp server
+            if(cmd == 'LimitShopBuy') this.load();
+            return;
+        }
+        var d = this._limit = pkg.data;
+        gamePlayer.ryo = Number(d.ryo) || 0;
+        this.initBg();
+        for(var i = 0; i < d.packs.length && i < 4; i++) {
+            var panel = this.addPack(d.packs[i]);
+            panel.setScale(0.83);
+            panel.setPosition(this._bg.width/2 + 222 * (i - (Math.min(4, d.packs.length) - 1) / 2), 222);
+            // hiệu ứng mở rương của Shop Boruto
+            if(cmd == 'LimitShopBuy' && d.bought == d.packs[i].id)
+                this.addChild(new TreasurePopup(d.packs[i].items.map(this.toBoxDrop), [], BoxType.BOREN_SHOP, null, true), 5);
+        }
+    },
+
+    // mã ActiveItem -> mã box_drop mà TreasurePopup vẽ
+    toBoxDrop: function(it) {
+        var type = BOXDROPTYPE_ITEM;
+        if(it.type == ActiveItem.TYPE_EQUIP) type = BOXDROPTYPE_EQUIP;
+        else if(it.type == ActiveItem.TYPE_GOLD) type = BOXDROPTYPE_GOLD;
+        else if(it.type == ActiveItem.TYPE_STONE) type = BOXDROPTYPE_COIN;
+        else if(it.type == ActiveItem.TYPE_SP) type = BOXDROPTYPE_SP;
+        else {
+            var item = Config.item[it.item_id];
+            if(item && item.item_type == ITEMTYPE_SOUL) type = BOXDROPTYPE_SOUL;
+            else if(item && item.item_type == ITEMTYPE_CHIP) type = BOXDROPTYPE_CHIP;
+        }
+        return {type: type, item_id: it.item_id, amount: it.amount};
+    },
+
+    addPack: function(pack) {
+        var bought = this._limit.bought, buy = function() { this.onBuyPack(pack); };
+        var panel = NumUnit.initImage(0, 0, resPlist.shop_panel_boren, this._bg, 1);
+        var btn = NumUnit.initButtonUI(resPlist.shop_box_panel, resPlist.shop_box_panel, buy, this);
+        btn.setPosition(panel.width / 2, panel.height - 110);
+        panel.addChild(btn);
+        panel.box = NumUnit.initImage(btn.x, btn.y, resPlist.shop_box_close, panel, 1);
+
+        var see = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, function() {
+            cc.director.getRunningScene().addChild(new NrPackView(pack), 5);
+        }, this);
+        see.setPosition(panel.width / 2, 148);
+        see.setScale(0.8);
+        NumUnit.initLabelBlack(see.width / 2, see.height / 2, see, 28, LANSTR.ShopStone_look || "Xem");
+        panel.btn_see = see;
+        var menu = new cc.Menu(see);
+        menu.setPosition(0, 0);
+        panel.addChild(menu);
+
+        NumUnit.initLabel(panel.width / 2, 100, panel, 25, NR_T(pack.name), gameColor.shop_title);
+        var price = NumUnit.initButtonUI('#pay_btn_ryo.png', '#pay_btn_ryo.png', buy, this);
+        price.setPosition(panel.width / 2, 51);
+        panel.addChild(price);
+        NumUnit.initImage(30, price.height / 2 + 1, '#pay_ryo.png', price).setScale(0.62);
+        var num = NR_RYO_UI.num(price, 84, price.height / 2 + 1, 28, pack.price, 0.5, 0.5);
+        if(bought == pack.id) this.setItemGrey(panel);
+        else if(bought) { price.setColor(cc.color.GRAY); panel.box.setColor(cc.color.GRAY); }
+        else if(gamePlayer.ryo < pack.price) num.setColor(cc.color(255, 96, 80));
+        return panel;
+    },
+
+    onBuyPack: function(pack) {
+        if(this._limit.bought) { this.toSpeak(NR_T('Hôm nay bạn đã mua 1 rương rồi, mai quay lại nhé!')); return; }
+        if(gamePlayer.ryo < pack.price) {
+            NumUnit.prompts(NR_T('Không đủ Ryo, còn thiếu ') + NR_RYO_UI.fmt(pack.price - gamePlayer.ryo) + ' Ryo');
+            return;
+        }
+        var self = this;
+        NumUnit.confirm(NR_T('Mua ') + NR_T(pack.name) + NR_T(' với ') + NR_RYO_UI.fmt(pack.price) + ' Ryo?\n' + NR_T('Mỗi ngày chỉ mua được 1 rương'), function() {
+            // đã đóng tiệm / đổi tab trước khi bấm Đồng ý -> bỏ
+            if(!self.isRunning() || self._tab != 0) return;
+            Loading.add();
+            Netty.shared().sendPackage('LimitShopBuy', [pack.id, pack.price]);
+        });
     },
 
     initItems: function (data) {
@@ -21933,8 +22970,7 @@ var ShopBoRen = BaseLayer.extend({
     },
 
     onClose: function () {
-        EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.GetSoulShopInfo);
-        EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.BuySoulShopItem);
+        EventDispatcher.shared().removeListenerByDelgate(this);   // [NR] mọi lệnh của cả hai tab
         this._super();
     },
 
@@ -21964,6 +23000,28 @@ var ShopBoRen = BaseLayer.extend({
         this._txt_speak.runAction(cc.Sequence.create(delay.clone(), fade.clone()));
     }
 });
+
+// [NR] nút "Xem" của rương Ryo: đủ vật phẩm trong rương (quà cố định), chạm ngoài để đóng
+var NrPackView = BaseLayer.extend({
+    ctor: function(pack) {
+        this._super();
+        this.bgTouch = true;
+        var n = pack.items.length, cols = n > 4 ? 2 : 1, rows = Math.ceil(n / cols), CW = 320, RH = 84;
+        var W = cols * CW + 40, H = rows * RH + 90;
+        var bg = NumUnit.initScale9Sprite(WINSIZE.width / 2, WINSIZE.height / 2, W, H, this, 2);
+        NumUnit.initLabelYellow(W / 2, H - 36, bg, 28, NR_T(pack.name), gameColor.gold);
+        for(var i = 0; i < n; i++) {
+            var x = 20 + (i % cols) * CW, y = H - 70 - RH / 2 - Math.floor(i / cols) * RH;
+            var holder = new cc.Node();
+            holder.addChild(new ActiveItem(pack.items[i]));
+            holder.setScale(0.75);
+            holder.setPosition(x + 45, y + 8);
+            bg.addChild(holder);
+            NumUnit.initLabel(x + 90, y + 8, bg, 21, Activity.getItemName(pack.items[i]), null, null, CW - 95, 0, 0);
+        }
+    }
+});
+
 } catch (e) { console.error("[nrpatch] src/modules/shop/ShopBoRen.js", e); }
 ;/* ==== src/modules/treasureBox/TreasureBoxView.js (patches) ==== */
 try {
@@ -22750,6 +23808,12 @@ var TreasurePopup = BaseLayer.extend({
                 img = NumUnit.initImageTwo(xx, yy, gold ? UiRes.icon_gold_big : ConfigGoods2.getTexture(ConfigGoods2.PRICE_STONE), "#item_frame_1.png", this, 2);
                 img.tag = 1;
                 name_label = NumUnit.initLabel(img.width/2, Cache.languageConfig.TreasurePopup_namePosY, img, Cache.languageConfig.TreasurePopup_nameSize, gold ? LANSTR.gold : LANSTR.stone, null, null, 140);
+            }
+            else if(data.type == BOXDROPTYPE_SP)     // [NR] thể lực (rương Shop Giới Hạn)
+            {
+                img = NumUnit.initImageTwo(xx, yy, ConfigGoods2.getTexture(ConfigGoods2.PRICE_SP), "#item_frame_1.png", this, 2);
+                img.tag = 1;
+                name_label = NumUnit.initLabel(img.width/2, Cache.languageConfig.TreasurePopup_namePosY, img, Cache.languageConfig.TreasurePopup_nameSize, LANSTR.sp, null, null, 140);
             }
             else    // vá: loại chưa hỗ trợ thì bỏ qua thay vì lỗi JS
             {
@@ -27915,8 +28979,7 @@ var ArenaLimitedTeamSet = BaseLayer.extend({
             EventDispatcher.shared().addListener("LimitedArenaFight", function(fCmd, fData) {
                 EventDispatcher.shared().removeListenerByDelgate(self, "LimitedArenaFight");
                 Loading.remove();
-                if (pkgReader.getPkgError(fData)) {
-                    NumUnit.prompts(NR_T("Không thể thực hiện khiêu chiến!"));
+                if (pkgReader.getPkgError(fData)) {   // đã hiện lý do của server; không hiện thêm câu chung đè lên
                     return;
                 }
                 var result = fData.data;
@@ -28215,7 +29278,7 @@ var ArenaLimitedFightNotes = BaseLayer.extend({
         this.scrollView.setPosition(this.scrollBg.x - this.scrollBg.width / 2 + 20, this.scrollBg.y - this.scrollBg.height / 2 + 20);
         this.addChild(this.scrollView, 2);
     },
-    // [home] Bố cục như PkNotesItemRender (Lịch sử Đấu Trường), bỏ nút Chia sẻ (người dùng chọn H1).
+    // [home] Bố cục như PkNotesItemRender (Lịch sử Đấu Trường), có nút Chia sẻ (người dùng chọn PA2 2026-12-27; trước đó H1 bỏ nút).
     createHistoryItem: function(row) {
         var self = this;
         var item = ccui.Layout.create();
@@ -28264,7 +29327,21 @@ var ArenaLimitedFightNotes = BaseLayer.extend({
         btn_video.setPosition(820, bg.height / 2);
         item.addChild(btn_video);
 
+        var btn_share = NumUnit.initButtonUI(resPlist.pvp_button_share, resPlist.pvp_button_share, function() {
+            self.onShare(row);
+        }, this);
+        btn_share.setPosition(730, bg.height / 2);
+        item.addChild(btn_share);
+
         return item;
+    },
+    // NR: chia sẻ trận (Bang / Thế giới / Liên server) — PkSharePopup của Đấu trường; BE chat/replay.js nhận ra chế độ theo id lịch sử
+    onShare: function(row) {
+        var foe = row.foe || {};
+        var me = { name: gamePlayer.team_name, lv: gamePlayer.team_lv };
+        var atk = row.defend ? foe : me, def = row.defend ? me : foe;
+        var scene = cc.director.getRunningScene();
+        scene.addChild(new PkSharePopup({ id: row.id, atk_name: atk.name, atk_lv: atk.lv, def_name: def.name, def_lv: def.lv }, scene), 100);
     },
     playReplay: function(result, row) {
         try {
@@ -31628,6 +32705,1074 @@ var ShadowSetView = BaseLayer.extend({
     }
 });
 } catch (e) { console.error("[nrpatch] src/modules/Shadow/ShadowSetView.js", e); }
+;/* ==== src/modules/crossBoss/CrossBossEmbattleView.js (patches) ==== */
+try {
+/**
+ * Created by Administrator on 2014/12/12.
+ *
+ * "布阵攻击阵容"界面
+ */
+var CrossBossEmbattleView = BaseLayer.extend({
+
+    _npcData : null,        // 对手信息
+    _myDataInfo : null,
+    _def_id_arr : null,     // 三组防守阵容Id
+    size : null,
+    bg : null,
+    army_bg : null,
+    _select : 0,            // 当前选中页签
+    sprite_select : null,   // 页签选中时，加一层图在上面
+
+    hero_arr : null,        // 所获得的hero(根据页签变化)
+    scrollView : null,      // 所有忍者列表
+    armyScrollView : null,  // 准备战斗队伍列表
+    gap : 30,               // 滚动条各元素间距
+
+    army_arr_1 : [],      // 准备战斗队伍一队
+    army_arr_2 : [],      // 准备战斗队伍二队
+    army_arr_3 : [],    // 准备战斗队伍三队
+    army_arr_4 : [],    // 准备战斗队伍四队
+    army_arr_5 : [],    // 准备战斗队伍五队
+    army_arr_6 : [],    // 准备战斗队伍六队
+    army_arr_7 : [],    // 准备战斗队伍七队
+
+    army_index_1 : 0,     // 已进一队战斗队伍的个数
+    army_index_2 : 0,     // 已进二队战斗队伍的个数
+    army_index_3 : 0,   // 已进三队战斗队伍的个数
+    army_index_4 : 0,     // 已进一队战斗队伍的个数
+    army_index_5 : 0,     // 已进二队战斗队伍的个数
+    army_index_6 : 0,   // 已进三队战斗队伍的个数
+    army_index_7 : 0,   // 已进三队战斗队伍的个数
+
+
+
+    // 按钮文字
+    _team_1 : null,       // 1队
+    _team_2 : null,       // 2队
+    _team_3 : null,     // 3队
+    _team_4 : null,       // 1队
+    _team_5 : null,       // 2队
+    _team_6 : null,     // 3队
+    _team_7 : null,     // 3队
+
+
+    _team_floor_1 : null,
+    _team_floor_2 : null,
+    _team_floor_3 : null,
+    _team_floor_4 : null,
+    _team_floor_5 : null,
+    _team_floor_6 : null,
+    _team_floor_7 : null,
+    _select_team : 0,       // 当前选中队伍
+
+    _next_btn : null,       // 下一步按钮
+    _next_btn_txt : null,   // 下一步按钮上文字
+
+    // 对方阵容队伍图片
+    _def_bg : null,
+    _team_one_img : null,   // 1队
+    // _team_2_img : null,   // 2队
+    // _team_3_img : null, // 3队
+
+    _allPower : null,       // 总战斗力
+
+    tabName:[],
+    _type : 0, // 0 是普通 1是精英
+    _isReq : false,
+
+    ctor : function(data, type, lastHeros) {
+        this._super();
+
+        this.size = cc.director.getWinSize();
+
+        this.tabName.push(LANSTR.FightEmbattleView_tabName01);
+        this.tabName.push(LANSTR.FightEmbattleView_tabName02);
+        this.tabName.push(LANSTR.FightEmbattleView_tabName03);
+        this.tabName.push(LANSTR.FightEmbattleView_tabName04);
+
+        this._teamNum = 1
+        this._level = data.boss_level || data.lv   // [NR] mốc của boss (ải 12x0<mốc>) khác mốc bảng hạng (ADR 0115)
+        this._type = type;
+        this._lastHeros = lastHeros.split(',');
+        this._isReq = false;
+
+        //this._def_id_arr = def_id_arr;
+
+        this.army_arr_1 = [];
+        this.army_arr_2 = [];
+        this.army_arr_3 = [];
+        this.army_arr_4 = [];
+        this.army_arr_5 = [];
+        this.army_arr_6 = [];
+        this.army_arr_7 = [];
+
+        // 初始化进攻队伍
+
+        this["army_index_1"] = 0
+
+
+        this.init_bg();
+        gamePlayer.updateHerosSort();
+
+        this.initNinja();   // 按类型显示忍者
+        this.updateArmy();  // 战斗队伍
+
+        EventDispatcher.shared().addListener(EventConst.chooseHero, function(cmd, data){
+            this.onChooseHero(data[0]);
+        }, this);
+    },
+
+    getBossData : function(){
+        var dd = new Date(Cache.getServerTime() + 7*60*60*1000);
+        var ww = dd.getUTCDay();   // 今日是星期N
+        if(ww == 0){
+            ww = 7;
+        }
+        var id = (this._type == 1 ? 130000 : 120000) + ww*1000 + this._level // 105300v
+        var chaptData = Config.chapter_npc[id][Chapter.DIFFICULT_Boss];
+        var bossData = null;
+
+        for (var index in chaptData)
+        {
+            var def_arr = chaptData[index];
+            bossData = def_arr;
+            break;
+        }
+
+        return bossData;
+    },
+
+    init_bg : function() {
+        this.bg = cc.Sprite.create(MapRes.board_fight_choose);
+        this.bg.anchorX = 0.5;
+        this.bg.anchorY = 0.5;
+        this.bg.x = WINSIZE.width/2 - 30;
+        this.bg.y = WINSIZE.height/2 + 80;
+        this.addChild(this.bg);
+
+        // 回退按钮
+        NumUnit.initBtnBack(50, WINSIZE.height-50, this, this.onClose);
+
+        // 准备作战忍者背景图
+        this.army_bg = NumUnit.initImage(this.size.width/2 - 80, 40, MapRes.board_choosed, this);
+        for(var j = 0; j < 5; j++) {
+            var icon_bg = NumUnit.initImage(this.army_bg.x - 275 + j*137, 48, UiRes.kuang_ninja, this);
+            icon_bg.setTag(1004 - j);
+            NumUnit.initImage(icon_bg.x, 93, MapRes.board_choosed_frame, this);
+        }
+
+        // 页签
+        var table_select = cc.Menu.create();
+        for(var i = 0; i < MAPCONST.PK_EMBATTLE_TAB_NUM; i++)
+        {
+            var btn = new cc.MenuItemImage(resPlist.tap_up, resPlist.tap_up, this.onTableSelect, this);
+            btn.anchorX = 1;
+            btn.x = this.bg.x + this.bg.width/2 + btn.width - 38;
+            btn.y = this.bg.y + this.bg.height/2 - 75 * i - 170;
+            btn.tag = Hero.TROOP_ALL + i;
+            NumUnit.initLabelBlack(btn.width - 30, btn.height / 2, btn, 28, this.tabName[i], null, null, 0, 0, 1);   // 页签上的文字
+            table_select.addChild(btn);
+        }
+        table_select.setPosition(0,0);
+        this.addChild(table_select, 0);
+
+        // 选中页签时加一层假的覆盖其上
+        this.sprite_select = cc.Sprite.create(resPlist.tap_down);
+        this.sprite_select.anchorX = 1;
+        this.sprite_select.x = btn.x;
+        this.sprite_select.y = this.bg.y + this.bg.height / 2 - 75 * (this._select % 1000) - 170;
+        // 页签上的文字
+        this.sprite_select.txt = NumUnit.initLabelBlack(this.sprite_select.width - 30, this.sprite_select.height / 2, this.sprite_select, 28, this.tabName[0], gameColor.brown, null, 0, 0, 1);
+        this.addChild(this.sprite_select, 2);
+
+
+        // 下一步按钮
+        this._next_btn = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, this.onNextStep, this);
+        this._next_btn.setPosition(this.size.width - 110, 80);
+        this._next_btn_txt = NumUnit.initLabelYellow(this._next_btn.width/2, this._next_btn.height/2, this._next_btn, Cache.languageConfig.ShadowNext_labelSize, LANSTR.UnionWarView_kaishi);
+        var menu_next = cc.Menu.create(this._next_btn);
+        menu_next.setPosition(0, 0);
+        this.addChild(menu_next);
+
+        // 总战斗力
+        this._allPower = NumUnit.initLabel(this._next_btn.x, 150, this, Cache.languageConfig.PkTeamSet_powerSize, LANSTR.PkFoeDetial_power + "\n0");
+        this._allPower.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
+    },
+
+    _finishFightRequest: function() {
+        if (this._fightRequestTimeout) this.unschedule(this._fightRequestTimeout);
+        this._fightRequestTimeout = null;
+        EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CrossBossFight);
+        if (this._isReq) Loading.remove();
+        this._isReq = false;
+        if (this._next_btn) this._next_btn.setEnabled(true);
+    },
+
+    _beginFightRequest: function() {
+        this._isReq = true;
+        if (this._next_btn) this._next_btn.setEnabled(false);
+        Loading.add(LANSTR.Loading_txt2, 0);
+        var self = this;
+        this._fightRequestTimeout = function() {
+            self._finishFightRequest();
+            NumUnit.prompts(LANSTR.Netty_fail);
+            Loading.loadRes(res_main, function() { cc.director.runScene(new MainScene()); });
+        };
+        this.scheduleOnce(this._fightRequestTimeout, 120);
+    },
+
+    onNextStep : function () {
+        if(this._isReq || this._replayLoading)
+        {
+            return;
+        }
+
+        if(this._select_team != this._teamNum - 1)
+        {
+            this._select_team = this._select_team + 1;
+
+            this.updateScoll()
+            this.initNinja();
+            // 更新战斗队伍
+            this.updateArmy();
+
+            var index = this._select_team + 1
+            var image = "tean_" + index + ".png"
+            this._team_one_img.setSpriteFrame(image);
+
+            if(this._select_team == this._teamNum - 1)
+            {
+                this._next_btn_txt.setString(LANSTR.ShadowSetView_sure);
+            }
+        }
+        else
+        {
+            var index = this._select_team + 1
+            var image = "tean_" + index + ".png"
+            this._team_one_img.setSpriteFrame(image);
+
+            for(var n = 0; n < this._teamNum; n++)
+            {
+                var index = n + 1
+                var army = this["army_arr_" + index]
+                if(army.length <= 0)
+                {
+                    NumUnit.prompts(LANSTR["ShadowSetView_"+ index + "duimeiren"]);
+                    return
+                }
+            }
+
+
+            // 进入战斗
+            var heroIdsList = []
+
+            for(var n = 0; n < this._teamNum; n++)
+            {
+                heroIdsList[n] = ""
+                var army_arr = this["army_arr_" + (n+1)]
+                for(var i in army_arr) {
+                    if(i == (army_arr.length-1))
+                        heroIdsList[n] += army_arr[i].config.id;
+                    else
+                        heroIdsList[n] += army_arr[i].config.id + ",";
+                }
+            }
+
+            this._beginFightRequest();
+            EventDispatcher.shared().addListener(SVRCMD.CrossBossFight, function(cmd, data) {
+                EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CrossBossFight);
+                if (pkgReader.getPkgError(data)) { this._finishFightRequest(); return; }
+                try {
+                    var records = [data.data.fightData];
+                    var models = [];
+                    for (var i = 0; i < records.length; i++) {
+                        if (typeof records[i] !== "string" || !records[i]) throw new Error("Missing battle recording");
+                        var recording = getBattleRecData(data.data.useZip, records[i]);
+                        if (!recording || typeof recording.bm !== "string" || !recording.bm || typeof recording.result !== "boolean") throw new Error("Invalid battle recording");
+                        var model = BattleModle.getModleFromString(recording.bm.split(","));
+                        var replay = new ReplayData(model);
+                        replay.data = recording;
+                        model.replaydata = replay;
+                        model.result = recording.result;
+                        model.resetForReplay();
+                        models.push(model);
+                    }
+                    var bg = Cache.crossBossBg;
+                    var resources = NumUnit.prepareLoadingRes(models).concat(res_fight).concat([bg]);
+                    // Loading replaces this scene and runs onExit before its callback.
+                    // Finish the request while native controls are still alive; the loader owns replay next.
+                    this._replayLoading = true;
+                    this._finishFightRequest();
+                    if (this._next_btn) this._next_btn.setEnabled(false);
+                    var replayStarted = false;
+                    Loading.loadRes(resources, function() {
+                        if (replayStarted) return;
+                        replayStarted = true;
+                        var scene = new ReplayScene();
+                        scene.setReplayData(bg, models[0], true, models);
+                        cc.director.runScene(scene);
+                    });
+                } catch (error) {
+                    this._replayLoading = false;
+                    this._finishFightRequest();
+                    NumUnit.prompts(LANSTR.ERROR_REPLAYDATA);
+                }
+            }, this);
+            Netty.shared().sendPackage(SVRCMD.CrossBossFight, [heroIdsList[0], this._type]);
+
+        }
+    },
+
+    initNinja : function () {
+        // 忍者
+        this.hero_arr = [];
+        var arr_getHero = [];
+        for(var i in gamePlayer.getHeros) {     // 玩家自己的英雄
+            if((this._select == Hero.TROOP_ALL) || (this._select == gamePlayer.getHeros[i].config.type)) {
+                var hero = gamePlayer.getHeros[i];
+
+                if(this._lastHeros.indexOf(hero.id.toString()) == -1){
+                    arr_getHero.push(gamePlayer.getHeros[i]);
+                }
+            }
+        }
+
+        // 避免受其他战斗模块选英雄后改变英雄选中状态影响
+        for(var i in arr_getHero) {
+            arr_getHero[i].ischoosed = false;
+            var index = this._select_team + 1
+            for(var j in this["army_arr" +index])
+            {
+                if(arr_getHero[i].id == this["army_arr" +index][j].id) {
+                    arr_getHero[i].ischoosed = true;
+                }
+            }
+        }
+        this.onSortHero(arr_getHero);
+
+        // 切换页签时先删除之前的
+        if(this.scrollView) {
+            this.scrollView.removeFromParent();
+            this.scrollView = null;
+        }
+
+        this.scrollView = ccui.ScrollView.create();
+        this.scrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
+        this.scrollView.setTouchEnabled(true);
+        this.scrollView.setSize(cc.size(700, 370 - 90));
+        this.scrollView.x = this.bg.x - this.scrollView.width/2;
+        this.scrollView.y = this.scrollView.height/2 + 30 + 30;
+        this.addChild(this.scrollView);
+
+        // 显示对手信息
+        this._def_bg = NumUnit.initImage(this.bg.x, this.bg.y + this.bg.height/2 - 76, ShadowRes.opponent_floor, this);
+        this._team_one_img = NumUnit.initImage(this._def_bg.x - this._def_bg.width/2 + 90, this._def_bg.y + 25, ShadowRes.tean_1, this);
+        var def_txt = NumUnit.initLabel(this._team_one_img.x, this._team_one_img.y - 60, this, Cache.languageConfig.Shadow_duifang, LANSTR.ShadowEmbattleView_duifangzhenrong);
+        this.npcArmy(); // 对手阵容
+
+        var innerWidth = this.scrollView.width;
+        var innerHeight = (parseInt(arr_getHero.length / 5) + 1) * (100 + this.gap);
+        this.scrollView.setInnerContainerSize(cc.size(innerWidth, innerHeight));
+
+        for(var j = 0; j < arr_getHero.length; j++)
+        {
+            var item = new CrossBossSetHeroItem(arr_getHero[j]);
+            item.x = innerWidth/2 - (item.width + this.gap) * (2 - j%5);
+            item.y = this.scrollView.getInnerContainerSize().height - item.height/2 - (item.height + this.gap) * parseInt(j/5) - this.gap/2;
+            this.hero_arr.push(item);
+            this.scrollView.addChild(this.hero_arr[j]);
+        }
+    },
+
+    // 对手阵容
+    npcArmy : function () {
+        var bassData = this.getBossData();
+        if(!bassData)
+        {
+            return;
+        }
+
+        for (var i = 0; i < bassData.length; i++) {
+            var icon_id = Hero.getIconByHeroIdNQuality(bassData[i].hero_id, bassData[i].hero_quality);
+            var headImg = NumUnit.initImageTwo(this._def_bg.x - 123 + 93*i, this._def_bg.y, "#head_" + icon_id + ".jpg", "#head_quality_" + bassData[i].hero_quality + ".png", this, 0, 0.5, 0.5);
+            headImg.setScale(0.75);
+        }
+    },
+
+    // 英雄按先品质、后等级、最后id排列
+    onSortHero : function(arr) {
+        arr.sort(function(a, b){
+            if(a.quality.quality < b.quality.quality)
+                return 1;
+            else if(a.quality.quality > b.quality.quality)
+                return -1;
+            else {
+                if(a.level < b.level)
+                    return 1;
+                else if(a.level > b.level)
+                    return -1;
+                else {
+                    if(a.config.id < b.config.id)
+                        return -1;
+                    else
+                        return 1;
+                }
+            }
+        });
+
+        return arr;
+    },
+
+    // 选择页签
+    onTableSelect:function(btn) {
+        if (this._select == btn.tag)
+            return;
+        this._select = btn.tag;
+        this.initNinja();
+        this.sprite_select.y = this.bg.y + this.bg.height / 2 - 75 * (this._select) - 170;
+        this.sprite_select.txt.setString(this.tabName[this._select]);
+
+        var str = "tean_" + (this._select_team + 1) + ".png"
+        this._team_one_img.setSpriteFrame(str);
+
+        cc.log("切页" + btn.tag);
+    },
+
+    // 更新战斗队伍
+    updateArmy : function () {
+        if(this.armyScrollView)
+            this.armyScrollView.removeFromParent();
+
+        this.armyScrollView = ccui.ScrollView.create();
+        this.armyScrollView.setDirection(ccui.ScrollView.DIR_HORIZONTAL);
+        this.armyScrollView.setTouchEnabled(true);
+        this.armyScrollView.setAnchorPoint(cc.p(0, 0));
+        this.armyScrollView.setSize(cc.size(750, 180));
+        this.armyScrollView.setPosition(this.army_bg.x - this.army_bg.width/2 + 30, this.army_bg.y - 35);
+        this.addChild(this.armyScrollView);
+
+        var innerWidth = this.armyScrollView.width;
+        var innerHeight = this.armyScrollView.height;
+        this.armyScrollView.setInnerContainerSize(cc.size(innerWidth, innerHeight));
+
+        var army_arr = this["army_arr_" + (this._select_team+1)]
+
+
+        var power = 0;
+        for(var i = 0; i < army_arr.length; i++)
+        {
+            var frame = this.getChildByTag(1000 + i);
+            var item = new FightArmyHeroItem(army_arr, i);
+            item.setAnchorPoint(cc.p(0,0.5));
+            item.x = 8 + (4-i) * 137;
+            item.y = this.armyScrollView.height / 2
+            this.armyScrollView.addChild(item);
+            power += army_arr[i].getPower();
+        }
+
+        this._allPower.setString(LANSTR.PkFoeDetial_power + "\n" + power);
+    },
+
+    // 选择忍者
+    onChooseHero : function (data) {
+        var army_arr = [];          // 当前队伍
+        var army_other_arr = [];    // 其余队伍
+
+        var index = this._select_team + 1
+        army_arr = this["army_arr_" + index];
+        //army_other_arr = this.army_arr_2.slice(0);
+
+        for(var i = 0; i < this._teamNum; i++)
+        {
+            if(i != this._select_team)
+            {
+                var army = this["army_arr_"+(i+1)]
+                for(var n in army) {
+                    army_other_arr.push(army[n]);
+                }
+            }
+        }
+
+        for(var i in army_arr) {
+            if(army_arr[i].id == data.id) {    // 选择相同忍者
+                // 从战斗队伍飞到选择区域
+                this.flyBackEffect(data);
+                return;
+            } else if(army_arr[i].config.id == data.config.id) {
+                NumUnit.prompts(LANSTR.FightEmbattleView_notongshishangchang);
+                return;
+            }
+        }
+
+        for(var i in army_other_arr) {
+            if(army_other_arr[i].config.id == data.config.id) {
+                NumUnit.prompts(LANSTR.ShadowSetView_notchooseotherarmy);
+                return;
+            }
+        }
+
+        if(this["army_index_" + index] >= 5)
+        {
+            NumUnit.prompts(LANSTR.ShadowSetView_onlyfive);
+            return;
+        }
+
+        this["army_index_" + index]++;
+
+
+        data.ischoosed = true;
+        army_arr.push(data)
+
+
+        this.onArmySort();
+        EventDispatcher.shared().dispatchEvent(EventConst.updateHeroChoosedStatus, [this._select_team, data]);
+
+        // 忍者飞到战斗队伍效果
+        this.enterArmyEffect(data);
+    },
+
+    // 忍者飞到战斗队伍效果
+    enterArmyEffect : function(data) {
+        // 计算出起始点
+        var obj = null;
+        for(var i in this.hero_arr) {
+            if(data.id == this.hero_arr[i]._hero.id){
+                obj = this.hero_arr[i];
+            }
+        }
+        var star_pos = obj.convertToWorldSpaceAR(cc.p(0.5, 0.5));
+        var icon_id = Hero.getHeroAwakenIconId(data);
+        var img = NumUnit.initImageTwo(star_pos.x, star_pos.y, "#head_" + icon_id + ".jpg", "#head_quality_" + data.quality.quality + ".png", this, 10);
+        var icon_lv = NumUnit.initImage(10, 10, UiRes.team_level, img, 1);
+        var txt_lv = NumUnit.initLabel(icon_lv.width/2, icon_lv.height/2, icon_lv, 26, data.level);
+        icon_lv.scale = 0.8;
+        if(data.id > Hero.Hire_ID_BASE) {
+            NumUnit.initImage(icon_lv.x + 20, img.height - 20, UiRes.icon_hire, img, 1);
+        }
+
+        var army_arr = this["army_arr_" + (this._select_team + 1)]
+
+        var index = null;
+        for(var i in army_arr) {
+            if(army_arr[i].id == data.id) {
+                index = i;
+            }
+        }
+
+        // 计算出终点
+        var _this = this;
+        var end_pos = {x:this.army_bg.x - 275 + (4 - index)*137, y:93};
+        var action = cc.MoveTo.create(0.15, cc.p(end_pos.x, end_pos.y));
+        img.runAction(cc.Sequence.create(action, cc.CallFunc.create(function(){
+            img.removeFromParent();
+            img = null;
+
+            _this.updateArmy();
+        }, this)));
+    },
+
+    // 从战斗队伍飞到选择区域
+    flyBackEffect : function(data) {
+        var army_arr = this["army_arr_" + (this._select_team + 1)]
+
+        // 起始点
+        var index = null;
+        for(var i in army_arr) {
+            if(army_arr[i].id == data.id) {
+                index = i;
+            }
+        }
+        var star_pos = {x:this.army_bg.x - 275 + (4 - index)*137, y:93};
+        var icon_id = Hero.getHeroAwakenIconId(data);
+        var img = NumUnit.initImageTwo(star_pos.x, star_pos.y, "#head_" + icon_id + ".jpg", "#head_quality_" + data.quality.quality + ".png", this, 10);
+        img.setCascadeOpacityEnabled(true);
+        var icon_lv = NumUnit.initImage(10, 10, UiRes.team_level, img, 1);
+        icon_lv.setCascadeOpacityEnabled(true);
+        var txt_lv = NumUnit.initLabel(icon_lv.width/2, icon_lv.height/2, icon_lv, 26, data.level);
+        icon_lv.scale = 0.8;
+        if(data.id > Hero.Hire_ID_BASE) {
+            NumUnit.initImage(icon_lv.x + 20, img.height - 20, UiRes.icon_hire, img, 1);
+        }
+
+        // 获取完起始点后更新作战队伍
+        data.ischoosed = false;
+
+        for(var i in army_arr) {
+            if (army_arr[i].id == data.id) {
+                army_arr.splice(i, 1);
+                this["army_index_"+(this._select_team + 1)]--;
+            }
+        }
+
+
+        this.onArmySort();
+        this.updateArmy();
+        EventDispatcher.shared().dispatchEvent(EventConst.updateHeroChoosedStatus, [this._select_team, data]);
+
+        // 终点
+        var obj = null;
+        var end_pos = null;
+        for(var i in this.hero_arr) {
+            if(this.hero_arr[i]._hero.id == data.id) {
+                obj = this.hero_arr[i];
+            }
+        }
+        if(obj)
+            end_pos = obj.convertToWorldSpaceAR(cc.p(0.5, 0.5));
+        else
+            end_pos = {x:WINSIZE.width/2, y:WINSIZE.height/2};
+
+        var action = cc.MoveTo.create(0.3, cc.p(end_pos.x, end_pos.y));
+        var action1 = cc.FadeOut.create(0.15);
+        img.runAction(action1);
+        img.runAction(cc.Sequence.create(action, cc.CallFunc.create(function(){
+            img.removeFromParent();
+            img = null;
+
+        }, this)));
+    },
+
+    // 战斗队伍忍者排序
+    onArmySort : function () {
+
+        var army_arr = this["army_arr_" + (this._select_team + 1)]
+        army_arr.sort(function(a, b){
+                if(Config.skill[a.config.id].getValByKey("target_point") > Config.skill[b.config.id].getValByKey("target_point")){
+                    return 1;
+                }else if(Config.skill[a.config.id].getValByKey("target_point") < Config.skill[b.config.id].getValByKey("target_point")){
+                    return -1;
+                }else{
+                    return a.config.id - b.config.id;
+                }
+        });
+
+    },
+
+    onExit : function () {
+        this._finishFightRequest();
+        for(var i = 0; i < this.hero_arr.length; i++)
+        {
+            this.hero_arr[i]._hero.ischoosed = false;
+        }
+        EventDispatcher.shared().removeListener(EventConst.chooseHero);
+        EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CrossBossFight);
+        Loading.remove();
+        this._isReq = false;
+        this._super();
+    }
+});
+
+} catch (e) { console.error("[nrpatch] src/modules/crossBoss/CrossBossEmbattleView.js", e); }
+;/* ==== src/modules/crossBoss/CrossBossMainView.js (patches) ==== */
+try {
+
+/**
+ * Created by Administrator on 2024/8/17
+ *
+ *  跨服boss主界面
+ */
+var CrossBossMainView = BaseLayer.extend({
+
+    _targe : null,
+    _reward_hourly : null,  // 当前排名可累计数值
+    _reward_total : null,   // 累计可以领取奖励数值
+
+    _txt_remain:null,       // 剩余次数文字
+    _txt_times:null,        // 挑战次数文本
+    _txt_time_cold:null,    // 冷却时间文本
+    _txt_pk_again:null,     // 可再次挑战
+    _img_stone_clear:null,  // 宝石图－重置
+    _txt_stone_clear:null,  // 宝石花费－重置
+    _btn_clear:null,        // 重置按钮
+
+    _txt_buy:null,          // 花费文字
+    _img_stone_buy:null,    // 宝石图－购买
+    _txt_stone_cost:null,   // 宝石花费－购买
+    _txt_times_buy:null,    // 购买次数
+    _btn_buy:null,          // 购买按钮
+
+    _defend_bg : null,      // 防守阵容底
+
+    _def_id_arr : [],       // 防守阵容id
+
+    _myDataInfo : null,     // 竞技场个人信息
+    _myRank : null,         // 当前排名
+    _fightCount : null,     // 挑战次数
+    rankList :[],
+    gap : 20,
+    _maxCount: 5,
+    _lastHeros : "",
+    _jingyingCount : 0,
+    _jinyingCost: 0,
+
+
+    ctor:function(targe) {
+        this._super();
+
+        this._targe = targe;
+        this._def_id_arr = [];
+        this.rankList = [];
+        this._lastHeros = "";
+        this._jingyingCount = 0;
+        this._jinyingCost = 0;
+
+        MAINSCENE.currentViewStatus = MAINSCENE.CROSS_SHADOW;
+    },
+
+
+
+    addRes:function() {
+        this._super(res_shadow);
+    },
+
+    initLayer:function() {
+        this._super();
+
+        var bg = this._bg = NumUnit.initImage(WINSIZE.width/2, WINSIZE.height/2 - 20, MapRes.Map_fightgo_bg, this);
+        var di = NumUnit.initImage(bg.width/2, bg.height - 55, MapRes.intro_bg, bg, 1);
+        di.setScaleY(2.1);
+        NumUnit.initBtnBack(50, WINSIZE.height-50, this, this.onClose, 3);
+
+        // 获取个人信息
+        EventDispatcher.shared().addListener(SVRCMD.CrossBossInfo, function (cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CrossBossInfo);
+            Loading.remove();
+            var errorcode = pkgReader.getPkgError(data);
+            if(errorcode || !data.data) {
+                return;
+            }
+
+            this._rankData = data.data
+            this._rankData.rank = this._rankData.rank == -1 ? 9999 : this._rankData.rank;
+            this._rankData.total_damage = this._rankData.total_damage == -1 ? 0 : this._rankData.total_damage;
+            this._myRank = this._rankData.rank;
+            this._lastHeros = this._rankData.join_hero_ids;
+            this._jingyingCount = this._rankData.fightJingYingCount;
+
+            gamePlayer.crossRankLv = this._rankData.boss_lv
+
+
+            this.doRankData(this._rankData)
+            this.initBg();
+
+        }, this);
+
+        Loading.add();
+        Netty.shared().sendPackage(SVRCMD.CrossBossInfo, []);
+    },
+
+    doRankData: function(datas)
+    {
+        // [NR] Mốc lấy từ server (ADR 0115: 70–76, 77–81 … 125+), không ghi cứng 70, 90 … 230. Mốc chưa ai đánh: server_id 0, tên rỗng.
+        for(var k in datas.all_ranks)
+        {
+            var data = datas.all_ranks[k]
+            data.lv = data.min_lv
+            this.rankList.push(data)
+        }
+
+        this.rankList.sort(function(a, b) {
+            return a.lv - b.lv;
+        });
+    },
+
+
+    initBg:function() {
+        var level = NumUnit.initLabel(40, this._bg.height - 60, this._bg, 28, "Lv:" + this._rankData.min_lv + "~" + this._rankData.max_lv, null, null, 0,0,0);
+
+        var btn_explain = new cc.MenuItemImage(UiRes.button_small_up, UiRes.button_small_down, this.onExplain, this);
+        btn_explain.setPosition(460, level.y);
+        NumUnit.initLabelWithStrParser(btn_explain.width/2, btn_explain.height/2, btn_explain,LANSTR.PkView_explain,null,null, null,null, null,null,null, gameColor.btn_yellow,3);
+
+        var btn_rank = new cc.MenuItemImage(UiRes.button_small_up, UiRes.button_small_down, this.onPkRank, this);
+        btn_rank.setPosition(btn_explain.x + 130, btn_explain.y);
+        NumUnit.initLabelWithStrParser(btn_rank.width/2, btn_rank.height/2, btn_rank,LANSTR.PkView_rank,null,null, null,null, null,null,null, gameColor.btn_yellow,3);
+
+
+        var menu = cc.Menu.create(btn_explain, btn_rank);
+        menu.setPosition(0,0);
+        this._bg.addChild(menu, 3);
+
+
+        var txt_rank_my = NumUnit.initImage(40, level.y - 60, resPlist.txt_rank_my, this._bg, 2, 0);       // 我的排名
+        this._txt_rank_my = NumUnit.initLabelBMF(txt_rank_my.x + 97, txt_rank_my.y+10, this._bg, 16, this._myRank, font.font_rank_fnt, 0);
+        this._txt_rank_my.setLocalZOrder(2);
+
+        NumUnit.initLabel(635, this._txt_rank_my.y-12, this._bg, 46, this._rankData.fightCount +  "/" + this._maxCount);
+        NumUnit.initLabel(280, this._txt_rank_my.y-12, this._bg, 40, "DMG:"+this._rankData.total_damage, cc.color.RED, null, null, null, 0, 0.5);
+        this.initBossTabs();
+        this.initScorll();
+    },
+
+
+
+    onExplain : function() {
+        var explain = new CrossBossExplain();
+        this._targe.addChild(explain, 20);
+    },
+
+    onPkRank : function() {
+        EventDispatcher.shared().addListener(SVRCMD.CrossBossRank, function (cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CrossBossRank);
+            Loading.remove();
+            var errorcode = pkgReader.getPkgError(data);
+            if(errorcode) {
+                return;
+            }
+
+            var rank = new CrossBossRankView(data.data.ranks, this._rankData, this.rankList);
+            this._targe.addChild(rank, 20);
+        }, this);
+
+        Loading.add();
+        var level = this._rankData.boss_lv
+        Netty.shared().sendPackage(SVRCMD.CrossBossRank, [level]);
+    },
+
+
+    initScorll:function()
+    {
+        var scroll_W = this._bg.width - 40
+        var itemW = 200
+        var scroll_H = this._bg.height - 158;
+
+        var bg = NumUnit.initScale9Sprite(this._bg.width / 2, scroll_H + 10, scroll_W, scroll_H, this._bg, 1, null, 0.5, 1);
+
+
+        var len = this.rankList.length;
+        var all_itemW = (itemW + this.gap) * this.rankList.length;      // 全部 items 的总高度
+
+        // 创建滚动条
+        var scrollView = ccui.ScrollView.create();
+        scrollView.setAnchorPoint(cc.p(0, 0))
+        scrollView.setDirection(ccui.ScrollView.DIR_HORIZONTAL);
+        scrollView.setSize(cc.size(scroll_W, scroll_H));
+        scrollView.setInnerContainerSize(cc.size(all_itemW, scroll_H));
+        scrollView.setPosition(0, 0);
+        bg.addChild(scrollView, 1);
+
+
+        var offx = 0
+        var level = gamePlayer.team_lv
+        for(var n = 0; n < this.rankList.length; n++)
+        {
+            var data = this.rankList[n]
+            data.isCanJoin = this._rankData.boss_lv == data.lv
+            data.isCountFull = this._rankData.fightCount >= this._maxCount;
+            var item = new CrossBossMainViewItem(data, this._targe, this._lastHeros, this._jinyingCost);
+            item.setAnchorPoint(0, 0)
+            item.setPosition((itemW+ this.gap) * n, 0);
+            scrollView.addChild(item);
+
+            if(this._rankData.boss_lv == data.lv)
+            {
+
+                offx = (itemW + this.gap) * n
+                offx = offx > (all_itemW - scroll_W) ? all_itemW - scroll_W : offx
+            }
+
+            if(data.isCanJoin)
+            {
+                this.curCrossBossMainViewItem = item;
+                item.setType(this.btn_select);
+            }
+
+        }
+
+
+        var onUpdate = function()
+        {
+
+            scrollView.getInnerContainer().setPosition(-offx, 0)
+        }
+
+        this.scheduleOnce(onUpdate, 0.1);
+    },
+
+    // 初值化boss 难度标签
+    initBossTabs : function(){
+        this.tabName = [];
+        this.btn_select = MAPCONST.TAB_COMMON;
+
+        this.tabName.push(LANSTR.MapMainLayer_tabName01);
+        this.tabName.push(LANSTR.MapMainLayer_tabName02);
+
+        // 普通页签
+        this.common_btn = new cc.MenuItemImage(UiRes.button_small_blue_up, UiRes.button_small_blue_down, this.onTableSelect, this);
+        this.common_btn.x = 765;
+        this.common_btn.y = this._bg.height - 115;
+        this.common_btn.tag = MAPCONST.TAB_COMMON;
+        NumUnit.initLabelWithStrParser(this.common_btn.width / 2, this.common_btn.height / 2, this.common_btn, LANSTR.MapMainLayer_tabName01, null, null, null, 0, 0, null, null, gameColor.btn_blue, 3);   // 页签上的文字
+
+        // 精英页签
+        var elite_btn = new cc.MenuItemImage(UiRes.button_small_blue_up, UiRes.button_small_blue_down, this.onTableSelect, this);
+        elite_btn.x = this.common_btn.x + 106;
+        elite_btn.y = this.common_btn.y;
+        elite_btn.tag = MAPCONST.TAB_ELITE;
+        NumUnit.initLabelWithStrParser(elite_btn.width / 2, elite_btn.height / 2, elite_btn, LANSTR.MapMainLayer_tabName02, null, null, null, 0, 0, null, null, gameColor.btn_blue, 3);   // 页签上的文字
+
+
+        var menu_tabs = cc.Menu.create(this.common_btn, elite_btn);
+        menu_tabs.x = 0;
+        menu_tabs.y = 0;
+        this._bg.addChild(menu_tabs, 2);
+
+        // 选中页签时加一层假的覆盖其上
+        this.img_select = cc.Sprite.create(UiRes.button_small_blue_choose);
+        this.img_select.x = this.common_btn.x + this.btn_select * 104;
+        this.img_select.y = this.common_btn.y;
+        // 页签上的文字
+        var tabName = NumUnit.stringParser(this.tabName[this.btn_select]);
+        this.img_select_txt = NumUnit.initLabelBlue(this.img_select.width / 2, this.img_select.height / 2, this.img_select, Cache.languageConfig.MapMainLayer_labelSize, tabName, cc.color.YELLOW);
+        this._bg.addChild(this.img_select, 2);
+
+
+        var good = Config.goods2[ConfigGoods2.ID_World_Boss_BUY][this._jingyingCount+1]
+
+        this._img_stone_buy = NumUnit.initImage(846, this.common_btn.y + 50, UiRes.icon_money, this._bg);
+        this._img_stone_buy.scale = 0.5;
+        this._txt_stone_cost = NumUnit.initLabel(65, 22, this._img_stone_buy, 48, good.price + "", null, null, 0,0,0);
+        this._img_stone_buy.setVisible(false)
+
+        this._jinyingCost = good.price || 0;
+    },
+
+    // 选择页签
+    onTableSelect: function(btn) {
+        if (this.btn_select == btn.tag)
+            return;
+
+        this.btn_select = btn.tag;
+        this.img_select.x = this.common_btn.x + this.btn_select * 104;
+        var tabName = NumUnit.stringParser(this.tabName[this.btn_select]);
+        this.img_select_txt.setString(tabName);
+
+        this._img_stone_buy.setVisible(this.btn_select == MAPCONST.TAB_ELITE)
+        if(this.curCrossBossMainViewItem)
+        {
+            this.curCrossBossMainViewItem.setType(this.btn_select);
+        }
+    },
+
+    onExit : function() {
+        if(this._defend_bg)
+        cc.eventManager.removeListeners(this._defend_bg);
+        EventDispatcher.shared().removeListenerByDelgate(this);
+        this._def_id_arr = [];
+        this._super();
+    }
+});
+
+} catch (e) { console.error("[nrpatch] src/modules/crossBoss/CrossBossMainView.js", e); }
+;/* ==== src/modules/crossBoss/CrossBossMainViewItem.js (patches) ==== */
+try {
+var NR_T = (typeof NR_T != "undefined") ? NR_T : function(s) { return (typeof LANSTR != "undefined" && LANSTR && LANSTR.NR_TR && LANSTR.NR_TR[s]) || s; };   // [Ninja Rebirth] dịch chữ viết cứng (en.json NR_TR)
+/**
+ * Created by Administrator on 2014/12/9.
+ */
+ccui.Layout.extend = cc.Class.extend;
+
+var CrossBossMainViewItem = ccui.Layout.extend({
+
+    _data : null,
+
+    ctor : function (data, mainSec, lastHeros, cost) {
+        this._super();
+
+        this._data = data;
+        this._mainSec = mainSec
+        this._lastHeros = lastHeros
+        this._cost = cost;
+        // bg.anchorX = bg.anchorY = 0;
+
+        // bg.scaleX = 0.8
+        // bg.setPosition(0,0);
+        // this.addChild(bg);
+        var height = 400
+        var width = 200
+        this.setSize(cc.size(width, height));
+
+        NumUnit.initLabel(width / 2, height - 30, this, 28, "Lv:" + data.min_lv + "~" + data.max_lv, null, null, 0,0,0.5, 1);
+        //NumUnit.initLabel(width / 2, height - 60, this, 28, "%" + data.bonus_rate + "Point", null, null, 0,0,0.5, 1);
+
+        var _this = this;
+        var info = data
+        var icon_id = Math.round(info.icon  % 100000)
+
+        var headInfo = Config.player_head[icon_id];
+        if(headInfo) var scale = headInfo.scale || 1
+
+
+
+        // [NR] server_id 0 = mốc chưa ai đánh (đã bỏ bot, ADR 0115): không vẽ nhân vật
+        if(info.server_id != 0) cc.loader.load(["res/character/skeleton_" + icon_id + ".json", "res/character/texture_" + icon_id + ".json", "res/character/texture_" + icon_id + ".png"], function(){
+
+            var armatureHero = DragonBonesNode.create("skeleton_" + icon_id, "texture_" + icon_id, "character_" + icon_id);
+            if(!armatureHero)
+                return ;
+
+            armatureHero.setPosition(width/ 2, height - 250);
+            _this.addChild(armatureHero);
+            armatureHero.gotoAndPlay("wait");
+            juggler.add(armatureHero);
+            _this.armatureHero = armatureHero
+            armatureHero.scale = scale
+        });
+
+        if(info.server_id != 0)
+        {
+            NumUnit.initLabel(width / 2, 135, this, 28, "S" + info.server_id, null, null, 0,0,0.5, 1);
+        }
+
+
+        var playerName = info.player_name
+        if(playerName == null || playerName == "") {
+            playerName = info.server_id != 0 ? LANSTR.AboardView_txt_name : NR_T("Chưa có ai")
+        }
+
+
+        NumUnit.initLabel(width / 2, 95, this, 28, playerName, null, null, 0,0,0.5, 1);
+    
+        var join_btn = NumUnit.initButtonUI(resPlist.activity_join, resPlist.activity_join, this.toJoin, this);
+        join_btn.setPosition(width/2, 35);
+        this.addChild(join_btn)
+
+        if(data.isCanJoin) 
+            join_btn.setColor(cc.color(255, 255, 255))
+        else
+            join_btn.setColor(cc.color(80, 80, 80))
+    },
+
+    setType : function(type){
+        this._type = type
+    },
+
+toJoin : function () {
+        if(!this._data.isCanJoin) return
+
+        if(this._data.isCountFull) {
+            NumUnit.prompts(LANSTR.TrainChooseView_countyiyongwan);
+            return;
+        }
+
+        if(this._type == MAPCONST.TAB_ELITE && gamePlayer.stone < this._cost)
+        {
+            NumUnit.prompts(LANSTR.PkView_zuanshibuzu);     
+            return;
+        }
+
+        var layer = new CrossBossEmbattleView(this._data, this._type || 0, this._lastHeros || "");
+        if(this._mainSec) this._mainSec.addChild(layer, tagMain.NINJA_MAIN_LAYER, this.popupTag);
+    },
+
+    onExit:function() {
+        if(this.armatureHero)
+            juggler.remove(this.armatureHero);
+        this._super();
+    }
+
+});
+} catch (e) { console.error("[nrpatch] src/modules/crossBoss/CrossBossMainViewItem.js", e); }
 ;/* ==== src/modules/crossPK/CrossPKEmbattleView.js (patches) ==== */
 try {
 /**
@@ -32494,8 +34639,393 @@ var CrossPKEmbattleView = BaseLayer.extend({
 });
 
 } catch (e) { console.error("[nrpatch] src/modules/crossPK/CrossPKEmbattleView.js", e); }
+;/* ==== src/modules/crossPK/CrossPKNotesItemRender.js (patches) ==== */
+try {
+/**
+ * Created by Administrator on 2014/12/9.
+ */
+ccui.Layout.extend = cc.Class.extend;
+
+var CrossPKNotesItemRender = ccui.Layout.extend({
+
+    _data : null,
+
+    ctor : function (data) {
+        this._super();
+
+        this._data = data;
+        this.initBg();
+    },
+
+    initBg : function() {
+        var bg = NumUnit.initImage(0,0,resPlist.pvp_panel, this, 0,0,0);
+        this.setSize(cc.size(bg.width, bg.height));
+
+        var is_win = Number(this._data.is_atk_win_1 !== undefined ? this._data.is_atk_win_1 : this._data.is_atk_win) === 1
+
+        if(!Netty.isHistoryAttacker(this._data))
+        {
+            is_win = !is_win
+        }
+
+
+        if (this._data.viewer_is_win !== undefined) is_win = Number(this._data.viewer_is_win) === 1;
+        var rankChange = this._data.viewer_rank_change !== undefined ? Number(this._data.viewer_rank_change) :
+            (Netty.isHistoryAttacker(this._data) ? Number(this._data.rank_change || 0) : -Number(this._data.rank_change || 0));
+
+        if(is_win) {
+            NumUnit.initImage(55, bg.height/2, resPlist.pvp_icon_win, this);
+            if(rankChange > 0) {
+                var img_up = NumUnit.initImage(120, 65, resPlist.pvp_icon_up, this);
+                NumUnit.initLabel(img_up.x+3, img_up.y - 42, this, 26, Math.abs(rankChange), gameColor.gold);
+            }
+        } else {
+            NumUnit.initImage(55, bg.height/2, resPlist.pvp_icon_lose, this);
+            //if(is_win == 2 && this._data.def_id == gamePlayer.id) {
+            if(rankChange < 0) {
+                var img_down = NumUnit.initImage(120, 65, resPlist.pvp_icon_down, this);
+                NumUnit.initLabel(img_down.x+3, img_down.y - 42, this, 26, Math.abs(rankChange), gameColor.gold);
+            }
+        }
+
+        // 头像
+        var iconId = Netty.isHistoryAttacker(this._data) ? this._data.def_icon : this._data.atk_icon
+        var icon = NumUnit.initImageTwo(210, bg.height/2, gamePlayer.getIcon(iconId), gamePlayer.getFrame(iconId), this);
+        icon.setScale(0.75);
+
+        var name_floor = NumUnit.initImage(320, 70, resPlist.rank_name_floor, this, 0, 0);
+        var foe_name = "";
+        if(Netty.isHistoryAttacker(this._data))
+            foe_name = this._data.def_name;
+        else
+            foe_name = this._data.atk_name;
+        if(foe_name == "")
+            foe_name = LANSTR.nonameteam;
+        var txt_name = NumUnit.initLabel(name_floor.width/2, name_floor.height/2, name_floor, 24, foe_name);
+        var img_level = NumUnit.initImage(name_floor.x, name_floor.y, resPlist.lv_iron_floor, this);
+        var level = Netty.isHistoryAttacker(this._data) ? this._data.def_lv : this._data.atk_lv
+        var txt_level = NumUnit.initLabel(img_level.x + 20, img_level.y, this, 24, level, cc.color.BLACK);
+        var txt_time = NumUnit.initLabel(img_level.x - img_level.width/2, 20, this, 26, "", null, null, 0,0,0);
+
+        var time_gap = null;
+        var gap = (Cache.getServerTime() - this._data.create_time * 1000) / 1000;
+        if(gap < 60) {
+            time_gap = Math.floor(gap) + LANSTR.secondbefore;
+        } else if(gap < 3600) {
+            time_gap = Math.floor(gap/60) + LANSTR.minutebefore;
+        } else if(gap < 3600*24) {
+            time_gap = Math.floor(gap/3600) + LANSTR.hourbefore;
+        } else {
+            time_gap = LANSTR.onedaybefore;
+        }
+        txt_time.setString(time_gap);
+
+        // 查看按钮
+        var btn_video = NumUnit.initButtonUI(resPlist.pvp_button_video, resPlist.pvp_button_video, this.onVideo, this);
+        btn_video.setPosition(820, bg.height/2);
+        this.addChild(btn_video);
+
+        var btn_share = NumUnit.initButtonUI(resPlist.pvp_button_share, resPlist.pvp_button_share, this.onShare, this);
+        btn_share.setPosition(730, bg.height/2);
+        this.addChild(btn_share);
+    },
+
+    // NR: chia sẻ trận (Bang / Thế giới / Liên server) — PkSharePopup của Đấu trường; BE chat/replay.js nhận ra chế độ theo id lịch sử
+    onShare : function() {
+        var d = this._data, scene = cc.director.getRunningScene();
+        scene.addChild(new PkSharePopup({ id: d.id, atk_name: d.atk_name, atk_lv: d.atk_lv, def_name: d.def_name, def_lv: d.def_lv }, scene), 100);
+    },
+
+    onVideo:function() {
+        // var layer = new CrossPkNotesView(this._data);
+        // cc.director.getRunningScene().addChild(layer, 2);
+        EventDispatcher.shared().addListener(SVRCMD.CrossArenaFightHistoryInfo, function(cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CrossArenaFightHistoryInfo);
+            Loading.remove();
+            var errorcode = pkgReader.getPkgError(data);
+            if (errorcode) {
+                return;
+            }
+
+            var datasource = getVideoBattleRecData(data.data.history.fight_data);
+            if(datasource == ""){
+                NumUnit.prompts(LANSTR.ERROR_REPLAYDATA);
+                return;
+            }
+
+            var bm = BattleModle.getModleFromString(datasource.bm.split(","));
+
+            bm.atk_name = this._data.atk_name;
+            bm.atk_lv = this._data.atk_lv;
+            bm.def_name = this._data.def_name;
+            bm.def_lv = this._data.def_lv;
+            var defGroup = bm.defenceGroup;
+            var atkGroup = bm.attackGroup;
+
+            // 被打 败，名次下降 or 被打 胜，名次不变
+            bm.attackGroup = atkGroup;
+            bm.defenceGroup = defGroup;
+            var rpd = new ReplayData(bm);
+            rpd.data = datasource;
+            bm.replaydata = rpd;
+            bm.result = rpd.data.result;
+
+            if(!Netty.isHistoryAttacker(this._data)) {
+                bm.isAttackAvatar = false;
+            }
+
+            bm.resetForReplay();
+
+            //跳转至战斗场景并播放录像
+            cc.log("开始播放录像");
+
+            var bg = "res/background/bg_1001.jpg";
+            var resources = NumUnit.prepareLoadingRes([bm]);
+            resources = resources.concat(res_fight);
+            resources = resources.concat([bg]);
+            Loading.loadRes(resources, function () {
+                var rs = new ReplayScene();
+                rs.setReplayData(bg,bm,false);
+                cc.director.runScene(rs);
+            });
+
+        }, this);
+
+        Loading.add();
+        Netty.shared().sendPackage(SVRCMD.CrossArenaFightHistoryInfo, [this._data.id, 1]);
+    }
+});
+} catch (e) { console.error("[nrpatch] src/modules/crossPK/CrossPKNotesItemRender.js", e); }
+;/* ==== src/modules/crossShadow/CrossNotesViewItemRender.js (patches) ==== */
+try {
+/**
+ * Created by Administrator on 2014/12/9.
+ */
+
+ccui.Layout.extend = cc.Class.extend;
+
+var CrossNotesViewItemRender = cc.Node.extend({
+
+    _index : null,
+    _data : null,
+    _atk_obj : null,
+    _def_obj : null,
+    _is_win : null,
+
+    ctor : function(index, data, atk_obj, def_obj, is_win) {
+        this._super();
+
+        this._index = index;
+        this._data = data;
+        this._atk_obj = atk_obj;
+        this._def_obj = def_obj;
+        this._is_win = is_win;
+        this.init_bg();
+    },
+
+    init_bg : function () {
+        var zs_left = NumUnit.initImage(-160, -20, UiRes.explain_zs, this);
+        var zs_right = NumUnit.initImage(160, zs_left.y, UiRes.explain_zs, this);
+        zs_right.scaleX = -1;
+        var diString = cc.formatStr(LANSTR.NotesViewItemRender_di, (this._index+1));
+        var title = NumUnit.initLabel(0, zs_left.y, this, 30, diString);
+
+        // 进攻方
+        var atk_bg = NumUnit.initImage(-240, -120, resPlist.pvp_group_bg, this);
+        var atk_lvImg = NumUnit.initImage(atk_bg.x - 50, atk_bg.y + 40, UiRes.icon_lv, this);
+        if(this._is_win == 1)
+            NumUnit.initImage(atk_bg.x - atk_bg.width/2 + 20, -70, resPlist.pvp_icon_win, this);
+        else
+            NumUnit.initImage(atk_bg.x - atk_bg.width/2 + 20, -70, resPlist.pvp_icon_lose, this);
+
+        NumUnit.initLabel(atk_lvImg.x + 30, atk_lvImg.y, this, 28, this._data.atk_lv, gameColor.gold, null, 0, 0, 0);
+        var atk_name = this._data.atk_name;
+        if(atk_name == "")
+            atk_name = LANSTR.nonameteam;
+        NumUnit.initLabel(atk_lvImg.x + 70, atk_lvImg.y, this, 24, atk_name, cc.color.WHITE, null, 0, 0, 0);
+
+        for(var i = 0; i < this._atk_obj.length; i++) {
+            var icon_id = Hero.getIconByHeroIdNQuality(this._atk_obj[i].hero_id, this._atk_obj[i].quality);
+            var headImg = NumUnit.initImageTwo(atk_bg.x - 140 + 70*i, atk_bg.y - 20, "#head_" + icon_id + ".jpg", "#head_quality_" + this._atk_obj[i].quality + ".png", this);
+            headImg.setScale(0.6);
+
+            var icon_lv = NumUnit.initImage(10, 10, UiRes.team_level, headImg, 1);
+            var txt_lv = NumUnit.initLabel(icon_lv.width/2, icon_lv.height/2, icon_lv, 26, this._atk_obj[i].lv);
+            NumUnit.initLabelYellow(headImg.width-5, headImg.height-5, headImg, 26, Tails.TAILS_NUM[this._atk_obj[i].beast], null, null,0,0,1,1);
+        }
+
+        // 防守方
+        var def_bg = NumUnit.initImage(180, atk_bg.y, resPlist.pvp_group_bg, this);
+        var def_lvImg = NumUnit.initImage(def_bg.x - 50, atk_lvImg.y, UiRes.icon_lv, this);
+        if(this._is_win == 2)
+            NumUnit.initImage(def_bg.x - def_bg.width/2 + 20, -70, resPlist.pvp_icon_win, this);
+        else
+            NumUnit.initImage(def_bg.x - def_bg.width/2 + 20, -70, resPlist.pvp_icon_lose, this);
+
+        NumUnit.initLabel(def_lvImg.x + 30, def_lvImg.y, this, 28, this._data.def_lv, gameColor.gold, null, 0, 0, 0);
+        var def_name = this._data.def_name;
+        if(def_name == "")
+            def_name = LANSTR.nonameteam;
+        NumUnit.initLabel(def_lvImg.x + 70, def_lvImg.y, this, 24, def_name, cc.color.WHITE, null, 0, 0, 0);
+
+        for(var i = 0; i < this._def_obj.length; i++) {
+            var icon_id = Hero.getIconByHeroIdNQuality(this._def_obj[i].hero_id, this._def_obj[i].quality);
+            var headImg = NumUnit.initImageTwo(atk_bg.x + 280 + 70*i, atk_bg.y - 20, "#head_" + icon_id + ".jpg", "#head_quality_" + this._def_obj[i].quality + ".png", this);
+            headImg.setScale(0.6);
+
+            var icon_lv = NumUnit.initImage(10, 10, UiRes.team_level, headImg, 1);
+            var txt_lv = NumUnit.initLabel(icon_lv.width/2, icon_lv.height/2, icon_lv, 26, this._def_obj[i].lv);
+
+            var hero = this._def_obj[i]
+            if(hero.bagate_level && hero.bagate_level> 0){
+                NumUnit.initImage(headImg.width-15, headImg.height-15, NumUnit.getBamenSprite(hero.bagate_level), headImg);
+            }
+            else{
+                NumUnit.initLabelYellow(headImg.width-5, headImg.height-5, headImg, 26, Tails.TAILS_NUM[hero.beast], null, null,0,0,1,1);
+            }
+        }
+
+        NumUnit.initImage(-30, -130, resPlist.pvp_vs, this);
+
+        var btn_video = NumUnit.initButtonUI(resPlist.pvp_button_video, resPlist.pvp_button_video, this.onVideo, this);
+        btn_video.setPosition(410, - 110);
+        this.addChild(btn_video);
+
+        // NR: chia sẻ lượt này như Lôi Đài Kage (Shadow/NotesViewItemRender): id = lượt × 100000000 + id lịch sử (BE chat/replay.js DARK_STEP).
+        // Lượt thiếu đội (server không đánh) không có gì để xem lại -> không hiện nút.
+        if (this._data && this._data.id && this._atk_obj.length && this._def_obj.length) {
+            var btn_share = NumUnit.initButtonUI(resPlist.pvp_button_share, resPlist.pvp_button_share, this.onShare, this);
+            btn_share.setPosition(410, - 30);
+            this.addChild(btn_share);
+        }
+    },
+
+    onShare : function() {
+        var d = this._data, scene = cc.director.getRunningScene();
+        scene.addChild(new PkSharePopup({ id: (this._index + 1) * 100000000 + Number(d.id), atk_name: d.atk_name, atk_lv: d.atk_lv, def_name: d.def_name, def_lv: d.def_lv }, scene), 100);
+    },
+
+    onVideo : function() {
+        cc.log("播放录像");
+        EventDispatcher.shared().addListener(SVRCMD.CrossDarkArenaFightHistoryInfo, function(cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CrossDarkArenaFightHistoryInfo);
+            Loading.remove();
+            var errorcode = pkgReader.getPkgError(data);
+            if (errorcode) {
+                return;
+            }
+
+            var datasource = getVideoBattleRecData(data.data.history.fight_data);
+            if(datasource == ""){
+                NumUnit.prompts(LANSTR.ERROR_REPLAYDATA);
+                return;
+            }
+
+            var bm = BattleModle.getModleFromString(datasource.bm.split(","));
+
+            bm.atk_name = this._data.atk_name;
+            bm.atk_lv = this._data.atk_lv;
+            bm.def_name = this._data.def_name;
+            bm.def_lv = this._data.def_lv;
+            var defGroup = bm.defenceGroup;
+            var atkGroup = bm.attackGroup;
+
+            // 被打 败，名次下降 or 被打 胜，名次不变
+            bm.attackGroup = atkGroup;
+            bm.defenceGroup = defGroup;
+            var rpd = new ReplayData(bm);
+            rpd.data = datasource;
+            bm.replaydata = rpd;
+            bm.result = rpd.data.result;
+
+            if(!Netty.isHistoryAttacker(this._data)) {
+                bm.isAttackAvatar = false;
+            }
+
+            bm.resetForReplay();
+
+            //跳转至战斗场景并播放录像
+            cc.log("开始播放录像");
+
+            var bg = "res/background/bg_1001.jpg";
+            var resources = NumUnit.prepareLoadingRes([bm]);
+            resources = resources.concat(res_fight);
+            resources = resources.concat([bg]);
+            Loading.loadRes(resources, function () {
+                var rs = new ReplayScene();
+                rs.setReplayData(bg,bm,false);
+                cc.director.runScene(rs);
+            });
+
+        }, this);
+
+        Loading.add();
+        Netty.shared().sendPackage(SVRCMD.CrossDarkArenaFightHistoryInfo, [this._data.id, (this._index+1)]);
+    }
+});
+
+} catch (e) { console.error("[nrpatch] src/modules/crossShadow/CrossNotesViewItemRender.js", e); }
 ;/* ==== src/modules/crossShadow/CrossShadowEmbattleView.js (patches) ==== */
 try {
+var NR_T = (typeof NR_T != "undefined") ? NR_T : function(s) { return (typeof LANSTR != "undefined" && LANSTR && LANSTR.NR_TR && LANSTR.NR_TR[s]) || s; };   // [Ninja Rebirth] dịch chữ viết cứng (en.json NR_TR)
+
+/** [Ninja Rebirth] Đổi 2 đội bất kỳ ở Lôi Đài liên server 7 đội (người dùng chọn phương án 2, 2026-12-28): dưới mỗi đội có nút xoay vòng button_replay
+ *  (thay mũi tên next_arrows). Bấm nút của một đội -> nút quay liên tục = đang chờ chọn; bấm đội khác (ô đội hoặc nút của nó) -> đổi nguyên dàn 2 đội;
+ *  bấm lại chính đội đó -> hủy. Dùng chung cho màn xếp đội công (CrossShadowEmbattleView) và đội thủ (CrossShadowSetView, nạp sau file này);
+ *  lưu bằng CrossSetDarkArenaLineup khi bấm Xác nhận như cũ. */
+var NRCsSwap = {
+    addButton: function(layer, parent, team, x, y) {
+        var b = NumUnit.initButtonUI(UiRes.button_replay_up, UiRes.button_replay_down, function(sender) {
+            NRCsSwap.pick(layer, sender.nrTeam);
+        }, layer);
+        b.nrTeam = team;
+        b.setScale(0.5);
+        b.setPosition(x, y);
+        parent.addChild(b, 1);
+        if (!layer.nrSwapBtns) layer.nrSwapBtns = [];
+        layer.nrSwapBtns[team] = b;
+    },
+    waiting: function(layer) {
+        return layer.nrSwapFrom !== undefined && layer.nrSwapFrom !== null;
+    },
+    cancel: function(layer) {
+        if (!this.waiting(layer)) return;
+        var b = layer.nrSwapBtns[layer.nrSwapFrom];
+        layer.nrSwapFrom = null;
+        b.stopAllActions();
+        b.setRotation(0);
+    },
+    /** Chọn một đội: lần đầu = đội cần đổi, lần sau = đội đổi cùng. */
+    pick: function(layer, team) {
+        if (layer._isReq || layer._replayLoading) return;   // đang gửi trận
+        if (!this.waiting(layer)) {
+            layer.nrSwapFrom = team;
+            layer.nrSwapBtns[team].runAction(cc.repeatForever(cc.rotateBy(1, 360)));
+            NumUnit.prompts(cc.formatStr(NR_T("Chọn đội muốn đổi với đội %s"), team + 1));
+            return;
+        }
+        var from = layer.nrSwapFrom;
+        this.cancel(layer);
+        if (from == team) NumUnit.prompts(NR_T("Đã hủy đổi đội"));
+        else this.swap(layer, from, team);
+    },
+    swap: function(layer, a, b) {
+        var keys = ["army_arr_", "army_index_"];
+        for (var i = 0; i < keys.length; i++) {
+            var t = layer[keys[i] + (a + 1)];
+            layer[keys[i] + (a + 1)] = layer[keys[i] + (b + 1)];
+            layer[keys[i] + (b + 1)] = t;
+        }
+        var both = [a + 1, b + 1];
+        for (var j = 0; j < both.length; j++)
+            layer["_team_" + both[j]].setString(cc.formatStr(LANSTR["ShadowSetView_team" + both[j]], layer["army_index_" + both[j]]));
+        layer.initNinja();
+        layer.onArmySort();
+        layer.updateArmy();
+        if (layer._team_one_img) layer._team_one_img.setSpriteFrame("tean_" + (layer._select_team + 1) + ".png");   // initNinja vẽ lại nhãn "đội 1"
+        NumUnit.prompts(cc.formatStr(NR_T("Đã đổi đội %s và đội %s"), Math.min(a, b) + 1, Math.max(a, b) + 1));
+    }
+};
 /**
  * Created by Administrator on 2014/12/12.
  *
@@ -32700,7 +35230,7 @@ var CrossShadowEmbattleView = BaseLayer.extend({
         var allowH = 50
         var tabgap = 1
 
-        var all_itemH = (itemH + tabgap) * this._teamNum + (allowH+tabgap) * (this._teamNum -1)   // 全部 items 的总高度
+        var all_itemH = (itemH + tabgap + allowH + tabgap) * this._teamNum   // 全部 items 的总高度
 
         // 创建滚动条
         var scrollView = ccui.ScrollView.create();
@@ -32731,7 +35261,7 @@ var CrossShadowEmbattleView = BaseLayer.extend({
 
             //箭头
             posy = posy - tabgap - itemH
-            NumUnit.initImage(btn.x, posy + 20, ShadowRes.next_arrows, scrollView);
+            NRCsSwap.addButton(this, scrollView, n, btn.x, posy + 20);   // [Ninja Rebirth] nút đổi đội thay mũi tên, đội cuối cũng có
 
             posy = posy - tabgap - allowH
         }
@@ -32749,7 +35279,7 @@ var CrossShadowEmbattleView = BaseLayer.extend({
         var scroll_H = 380;
         var allowH = 50
         var tabgap = 1
-        var all_itemH = (itemH + tabgap) * this._teamNum + (allowH+tabgap) * (this._teamNum -1)   // 全部 items 的总高度
+        var all_itemH = (itemH + tabgap + allowH + tabgap) * this._teamNum   // 全部 items 的总高度
 
         var offy = (itemH + tabgap +allowH) * (this._teamNum - 1 - this._select_team)
         offy = offy > (all_itemH - scroll_H) ? all_itemH - scroll_H : offy
@@ -32764,6 +35294,10 @@ var CrossShadowEmbattleView = BaseLayer.extend({
     },
 
     chooseTeam : function (btn) {
+        if(NRCsSwap.waiting(this)) {   // [Ninja Rebirth] đang chọn đội để đổi
+            NRCsSwap.pick(this, btn.tag);
+            return;
+        }
         if(this._select_team == btn.tag)
             return;
 
@@ -32812,6 +35346,7 @@ var CrossShadowEmbattleView = BaseLayer.extend({
 
     onNextStep : function () {
         if (this._isReq || this._replayLoading) return;
+        NRCsSwap.cancel(this);
         // this._team_floor_1.setVisible(false);
         // this._team_floor_2.setVisible(false);
         // this._team_floor_3.setVisible(false);
@@ -33123,6 +35658,7 @@ var CrossShadowEmbattleView = BaseLayer.extend({
 
     // 选择忍者
     onChooseHero : function (data) {
+        NRCsSwap.cancel(this);
         var army_arr = [];          // 当前队伍
         var army_other_arr = [];    // 其余队伍
 
@@ -33322,6 +35858,697 @@ var CrossShadowEmbattleView = BaseLayer.extend({
 });
 
 } catch (e) { console.error("[nrpatch] src/modules/crossShadow/CrossShadowEmbattleView.js", e); }
+;/* ==== src/modules/crossShadow/CrossShadowSetView.js (patches) ==== */
+try {
+/**
+ * Created by Administrator on 2014/12/8.
+ *
+ * "防守阵容调整界面"
+ */
+var CrossShadowSetView = BaseLayer.extend({
+
+    _def_id_arr : null,     // 三组防守阵容Id
+    size : null,
+    bg : null,
+    army_bg : null,
+    _select : 0,            // 当前选中页签
+    sprite_select : null,   // 页签选中时，加一层图在上面
+
+    hero_arr : null,        // 所获得的hero(根据页签变化)
+    scrollView : null,      // 所有忍者列表
+    armyScrollView : null,  // 准备战斗队伍列表
+    gap : 30,               // 滚动条各元素间距
+
+    army_arr_1 : [],      // 准备战斗队伍一队
+    army_arr_2 : [],      // 准备战斗队伍二队
+    army_arr_3 : [],    // 准备战斗队伍三队
+    army_arr_4 : [],    // 准备战斗队伍四队
+    army_arr_5 : [],    // 准备战斗队伍五队
+    army_arr_6 : [],    // 准备战斗队伍六队
+    army_arr_7 : [],    // 准备战斗队伍七队
+
+    army_index_1 : 0,     // 已进一队战斗队伍的个数
+    army_index_2 : 0,     // 已进二队战斗队伍的个数
+    army_index_3 : 0,   // 已进三队战斗队伍的个数
+    army_index_4 : 0,     // 已进一队战斗队伍的个数
+    army_index_5 : 0,     // 已进二队战斗队伍的个数
+    army_index_6 : 0,   // 已进三队战斗队伍的个数
+    army_index_7 : 0,   // 已进三队战斗队伍的个数
+
+    // 按钮文字
+    _team_1 : null,       // 1队
+    _team_2 : null,       // 2队
+    _team_3 : null,     // 3队
+    _team_4 : null,       // 1队
+    _team_5 : null,       // 2队
+    _team_6 : null,     // 3队
+    _team_7 : null,     // 3队
+
+
+
+    _team_floor_1 : null,
+    _team_floor_2 : null,
+    _team_floor_3 : null,
+    _team_floor_4 : null,
+    _team_floor_5 : null,
+    _team_floor_6 : null,
+    _team_floor_7 : null,
+    _select_team : 0,       // 当前选中队伍
+
+    _next_btn : null,       // 下一步按钮
+    _next_btn_txt : null,   // 下一步按钮上文字
+
+    _allPower : null,       // 总战斗力
+
+    tabName:[],
+
+    ctor : function(def_id_arr) {
+        this._super();
+        this.size = cc.director.getWinSize();
+
+        this.tabName.push(LANSTR.FightEmbattleView_tabName01);
+        this.tabName.push(LANSTR.FightEmbattleView_tabName02);
+        this.tabName.push(LANSTR.FightEmbattleView_tabName03);
+        this.tabName.push(LANSTR.FightEmbattleView_tabName04);
+
+        this._def_id_arr = def_id_arr;
+
+        this.army_arr_1 = [];
+        this.army_arr_2 = [];
+        this.army_arr_3 = [];
+        this.army_arr_4 = [];
+        this.army_arr_5 = [];
+        this.army_arr_6 = [];
+        this.army_arr_7 = [];
+
+        this._teamNum = def_id_arr.length
+
+        for(var n = 0; n < this._teamNum; n++)
+        {
+            var army = def_id_arr[n]
+            var index = n + 1
+
+            // 初始化防守队伍
+            if(!army) {
+                if(n == 0)
+                {
+                    var arr = gameArmy.pk_def_str.split(",");
+                    for(var i in arr) {
+                        var id = Number(arr[i]);
+                        for(var j in gamePlayer.getHeros) {
+                            if(id == gamePlayer.getHeros[j].id)
+                                this.army_arr_1.push(gamePlayer.getHeros[j]);
+                        }
+                    }
+                }
+                else
+                {
+                    this["army_arr_" + index] = []
+                }
+
+            } else {
+                for(var i in army) {
+                    for(var j in gamePlayer.getHeros) {
+                        if(army[i] == gamePlayer.getHeros[j].id)
+                            this["army_arr_" + index].push(gamePlayer.getHeros[j]);
+                    }
+                }
+            }
+
+        }
+
+        // 初始化防守队伍
+
+        for(var i = 0; i < this._teamNum; i++)
+        {
+            var index = i + 1
+            if(this["army_arr_"+index].length > 5)
+                this["army_arr_"+index]= [];
+            this["army_index_" + index] = this["army_arr_"+index].length;
+        }
+
+        this.init_bg();
+        gamePlayer.updateHerosSort();
+
+        this.initNinja();   // 按类型显示忍者
+        this.onArmySort();
+        this.updateArmy();  // 战斗队伍
+
+        EventDispatcher.shared().addListener(EventConst.chooseHero, function(cmd, data){
+            this.onChooseHero(data[0]);
+        }, this);
+    },
+
+    init_bg : function() {
+        this.bg = cc.Sprite.create(MapRes.board_fight_choose);
+        this.bg.anchorX = 0.5;
+        this.bg.anchorY = 0.5;
+        this.bg.x = WINSIZE.width/2 - 30;
+        this.bg.y = WINSIZE.height/2 + 80;
+        this.addChild(this.bg);
+
+        // 回退按钮
+        NumUnit.initBtnBack(50, WINSIZE.height-50, this, this.onClose);
+
+        // 准备作战忍者背景图
+        this.army_bg = NumUnit.initImage(this.size.width/2 - 80, 40, MapRes.board_choosed, this);
+        for(var j = 0; j < 5; j++) {
+            var icon_bg = NumUnit.initImage(this.army_bg.x - 275 + j*137, 48, UiRes.kuang_ninja, this);
+            icon_bg.setTag(1004 - j);
+            NumUnit.initImage(icon_bg.x, 93, MapRes.board_choosed_frame, this);
+        }
+
+        // 页签
+        var table_select = cc.Menu.create();
+        for(var i = 0; i < MAPCONST.PK_EMBATTLE_TAB_NUM; i++)
+        {
+            var btn = new cc.MenuItemImage(resPlist.tap_up, resPlist.tap_up, this.onTableSelect, this);
+            btn.anchorX = 1;
+            btn.x = this.bg.x + this.bg.width/2 + btn.width - 38;
+            btn.y = this.bg.y + this.bg.height/2 - 85 * i - 90;
+            btn.tag = Hero.TROOP_ALL + i;
+            NumUnit.initLabelBlack(btn.width - 30, btn.height / 2, btn, 28, this.tabName[i], null, null, 0, 0, 1);   // 页签上的文字
+            table_select.addChild(btn);
+        }
+        table_select.setPosition(0,0);
+        this.addChild(table_select, 0);
+
+        // 选中页签时加一层假的覆盖其上
+        this.sprite_select = cc.Sprite.create(resPlist.tap_down);
+        this.sprite_select.anchorX = 1;
+        this.sprite_select.x = btn.x;
+        this.sprite_select.y = this.bg.y + this.bg.height / 2 - 85 * (this._select % 1000) - 90;
+        // 页签上的文字
+        this.sprite_select.txt = NumUnit.initLabelBlack(this.sprite_select.width - 30, this.sprite_select.height / 2, this.sprite_select, 28, this.tabName[0], gameColor.brown, null, 0, 0, 1);
+        this.addChild(this.sprite_select, 2);
+
+        // 左侧队伍页签按钮
+        this.initTeamTab()
+
+        // 下一步按钮
+        this._next_btn = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, this.onNextStep, this);
+        this._next_btn.setPosition(this.size.width - 130, 80);
+        this._next_btn_txt = NumUnit.initLabelYellow(this._next_btn.width/2, this._next_btn.height/2, this._next_btn, Cache.languageConfig.ShadowNext_labelSize, LANSTR.ShadowSetView_next);
+        var menu_next = cc.Menu.create(this._next_btn);
+        menu_next.setPosition(0, 0);
+        this.addChild(menu_next);
+
+        // 总战斗力
+        this._allPower = NumUnit.initLabel(this._next_btn.x, 150, this, Cache.languageConfig.PkTeamSet_powerSize, LANSTR.PkFoeDetial_power + "\n0");
+        this._allPower.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
+    },
+
+
+    // 队伍标签
+    initTeamTab : function()
+    {
+        var scroll_W = 200
+        var itemH = 90
+        var scroll_H = 430;
+        var allowH = 50
+        var tabgap = 1
+
+        var all_itemH = (itemH + tabgap + allowH + tabgap) * this._teamNum   // 全部 items 的总高度
+
+        // 创建滚动条
+        var scrollView = ccui.ScrollView.create();
+        scrollView.setAnchorPoint(cc.p(0.5, 0.5))
+        scrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
+        scrollView.setSize(cc.size(scroll_W, scroll_H));
+        scrollView.setInnerContainerSize(cc.size(scroll_W, all_itemH));
+        var x = this.bg.x - this.bg.width/2-5;
+        scrollView.setPosition(x, this.bg.y - 70);
+        this.addChild(scrollView, 0);
+
+        var posy = all_itemH  - itemH / 2
+        for(var n = 0; n < this._teamNum; n++)
+        {
+            var index = n + 1
+            var btn = NumUnit.initButtonUI(ShadowRes.choose_bg, ShadowRes.choose_bg, this.chooseTeam, this);
+            btn.x = btn.getContentSize().width / 2 + 2
+            btn.y = posy
+            btn.tag = n
+
+            var image = index          
+            this["_team_floor_" + index] = NumUnit.initImage(btn.width/2, btn.height/2, ShadowRes["team_floor_" + image], btn);
+            var teamOneString = cc.formatStr(LANSTR["ShadowSetView_team" + index], this["army_index_" + index])
+            this["_team_" + index] = NumUnit.initLabelBlack(btn.width/2, btn.height/2, btn, 22, teamOneString);
+            this["_team_floor_" + index].setVisible(n==0)
+
+            scrollView.addChild(btn);
+
+            //箭头
+            posy = posy - tabgap - itemH
+            NRCsSwap.addButton(this, scrollView, n, btn.x, posy + 20);   // [Ninja Rebirth] nút đổi đội thay mũi tên, đội cuối cũng có
+
+            posy = posy - tabgap - allowH
+        }
+
+        this._scrollView = scrollView
+    },
+
+    updateScoll : function()
+    {
+        if(!this._scrollView) return
+        var scroll_W = 200
+        var itemH = 90
+        var scroll_H = 380;
+        var allowH = 50
+        var tabgap = 1
+        var all_itemH = (itemH + tabgap + allowH + tabgap) * this._teamNum   // 全部 items 的总高度
+
+        var offy = (itemH + tabgap +allowH) * (this._teamNum - 1 - this._select_team)
+        offy = offy > (all_itemH - scroll_H) ? all_itemH - scroll_H : offy
+
+        var onUpdate = function()
+        {
+
+            this._scrollView.getInnerContainer().setPosition(0, -offy)
+        }
+
+        this.scheduleOnce(onUpdate, 0.02);
+    },
+
+
+    chooseTeam : function (btn) {
+        if(NRCsSwap.waiting(this)) {   // [Ninja Rebirth] đang chọn đội để đổi
+            NRCsSwap.pick(this, btn.tag);
+            return;
+        }
+        if(this._select_team == btn.tag)
+            return;
+
+        for(var n = 0; n < this._teamNum; n++)
+        {
+            var index = n + 1
+            this["_team_floor_" + index].setVisible(false) 
+        }
+
+        this._select_team = btn.tag;
+        this["_team_floor_" + (this._select_team+1)].setVisible(true)
+        var str = (this._select_team + 1) == this._teamNum ? LANSTR.ShadowSetView_sure : LANSTR.ShadowSetView_next
+        this._next_btn_txt.setString(str);
+
+        this.initNinja();
+        // 更新战斗队伍
+        this.onArmySort();
+        this.updateArmy();
+    },
+
+    onNextStep : function () {
+        NRCsSwap.cancel(this);
+        for(var n = 0; n < this._teamNum; n++)
+        {
+            var index = n + 1
+            this["_team_floor_" + index].setVisible(false) 
+        }
+
+        if(this._select_team != this._teamNum - 1)
+        {
+            this._select_team = this._select_team + 1;
+            this.initNinja();
+            // 更新战斗队伍
+            this.updateArmy();
+
+            this.updateScoll()
+
+            var index = this._select_team + 1
+            this["_team_floor_" + index].setVisible(true);
+
+
+            if(this._select_team == this._teamNum - 1)
+            {
+                this._next_btn_txt.setString(LANSTR.ShadowSetView_sure);
+            }
+        }
+        else
+        {
+            var index = this._select_team + 1
+            this["_team_floor_" + index].setVisible(true);
+
+            for(var n = 0; n < this._teamNum; n++)
+            {
+                var index = n + 1
+                var army = this["army_arr_" + index]
+                if(army.length <= 0)
+                {
+                    NumUnit.prompts(LANSTR["ShadowSetView_"+ index + "duimeiren"]);
+                    return
+                }
+            }
+
+            // 回到影之竞技场主界面
+            var heroIdsList = []
+
+            for(var n = 0; n < this._teamNum; n++)
+            {
+                heroIdsList[n] = ""
+                var army_arr = this["army_arr_" + (n+1)]
+                for(var i in army_arr) {
+                    if(i == (army_arr.length-1))
+                        heroIdsList[n] += army_arr[i].config.id;
+                    else
+                        heroIdsList[n] += army_arr[i].config.id + ",";
+                }
+            }
+
+
+            EventDispatcher.shared().addListener(SVRCMD.CrossSetDarkArenaLineup, function (cmd, data) {
+                EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CrossSetDarkArenaLineup);
+                Loading.remove();
+                var errorcode = pkgReader.getPkgError(data);
+                if(errorcode) {
+                    return;
+                }
+                EventDispatcher.shared().dispatchEvent(EventConst.updateCrossShadowDef, heroIdsList);
+                this.onClose();
+            }, this);
+
+            Loading.add();
+            Netty.shared().sendPackage(SVRCMD.CrossSetDarkArenaLineup, [2, heroIdsList[0], heroIdsList[1], heroIdsList[2], heroIdsList[3], heroIdsList[4], heroIdsList[5]||"", heroIdsList[6]||""]);
+        }
+    },
+
+    initNinja : function () {
+        // 忍者
+        this.hero_arr = [];
+        var arr_getHero = [];
+        for(var i in gamePlayer.getHeros) {     // 玩家自己的英雄
+            if((this._select == Hero.TROOP_ALL) || (this._select == gamePlayer.getHeros[i].config.type)) {
+                arr_getHero.push(gamePlayer.getHeros[i]);
+            }
+        }
+
+        // 避免受其他战斗模块选英雄后改变英雄选中状态影响
+        for(var i in arr_getHero) {
+            arr_getHero[i].ischoosed = false;
+            var index = this._select_team + 1
+            for(var j in this["army_arr" +index])
+            {
+                if(arr_getHero[i].id == this["army_arr" +index][j].id) {
+                    arr_getHero[i].ischoosed = true;
+                }
+            }
+        }
+        this.onSortHero(arr_getHero);
+
+        // 切换页签时先删除之前的
+        if(this.scrollView) {
+            this.scrollView.removeFromParent();
+            this.scrollView = null;
+        }
+
+        this.scrollView = ccui.ScrollView.create();
+        this.scrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
+        this.scrollView.setTouchEnabled(true);
+        this.scrollView.setSize(cc.size(700, 370));
+        this.scrollView.x = this.bg.x - this.scrollView.width/2;
+        this.scrollView.y = this.scrollView.height/2 + 30;
+        this.addChild(this.scrollView);
+
+        var innerWidth = this.scrollView.width;
+        var innerHeight = (parseInt(arr_getHero.length / 5) + 1) * (100 + this.gap);
+        this.scrollView.setInnerContainerSize(cc.size(innerWidth, innerHeight));
+
+        for(var j = 0; j < arr_getHero.length; j++)
+        {
+            var item = new CrossShadowSetHeroItem(arr_getHero[j], this.army_arr_1, this.army_arr_2, this.army_arr_3, this.army_arr_4, this.army_arr_5, this.army_arr_6, this.army_arr_7, this._select_team, this._teamNum);
+            item.x = innerWidth/2 - (item.width + this.gap) * (2 - j%5);
+            item.y = this.scrollView.getInnerContainerSize().height - item.height/2 - (item.height + this.gap) * parseInt(j/5) - this.gap/2;
+            this.hero_arr.push(item);
+            this.scrollView.addChild(this.hero_arr[j]);
+        }
+    },
+
+    // 英雄按先品质、后等级、最后id排列
+    onSortHero : function(arr) {
+        arr.sort(function(a, b){
+            if(a.quality.quality < b.quality.quality)
+                return 1;
+            else if(a.quality.quality > b.quality.quality)
+                return -1;
+            else {
+                if(a.level < b.level)
+                    return 1;
+                else if(a.level > b.level)
+                    return -1;
+                else {
+                    if(a.config.id < b.config.id)
+                        return -1;
+                    else
+                        return 1;
+                }
+            }
+        });
+
+        return arr;
+    },
+
+    // 选择页签
+    onTableSelect:function(btn) {
+        if (this._select == btn.tag)
+            return;
+        this._select = btn.tag;
+        this.initNinja();
+        this.sprite_select.y = this.bg.y + this.bg.height / 2 - 85 * (this._select) - 90;
+        this.sprite_select.txt.setString(this.tabName[this._select]);
+        cc.log("切页" + btn.tag);
+    },
+
+    // 更新战斗队伍
+    updateArmy : function () {
+        if(this.armyScrollView)
+            this.armyScrollView.removeFromParent();
+
+        this.armyScrollView = ccui.ScrollView.create();
+        this.armyScrollView.setDirection(ccui.ScrollView.DIR_HORIZONTAL);
+        this.armyScrollView.setTouchEnabled(true);
+        this.armyScrollView.setAnchorPoint(cc.p(0, 0));
+        this.armyScrollView.setSize(cc.size(750, 180));
+        this.armyScrollView.setPosition(this.army_bg.x - this.army_bg.width/2 + 30, this.army_bg.y - 35);
+        this.addChild(this.armyScrollView);
+
+        var innerWidth = this.armyScrollView.width;
+        var innerHeight = this.armyScrollView.height;
+        this.armyScrollView.setInnerContainerSize(cc.size(innerWidth, innerHeight));
+
+        var army_arr = this["army_arr_" + (this._select_team+1)]
+
+        var power = 0;
+        for(var i = 0; i < army_arr.length; i++)
+        {
+            var frame = this.getChildByTag(1000 + i);
+            var item = new FightArmyHeroItem(army_arr, i);
+            item.setAnchorPoint(cc.p(0,0.5));
+            item.x = 8 + (4-i) * 137;
+            item.y = this.armyScrollView.height / 2
+            this.armyScrollView.addChild(item);
+            power += army_arr[i].getPower();
+        }
+
+        this._allPower.setString(LANSTR.PkFoeDetial_power + "\n" + power);
+    },
+
+    // 选择忍者
+    onChooseHero : function (data) {
+        NRCsSwap.cancel(this);
+       var army_arr = [];          // 当前队伍
+        var army_other_arr = [];    // 其余队伍
+
+        var index = this._select_team + 1
+        army_arr = this["army_arr_" + index];
+        //army_other_arr = this.army_arr_2.slice(0);
+
+        for(var i = 0; i < this._teamNum; i++)
+        {
+            if(i != this._select_team)
+            {
+                var army = this["army_arr_"+(i+1)]
+                for(var n in army) {
+                    army_other_arr.push(army[n]);
+                }
+            }
+        }
+
+        for(var i in army_arr) {
+            if(army_arr[i].id == data.id) {    // 选择相同忍者
+                // 从战斗队伍飞到选择区域
+                this.flyBackEffect(data);
+                return;
+            } else if(army_arr[i].config.id == data.config.id) {
+                NumUnit.prompts(LANSTR.FightEmbattleView_notongshishangchang);
+                return;
+            }
+        }
+
+        for(var i in army_other_arr) {
+            if(army_other_arr[i].config.id == data.config.id) {
+                NumUnit.prompts(LANSTR.ShadowSetView_notchooseotherarmy);
+                return;
+            }
+        }
+
+        if(this["army_index_" + index] >= 5)
+        {
+            NumUnit.prompts(LANSTR.ShadowSetView_onlyfive);
+            return;
+        }
+
+        this["army_index_" + index]++;
+
+       
+        for(var i = 0; i < this._teamNum; i++)
+        {
+            var index = i + 1
+            var teamOneString = cc.formatStr(LANSTR["ShadowSetView_team" + index], this["army_index_" + index]);
+            this["_team_"+index].setString(teamOneString)
+        }
+
+        data.ischoosed = true;
+        army_arr.push(data)
+
+      
+        this.onArmySort();
+        EventDispatcher.shared().dispatchEvent(EventConst.updateHeroChoosedStatus, [this._select_team, data]);
+
+        // 忍者飞到战斗队伍效果
+        this.enterArmyEffect(data);
+    },
+
+    // 忍者飞到战斗队伍效果
+    enterArmyEffect : function(data) {
+        // 计算出起始点
+        var obj = null;
+        for(var i in this.hero_arr) {
+            if(data.id == this.hero_arr[i]._hero.id){
+                obj = this.hero_arr[i];
+            }
+        }
+        var star_pos = obj.convertToWorldSpaceAR(cc.p(0.5, 0.5));
+        var icon_id = Hero.getHeroAwakenIconId(data);
+        var img = NumUnit.initImageTwo(star_pos.x, star_pos.y, "#head_" + icon_id + ".jpg", "#head_quality_" + data.quality.quality + ".png", this, 10);
+        var icon_lv = NumUnit.initImage(10, 10, UiRes.team_level, img, 1);
+        var txt_lv = NumUnit.initLabel(icon_lv.width/2, icon_lv.height/2, icon_lv, 26, data.level);
+        icon_lv.scale = 0.8;
+        if(data.id > Hero.Hire_ID_BASE) {
+            NumUnit.initImage(icon_lv.x + 20, img.height - 20, UiRes.icon_hire, img, 1);
+        }
+
+        var army_arr = this["army_arr_" + (this._select_team + 1)]
+
+        var index = null;
+        for(var i in army_arr) {
+            if(army_arr[i].id == data.id) {
+                index = i;
+            }
+        }
+
+        // 计算出终点
+        var _this = this;
+        var end_pos = {x:this.army_bg.x - 275 + (4 - index)*137, y:93};
+        var action = cc.MoveTo.create(0.15, cc.p(end_pos.x, end_pos.y));
+        img.runAction(cc.Sequence.create(action, cc.CallFunc.create(function(){
+            img.removeFromParent();
+            img = null;
+
+            _this.updateArmy();
+        }, this)));
+    },
+
+    // 从战斗队伍飞到选择区域
+    flyBackEffect : function(data) {
+        var army_arr = this["army_arr_" + (this._select_team + 1)]
+
+        // 起始点
+        var index = null;
+        for(var i in army_arr) {
+            if(army_arr[i].id == data.id) {
+                index = i;
+            }
+        }
+        var star_pos = {x:this.army_bg.x - 275 + (4 - index)*137, y:93};
+        var icon_id = Hero.getHeroAwakenIconId(data);
+        var img = NumUnit.initImageTwo(star_pos.x, star_pos.y, "#head_" + icon_id + ".jpg", "#head_quality_" + data.quality.quality + ".png", this, 10);
+        img.setCascadeOpacityEnabled(true);
+        var icon_lv = NumUnit.initImage(10, 10, UiRes.team_level, img, 1);
+        icon_lv.setCascadeOpacityEnabled(true);
+        var txt_lv = NumUnit.initLabel(icon_lv.width/2, icon_lv.height/2, icon_lv, 26, data.level);
+        icon_lv.scale = 0.8;
+        if(data.id > Hero.Hire_ID_BASE) {
+            NumUnit.initImage(icon_lv.x + 20, img.height - 20, UiRes.icon_hire, img, 1);
+        }
+
+        // 获取完起始点后更新作战队伍
+        data.ischoosed = false;
+    
+        for(var i in army_arr) {
+            if (army_arr[i].id == data.id) {
+                army_arr.splice(i, 1);
+                this["army_index_"+(this._select_team + 1)]--;
+            }
+        }
+
+        for(var i = 0; i < this._teamNum; i++)
+        {
+            var index1 = i + 1
+            var teamOneString = cc.formatStr(LANSTR["ShadowSetView_team" + index1], this["army_index_" + index1]);
+            this["_team_"+index1].setString(teamOneString)
+        }
+
+        this.onArmySort();
+        this.updateArmy();
+        EventDispatcher.shared().dispatchEvent(EventConst.updateHeroChoosedStatus, [this._select_team, data]);
+
+        // 终点
+        var obj = null;
+        var end_pos = null;
+        for(var i in this.hero_arr) {
+            if(this.hero_arr[i]._hero.id == data.id) {
+                obj = this.hero_arr[i];
+            }
+        }
+        if(obj)
+            end_pos = obj.convertToWorldSpaceAR(cc.p(0.5, 0.5));
+        else
+            end_pos = {x:WINSIZE.width/2, y:WINSIZE.height/2};
+
+        var action = cc.MoveTo.create(0.3, cc.p(end_pos.x, end_pos.y));
+        var action1 = cc.FadeOut.create(0.15);
+        img.runAction(action1);
+        img.runAction(cc.Sequence.create(action, cc.CallFunc.create(function(){
+            img.removeFromParent();
+            img = null;
+
+        }, this)));
+    },
+
+    // 战斗队伍忍者排序
+    onArmySort : function () {
+        var army_arr = this["army_arr_" + (this._select_team + 1)]
+        army_arr.sort(function(a, b){
+                if(Config.skill[a.config.id].getValByKey("target_point") > Config.skill[b.config.id].getValByKey("target_point")){
+                    return 1;
+                }else if(Config.skill[a.config.id].getValByKey("target_point") < Config.skill[b.config.id].getValByKey("target_point")){
+                    return -1;
+                }else{
+                    return a.config.id - b.config.id;
+                }
+        });
+    },
+
+    onExit : function () {
+        for(var i = 0; i < this.hero_arr.length; i++)
+        {
+            this.hero_arr[i]._hero.ischoosed = false;
+        }
+        EventDispatcher.shared().removeListener(EventConst.chooseHero);
+        this.army_arr_1 = [];
+        this.army_arr_2 = [];
+        this.army_arr_3 = [];
+        this._super();
+    }
+});
+} catch (e) { console.error("[nrpatch] src/modules/crossShadow/CrossShadowSetView.js", e); }
 ;/* ==== src/modules/mission/MissionView.js (patches) ==== */
 try {
 var NR_T = (typeof NR_T != "undefined") ? NR_T : function(s) { return (typeof LANSTR != "undefined" && LANSTR && LANSTR.NR_TR && LANSTR.NR_TR[s]) || s; };   // [Ninja Rebirth] dịch chữ viết cứng (en.json NR_TR)
@@ -35001,6 +38228,327 @@ CompoundView.nrSortTactics = function (arr) {
 };
 
 } catch (e) { console.error("[nrpatch] src/modules/school/CompoundView.js", e); }
+;/* ==== src/modules/war/CrossWarNotesView.js (patches) ==== */
+try {
+/**
+ * Created by Administrator on 2014/12/9.
+ *
+ * "每场对战记录组"界面
+ */
+var CrossWarNotesView = BaseLayer.extend({
+
+    _bg : null,
+    _data : null,
+
+    ctor : function(data) {
+        this._super();
+        this._data = data;
+
+    },
+
+    addRes:function() {
+        this._super(res_pk);
+    },
+
+    initLayer : function(){
+        this.init_bg();
+    },
+
+
+    init_bg : function () {
+        var bg = this._bg = NumUnit.initScale9Sprite(WINSIZE.width/2, WINSIZE.height/2, 940, 600, this, 2);
+        NumUnit.initBtnClose(bg.x + bg.width/2 - 10, bg.y + bg.height/2 - 10, this, this.onClose);
+
+        var atk_arr = [];
+        var win_arr = [];
+        var def_arr = [];
+        var round_arr = [];   // NR: số ván thật (0..4) của từng dòng — ván đối thủ không có đội bị ẩn, bản gốc dồn số -> xem lại / chia sẻ nhầm ván
+        var teamNumMax = 5
+        var  winList = this._data.is_atk_win.split(",")
+        for(var n = 0; n < teamNumMax; n++)
+        {
+            var index = n + 1
+            if(winList[n])
+            {
+                if(this._data["def_heros"+index] != "")
+                {
+                    atk_arr.push(this._data["atk_heros"+index] != "" ? JSON.parse(this._data["atk_heros"+index]) : []);
+                    def_arr.push(JSON.parse(this._data["def_heros"+index]));
+                    win_arr.push(winList[n])
+                    round_arr.push(n);
+                }
+ 
+            }
+        }
+
+
+        var scroll_W = this._bg.width - 20
+        var itemH = 220
+        var scroll_H = this._bg.height - 20;
+        var tabgap = 5
+
+        var all_itemH = (itemH + tabgap) * win_arr.length- tabgap  // 全部 items 的总高度
+
+        // 创建滚动条
+        var scrollView = ccui.ScrollView.create();
+        scrollView.setAnchorPoint(cc.p(0.5, 0.5))
+        scrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
+        scrollView.setSize(cc.size(scroll_W, scroll_H));
+        scrollView.setInnerContainerSize(cc.size(scroll_W, all_itemH));
+        scrollView.setPosition(this._bg.width/2, this._bg.height/2);
+        this._bg.addChild(scrollView);
+
+        var x = scroll_W / 2
+        var posy = all_itemH 
+
+        for(var i = 0; i < win_arr.length; i++)
+        {
+            var item = new CrossWarNotesViewItem(round_arr[i], this._data, atk_arr[i], def_arr[i], win_arr[i]);
+            item.x = x
+            item.y = posy 
+            posy = posy - tabgap - itemH
+            scrollView.getInnerContainer().addChild(item)
+        }
+
+    },
+
+    onExit : function() {
+        if(this._bg)
+            cc.eventManager.removeListeners(this._bg);
+        this._super();
+    }
+});
+} catch (e) { console.error("[nrpatch] src/modules/war/CrossWarNotesView.js", e); }
+;/* ==== src/modules/war/CrossWarNotesViewItem.js (patches) ==== */
+try {
+/**
+ * Created by Administrator on 2014/12/9.
+ */
+
+ccui.Layout.extend = cc.Class.extend;
+
+var CrossWarNotesViewItem = cc.Node.extend({
+
+    _index : null,
+    _data : null,
+    _atk_obj : null,
+    _def_obj : null,
+    _is_win : null,
+
+    ctor : function(index, data, atk_obj, def_obj, is_win) {
+        this._super();
+
+        this._index = index;
+        this._data = data;
+        this._atk_obj = atk_obj;
+        this._def_obj = def_obj;
+        this._is_win = is_win;
+        this.init_bg();
+    },
+
+    init_bg : function () {
+        var zs_left = NumUnit.initImage(-160, -20, UiRes.explain_zs, this);
+        var zs_right = NumUnit.initImage(160, zs_left.y, UiRes.explain_zs, this);
+        zs_right.scaleX = -1;
+        var diString = cc.formatStr(LANSTR.NotesViewItemRender_di, (this._index+1));
+        var title = NumUnit.initLabel(0, zs_left.y, this, 30, diString);
+
+        // 进攻方
+        var atk_bg = NumUnit.initImage(-240, -120, resPlist.pvp_group_bg, this);
+        var atk_lvImg = NumUnit.initImage(atk_bg.x - 50, atk_bg.y + 40, UiRes.icon_lv, this);
+        if(this._is_win == 1)
+            NumUnit.initImage(atk_bg.x - atk_bg.width/2 + 20, -70, resPlist.pvp_icon_win, this);
+        else
+            NumUnit.initImage(atk_bg.x - atk_bg.width/2 + 20, -70, resPlist.pvp_icon_lose, this);
+
+        NumUnit.initLabel(atk_lvImg.x + 30, atk_lvImg.y, this, 28, this._data.atk_lv, gameColor.gold, null, 0, 0, 0);
+        var atk_name = this._data.atk_name;
+        if(atk_name == "")
+            atk_name = LANSTR.nonameteam;
+        NumUnit.initLabel(atk_lvImg.x + 70, atk_lvImg.y, this, 24, atk_name, cc.color.WHITE, null, 0, 0, 0);
+
+        for(var i = 0; i < this._atk_obj.length; i++) {
+            var icon_id = Hero.getIconByHeroIdNQuality(this._atk_obj[i].hero_id, this._atk_obj[i].quality);
+            var headImg = NumUnit.initImageTwo(atk_bg.x - 140 + 70*i, atk_bg.y - 20, "#head_" + icon_id + ".jpg", "#head_quality_" + this._atk_obj[i].quality + ".png", this);
+            headImg.setScale(0.6);
+
+            var icon_lv = NumUnit.initImage(10, 10, UiRes.team_level, headImg, 1);
+            var txt_lv = NumUnit.initLabel(icon_lv.width/2, icon_lv.height/2, icon_lv, 26, this._atk_obj[i].lv);
+            NumUnit.initLabelYellow(headImg.width-5, headImg.height-5, headImg, 26, Tails.TAILS_NUM[this._atk_obj[i].beast], null, null,0,0,1,1);
+        }
+
+        // 防守方
+        var def_bg = NumUnit.initImage(180, atk_bg.y, resPlist.pvp_group_bg, this);
+        var def_lvImg = NumUnit.initImage(def_bg.x - 50, atk_lvImg.y, UiRes.icon_lv, this);
+        if(this._is_win != 1)
+            NumUnit.initImage(def_bg.x - def_bg.width/2 + 20, -70, resPlist.pvp_icon_win, this);
+        else
+            NumUnit.initImage(def_bg.x - def_bg.width/2 + 20, -70, resPlist.pvp_icon_lose, this);
+
+        NumUnit.initLabel(def_lvImg.x + 30, def_lvImg.y, this, 28, this._data.def_lv, gameColor.gold, null, 0, 0, 0);
+        var def_name = this._data.def_name;
+        if(def_name == "")
+            def_name = LANSTR.nonameteam;
+        NumUnit.initLabel(def_lvImg.x + 70, def_lvImg.y, this, 24, def_name, cc.color.WHITE, null, 0, 0, 0);
+
+        for(var i = 0; i < this._def_obj.length; i++) {
+            var icon_id = Hero.getIconByHeroIdNQuality(this._def_obj[i].hero_id, this._def_obj[i].quality);
+            var headImg = NumUnit.initImageTwo(atk_bg.x + 280 + 70*i, atk_bg.y - 20, "#head_" + icon_id + ".jpg", "#head_quality_" + this._def_obj[i].quality + ".png", this);
+            headImg.setScale(0.6);
+
+            var icon_lv = NumUnit.initImage(10, 10, UiRes.team_level, headImg, 1);
+            var txt_lv = NumUnit.initLabel(icon_lv.width/2, icon_lv.height/2, icon_lv, 26, this._def_obj[i].lv);
+
+            var hero = this._def_obj[i]
+            if(hero.bagate_level && hero.bagate_level> 0){
+                NumUnit.initImage(headImg.width-15, headImg.height-15, NumUnit.getBamenSprite(hero.bagate_level), headImg);
+            }
+            else{
+                NumUnit.initLabelYellow(headImg.width-5, headImg.height-5, headImg, 26, Tails.TAILS_NUM[hero.beast], null, null,0,0,1,1);
+            }
+        }
+
+        NumUnit.initImage(-30, -130, resPlist.pvp_vs, this);
+
+        var btn_video = NumUnit.initButtonUI(resPlist.pvp_button_video, resPlist.pvp_button_video, this.onVideo, this);
+        btn_video.setPosition(410, - 110);
+        this.addChild(btn_video);
+
+        // NR: chia sẻ ván này (Bang / Thế giới / Liên server) — PkSharePopup của Đấu trường; replays = ván server có dữ liệu xem lại (csWar CsGroupFightHistorys)
+        if (this._data.replays && this._data.replays[this._index]) {
+            var btn_share = NumUnit.initButtonUI(resPlist.pvp_button_share, resPlist.pvp_button_share, this.onShare, this);
+            btn_share.setPosition(410, - 30);
+            this.addChild(btn_share);
+        }
+    },
+
+    // id = 900000000 + ván × 10000000 + id lịch sử (BE chat/replay.js CSWAR_BASE / CSWAR_STEP)
+    onShare : function() {
+        var d = this._data, scene = cc.director.getRunningScene();
+        scene.addChild(new PkSharePopup({ id: 900000000 + (this._index + 1) * 10000000 + Number(d.id), atk_name: d.atk_name, atk_lv: d.atk_lv, def_name: d.def_name, def_lv: d.def_lv }, scene), 100);
+    },
+
+    onVideo : function() {
+        cc.log("播放录像");
+
+
+
+        EventDispatcher.shared().addListener(SVRCMD.CsGroupFightHistoryInfo, function(cmd, data){
+            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CsGroupFightHistoryInfo);
+            Loading.remove();
+            var errorCode = pkgReader.getPkgError(data);
+            if (errorCode) {
+                return;
+            }
+
+            var allstr = data.data.history.fight_data;
+            var dataSource = getVideoBattleRecData(allstr);
+            if(dataSource == ""){
+                NumUnit.prompts(LANSTR.ERROR_REPLAYDATA);
+                return;
+            }
+
+            var bm = BattleModle.getModleFromString(dataSource.bm.split(","));
+
+            bm.atk_name = this._data.atk_name;
+            bm.atk_lv = this._data.atk_lv;
+            bm.def_name = this._data.def_name;
+            bm.def_lv = this._data.def_lv;
+            var defGroup = bm.defenceGroup;
+            var atkGroup = bm.attackGroup;
+
+            // 被打 败，名次下降 or 被打 胜，名次不变
+            bm.attackGroup = atkGroup;
+            bm.defenceGroup = defGroup;
+            var rpd = new ReplayData(bm);
+            rpd.data = dataSource;
+            bm.replaydata = rpd;
+            bm.result = rpd.data.result;
+
+            if(!this._batk) {
+                bm.isAttackAvatar = false;
+            }
+
+            bm.resetForReplay();
+
+            //跳转至战斗场景并播放录像
+            cc.log("开始播放录像");
+
+            var bg = Cache.crossWarBg;
+            var resources = NumUnit.prepareLoadingRes([bm]);
+            resources = resources.concat(res_fight);
+            resources = resources.concat([bg]);
+            Loading.loadRes(resources, function () {
+                MAINSCENE.currentViewStatus = MAINSCENE.CROSS_WAR_VIEW;
+                var rs = new ReplayScene();
+                rs.setReplayData(bg,bm,false);
+                cc.director.runScene(rs);
+            });
+
+        }, this);
+
+        Loading.add();
+        Netty.shared().sendPackage(SVRCMD.CsGroupFightHistoryInfo, [this._data.id, (this._index+1)]);
+
+
+        // EventDispatcher.shared().addListener(SVRCMD.CrossDarkArenaFightHistoryInfo, function(cmd, data) {
+        //     EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CrossDarkArenaFightHistoryInfo);
+        //     Loading.remove();
+        //     var errorcode = pkgReader.getPkgError(data);
+        //     if (errorcode) {
+        //         return;
+        //     }
+
+        //     var datasource = getVideoBattleRecData(data.data.history.fight_data);
+        //     if(datasource == ""){
+        //         NumUnit.prompts(LANSTR.ERROR_REPLAYDATA);
+        //         return;
+        //     }
+
+        //     var bm = BattleModle.getModleFromString(datasource.bm.split(","));
+
+        //     bm.atk_name = this._data.atk_name;
+        //     bm.atk_lv = this._data.atk_lv;
+        //     bm.def_name = this._data.def_name;
+        //     bm.def_lv = this._data.def_lv;
+        //     var defGroup = bm.defenceGroup;
+        //     var atkGroup = bm.attackGroup;
+
+        //     // 被打 败，名次下降 or 被打 胜，名次不变
+        //     bm.attackGroup = atkGroup;
+        //     bm.defenceGroup = defGroup;
+        //     var rpd = new ReplayData(bm);
+        //     rpd.data = datasource;
+        //     bm.replaydata = rpd;
+        //     bm.result = rpd.data.result;
+
+        //     if(this._data.atk_id != gamePlayer.id) {
+        //         bm.isAttackAvatar = false;
+        //     }
+
+        //     bm.resetForReplay();
+
+        //     //跳转至战斗场景并播放录像
+        //     cc.log("开始播放录像");
+
+        //     var bg = "res/background/bg_1001.jpg";
+        //     var resources = NumUnit.prepareLoadingRes([bm]);
+        //     resources = resources.concat(res_fight);
+        //     resources = resources.concat([bg]);
+        //     Loading.loadRes(resources, function () {
+        //         var rs = new ReplayScene();
+        //         rs.setReplayData(bg,bm,false);
+        //         cc.director.runScene(rs);
+        //     });
+
+        // }, this);
+
+        // Loading.add();
+        // Netty.shared().sendPackage(SVRCMD.CrossDarkArenaFightHistoryInfo, [this._data.id, (this._index+1)]);
+    }
+});
+
+} catch (e) { console.error("[nrpatch] src/modules/war/CrossWarNotesViewItem.js", e); }
 ;/* ==== src/modules/mercenary/ShowHiresSkill.js (patches) ==== */
 try {
 /**
@@ -35451,6 +38999,9 @@ var NR_LINK_SKILL = {
     30483: { id: 30488, self: false },
     30485: { id: 30489, self: false },
     30406: { id: 30409, self: false, once: true },   // Gai 5+ Sekizo+: −20% thủ VL 5s, không cộng dồn (người dùng chọn G2 2026-11-15)
+    // ADR 0118 (2026-12-26): perCast = một lần cho mỗi lần ra chiêu (chiêu đánh toàn địch có một hành động cho mỗi mục tiêu); rndEnemies [min, max] kẻ địch ngẫu nhiên
+    30291: { id: 30298, self: false, perCast: true, rndEnemies: [1, 3] },   // Kisame 1+: nhốt ngẫu nhiên 1–3 mục tiêu 3s
+    30271: { id: 30278, self: true, perCast: true },   // Kiba 1+: +3 tốc 10s
     30185: { id: 30189, self: false, once: true }    // Iruka 5+ Isshi Tojin+: −20% thủ VL + −20% thủ chakra 7s, không cộng dồn (người dùng chọn G2 2026-11-15)
 };
 
@@ -35466,7 +39017,10 @@ function nrNoImm(u, tp) { return !!(u && u._nrNoImm && tp < u._nrNoImm); }
 // [Ninja Rebirth] Gai 1+ Bát Môn+ (người dùng chọn R1 2026-11-15): buff không cộng dồn — ra lại khi còn buff thì gỡ buff cũ của cùng chiêu (làm mới thời gian).
 var NR_REFRESH_BUFF = { 30401: true, 30081: true,   // + Hinata 1+ Shugo 64 Thức+: +50% công VL đồng đội được bảo vệ, không cộng dồn (2026-11-15)
     // Danzo Izanagi (+ chiêu phụ công VL 20478 / 30478), Karin Kagura Houjin, Iruka Khích Lệ Tiểu Đội — bản thường và 1+ không cộng dồn (2026-11-28, ADR 0086)
-    20471: true, 20478: true, 30471: true, 30478: true, 20351: true, 30351: true, 20181: true, 30181: true };
+    20471: true, 20478: true, 30471: true, 30478: true, 20351: true, 30351: true, 20181: true, 30181: true,
+    20151: true, 30151: true, 30278: true,   // Sasori chiêu 1, Kiba 1+ (+3 tốc) — ADR 0118
+    // Đệ Tam chiêu 3: ba kiểu ra chiêu chung một nhóm (cùng chuỗi = cùng nhóm, các ô hiệu ứng xếp giống nhau)
+    20415: "hk3", 20416: "hk3", 20418: "hk3", 30415: "hk3", 30416: "hk3", 30418: "hk3" };
 // [Ninja Rebirth] Deidara 4+ N.Thuật Thăng Hoa+ 30314 (người dùng chọn K1 2026-11-15): mỗi lần người có 30314 kết liễu một mục tiêu,
 // chiêu 1 (30311 / bản tự nổ 30315) +0.2 hệ số sát thương (cộng điểm %), cộng dồn đến hết trận.
 var NR_KILL_ULT = { need: 30314, add: 0.2, skills: { 30311: true, 30315: true } };
@@ -35623,6 +39177,49 @@ function NR_hasActiveSkill(unit, skillId) {
 }
 // [Ninja Rebirth] Jugo 3+ Jishin Yan+ (4 đòn ~1.5s, người dùng chọn J2 2026-11-14): chỉ đòn đầu mỗi mục tiêu gây choáng, các đòn sau không làm mới.
 var NR_STUN_ONCE = { 30523: true };
+// [Ninja Rebirth] ADR 0118: kích chiêu phụ skillId lên target (mọi ô có hiệu ứng), đi qua đường tính hiệu ứng thường
+function NR_fireSkill(actor, target, skillId, level, timepoint) {
+    if (!Config.skill[skillId] || !target || target.id == -1 || target.getHp() <= 0) return;
+    var sk = new Skill(Config.skill[skillId]);
+    sk.setLevel(level);
+    var a = new BattleAction();
+    a.casterAction = false;
+    a.actor = actor;
+    a.target = target;
+    a.skill = sk;
+    for (var i = 0; i < sk.effects.length; i++) {
+        if (i > 0 && !Config.skill[skillId].getValByKey("var_" + (i + 1) + "_effect")) continue;
+        sk.effects[i].startCountPoint = timepoint;
+        sk.effects[i].removePoint = 0;
+        sk.effects[i].isactive = true;
+        sk.effects[i].doEffStarted = false;
+    }
+    target.addBattleAction(a);
+}
+// perCast: hành động thứ hai trở đi của cùng lần ra chiêu (trong 2s) -> true
+function NR_castOnce(actor, skillId, timepoint) {
+    actor._nrCastOnce = actor._nrCastOnce || {};
+    var last = actor._nrCastOnce[skillId];
+    if (last !== undefined && timepoint - last < 2000) return true;
+    actor._nrCastOnce[skillId] = timepoint;
+    return false;
+}
+// n kẻ địch còn sống khác nhau, n ngẫu nhiên trong [r0, r1] (bộ ngẫu nhiên có seed của trận)
+function NR_rndEnemies(actor, bm, r) {
+    var eg = (actor.getAliveEnemy(bm, false, false) || []).filter(function (e) { return e && e.id != -1 && e.getHp() > 0; });
+    var n = r[0] + actor.getRdn(r[1] - r[0] + 1), out = [];
+    while (out.length < n && eg.length) out.push(eg.splice(actor.getRdn(eg.length), 1)[0]);
+    return out;
+}
+// [Ninja Rebirth] ADR 0118: Kiba Mô Phỏng Thú — đánh thường (chiêu id < 20000) có pct% choáng mục tiêu 1s (chiêu phụ skill)
+var NR_SLOT1_BUFF = { 30298: 1, 20278: 1, 30278: 1 };
+var NR_NORMAL_STUN = { 20274: { pct: 30, skill: 20278 }, 30274: { pct: 50, skill: 20278 } };
+function NR_normalStun(actor, target, cfg, timepoint, notImmune) {
+    if (!notImmune || cfg.id >= 20000 || !target || target.id == -1 || !actor.findSkillByConfigId) return;
+    var c = null;
+    for (var k in NR_NORMAL_STUN) if (actor.findSkillByConfigId(Number(k)) && (!c || NR_NORMAL_STUN[k].pct > c.pct)) c = NR_NORMAL_STUN[k];
+    if (c && actor.getRdn(100) < c.pct) NR_fireSkill(actor, target, c.skill, 1, timepoint);
+}
 function NR_killCritOf(unit) {
     var acts = unit.actions || [];
     for (var i = 0; i < acts.length; i++) {
@@ -36224,7 +39821,13 @@ var BattleActionGenerater = cc.Class.extend({
         {
             act.nrLinked = true;
             var nrl = NR_LINK_SKILL[cfg.id];
-            if (!nrl.chance || actor.getRdn(100) < nrl.chance) {   // [Ninja Rebirth] chance: % kích chiêu phụ mỗi lần ra chiêu (quay 1 lần)
+            if (nrl.perCast) {   // [Ninja Rebirth] ADR 0118
+                if (!NR_castOnce(actor, cfg.id, timepoint)) {
+                    var nrts = nrl.self ? [actor] : NR_rndEnemies(actor, bm, nrl.rndEnemies);
+                    for (var nrti = 0; nrti < nrts.length; nrti++) NR_fireSkill(actor, nrts[nrti], nrl.id, sk.getLevel(), timepoint);
+                }
+            }
+            else if (!nrl.chance || actor.getRdn(100) < nrl.chance) {   // [Ninja Rebirth] chance: % kích chiêu phụ mỗi lần ra chiêu (quay 1 lần)
             var nrsk = new Skill(Config.skill[nrl.id]);
             nrsk.setLevel(sk.getLevel());
             var nra = new BattleAction();
@@ -36839,7 +40442,7 @@ var BattleActionGenerater = cc.Class.extend({
 
                     if (cancrit)
                     {
-                        stat_add(ske, "physicDmg", 2 * ske.physicDmg - ske.physicDmg);
+                        stat_add(ske, "physicDmg", NRDuyen.critFactor(actor) * ske.physicDmg - ske.physicDmg);   // [Ninja Rebirth] ANBU: đòn chí mạng (ADR 0119)
                         ske.isCritHit = true;
                     }
                 }
@@ -37041,6 +40644,7 @@ var BattleActionGenerater = cc.Class.extend({
                     actor.dmgTotal += appenddmg.buffEffVal;
                 }
 
+                NR_normalStun(actor, target, cfg, timepoint, pc != -2);   // [Ninja Rebirth] ADR 0118 Kiba chiêu 4
                 NR_normalHpHit(actor, target, cfg, timepoint, pc != -2);   // [Ninja Rebirth] NR_NORMAL_HPPCT: sát thương riêng (R1 2026-11-15)
                 var appendPowerdmg = actor.hasPowerAppend(cfg.id);   // [Ninja Rebirth] cfg.id: NR_POWERKILL_NORMAL chỉ đánh thường
                 if (appendPowerdmg && pc != -2)
@@ -37340,6 +40944,14 @@ var BattleActionGenerater = cc.Class.extend({
                     lskill.effects[1].doEffStarted = false; //设置false才能进行一次计算
                     lskill.effects[1].buffEffVal = leffv2;
 
+                    if (lskill.config.getValByKey("var_3_effect"))   // [Ninja Rebirth] ADR 0118: ô 3 = giảm hiệu quả kỹ năng
+                    {
+                        lskill.effects[2].startCountPoint = timepoint;
+                        lskill.effects[2].removePoint = 0;
+                        lskill.effects[2].isactive = true;
+                        lskill.effects[2].doEffStarted = false;
+                    }
+
                     linkaction.skill = lskill;
                 }
 
@@ -37539,7 +41151,7 @@ var BattleActionGenerater = cc.Class.extend({
 
                     if (cancrit)
                     {
-                        stat_add(ske, "magicDmg", 2 * ske.magicDmg - ske.magicDmg);
+                        stat_add(ske, "magicDmg", NRDuyen.critFactor(actor) * ske.magicDmg - ske.magicDmg);   // [Ninja Rebirth] ANBU: đòn chí mạng (ADR 0119)
                         ske.isCritHit = true;
                     }
                 }
@@ -39616,6 +43228,7 @@ var BattleActionGenerater = cc.Class.extend({
         //数值抑制
         else if (vareffect == SKILLEFFECT_VALUELIMIT)
         {
+            if (!ske.doEffStarted) this.nrRefreshBuff(target, sk, cfg, ske, effindex, timepoint);   // [Ninja Rebirth] NR_REFRESH_BUFF
             ske.buffStatus = SKILLEFFECT_VALUELIMIT;
             ske.buffEffVal = effval;
             ske.buffEffVal2 = cfg.getValByKey("var_" + effindex + "_type");
@@ -39999,7 +43612,8 @@ var BattleActionGenerater = cc.Class.extend({
             {
                 sk.effects[effindex - 1].removePoint = sk.effects[effindex - 1].startCountPoint + last;
                 //广播buff开始
-                if (effindex > 1 && sk.effects[effindex - 1].isactive && sk.effects[effindex - 1].immunityType == 0)
+                // [Ninja Rebirth] ADR 0118: chiêu phụ nhốt / choáng / tăng tốc chỉ có ô 1 -> vẫn phải báo để client vẽ (NR_SLOT1_BUFF)
+                if ((effindex > 1 || NR_SLOT1_BUFF[sk.config.id]) && sk.effects[effindex - 1].isactive && sk.effects[effindex - 1].immunityType == 0)
                 {
                     //第一个效果不会是buff
                     EventDispatcher.shared().dispatchEvent(BattleEvent.onBuffStart, timepoint, unit, sk);
@@ -40707,7 +44321,9 @@ var BattleActionGenerater = cc.Class.extend({
         for (var nri = 0; nri < nrta.length; nri++)
         {
             var nrsk = nrta[nri].skill;
-            if (!nrsk || nrsk === sk || !nrsk.config || nrsk.config.id != cfg.id) continue;
+            if (!nrsk || nrsk === sk || !nrsk.config) continue;
+            var nrg = NR_REFRESH_BUFF[cfg.id];   // true = chỉ cùng chiêu; chuỗi = cùng nhóm
+            if (nrsk.config.id != cfg.id && !(typeof nrg == "string" && NR_REFRESH_BUFF[nrsk.config.id] === nrg)) continue;
             var nroe = nrsk.effects[effindex - 1];
             if (nroe && nroe !== ske && nroe.isactive && nroe.doEffStarted)
             {
@@ -45955,9 +49571,22 @@ var BattleUnit = cc.Class.extend({
                 // }
                 // 全体解控
                 var fg = unit.getFriends(bm);
+                // [Ninja Rebirth] ADR 0118: Đệ Tam (20414 / 30414) quay một lần, trúng thì giải cho bản thân + 1 đồng đội ngẫu nhiên
+                // (bản gốc: bản thân luôn được giải, từng đồng đội quay riêng — các ninja khác giữ nguyên)
+                var nrOne = jysk.config.id == 20414 || jysk.config.id == 30414;
+                if (nrOne)
+                {
+                    fg = [];
+                    if (unit.getRdn(100) < rate)
+                    {
+                        fg.push(unit);
+                        var nrAlly = NR_rndAlly(unit, bm);
+                        if (nrAlly !== unit) fg.push(nrAlly);
+                    }
+                }
                 for (var j = 0; j < fg.length; j++)
                 {
-                    var rdn = unit.getRdn(100);
+                    var rdn = nrOne ? -1 : unit.getRdn(100);
                     var u = fg[j];
                     if (u.getHp() > 0)
                     {
@@ -49547,10 +53176,10 @@ var NRDuyen = {
         1011: { power: 1 },                        // Jinchuuriki (ST +1.5%/cấp -> chakra đầu trận +1/cấp, người dùng chọn 2026-11-11)
         1012: { mainatk: 0.5 },                    // Cha Con (Công phys + chak 1%/cấp -> 0.5%/cấp vào loại công cao hơn của từng ninja, người dùng chọn 2026-11-20)
         1013: { defsec: 1 },                       // Người Kế Nhiệm (ADR 0057: Thủ phys + Thủ chak +1%/giây, tối đa 30%, cố định)
-        1014: { def: 1.5, mp_def: 1.5 },           // Đội Taka (Công chak + Thủ chak -> Thủ phys + Thủ chak 1.5%/cấp, người dùng chọn A 2026-11-11)
+        1014: { surge: 1 },                        // Đội Taka (Thủ 1.5%/cấp -> mỗi 26s (−1s/cấp) +5% Công, −5% Thủ, cộng dồn đến hết trận — NRDuyen.SURGE, người dùng chọn 2026-12-26, ADR 0119)
         1015: { hp: 1.5, antiheal: 1 },            // Thầy (+ đòn của Gai giảm 30% hồi máu mục tiêu 10s — NRDuyen.ANTIHEAL, người dùng chọn A1 B2 C1 2026-11-12)
         1016: { mp_def: 1, def: 1 },               // Ninja Làng Cát (1.5 -> 1%/cấp, người dùng chọn 2026-11-20)
-        1017: { crit: 1 },                         // ANBU (Thủ phys + Thủ chak 1%/cấp -> tỷ lệ chí mạng vật lý + chakra 1%/cấp, người dùng chọn A1 2026-11-12)
+        1017: { critdmg: 2, base: { critdmg: 16 } },   // ANBU (tỷ lệ chí mạng 1%/cấp -> sát thương đòn chí mạng ×(1 + 18%), +2%/cấp, cấp 17 = 50%, người dùng chọn 2026-12-26, ADR 0119)
         1018: { red: 0.5 },                        // Ông Cháu
         1019: { dmg: 1, vuln: 1 },                 // Hội Nghị Kage (+ ST nhận vào thêm 1%/cấp, người dùng chọn 2026-11-20)
         1020: { dmg: 0.5 },                        // Thầy Trò
@@ -49572,8 +53201,8 @@ var NRDuyen = {
         1052: { rebirth: 4, base: { rebirth: 7 } },     // Tái sinh (Chiyo + Gaara, sửa 2026-12-19): Chiyo còn sống, Gaara tử trận -> tái sinh 1 lần/trận với (7 + 4×cấp)% máu tối đa Chiyo, Chiyo mất 75% máu hiện tại (NRDuyen.rebirthTick)
         1029: { summon: 1 }                        // Orochimaru's Gang (Kabuto gọi Zetsu mỗi 7s, Zetsu = 52% + 3%×(cấp − 1) chỉ số Kabuto — NRDuyen.SUMMON, người dùng chọn 2026-11-20)
     },
-    PCT_KEYS: ["atk", "def", "mp", "mp_def", "mainatk", "hp", "dmg", "vuln", "red", "regen", "drain", "defsec", "atksec", "power", "spd", "antiheal", "summon", "lifesteal", "crit", "normpow", "normdrain", "noskill", "healsec", "kungfu", "normseal", "regenfix", "mdeffix", "rebirth"],
-    PCT_LABEL: { mainatk: NR_T("Công phys hoặc Công chak (loại cao hơn)"), vuln: NR_T("ST nhận vào"), noskill: NR_T("Gengetsu mất chiêu 4 Kijounoroukaku"), mp: NR_T("Công chak"), mp_def: NR_T("Thủ chak"), atk: NR_T("Công phys"), def: NR_T("Thủ phys"), hp: NR_T("Máu"), dmg: NR_T("ST gây ra"), red: "GST", regen: NR_T("Hồi chakra/giây"), drain: NR_T("Chakra toàn bộ địch/giây"), defsec: NR_T("Thủ phys, Thủ chak/giây"), atksec: NR_T("Công phys, Công chak/giây"), power: NR_T("Chakra đầu trận"), spd: NR_T("Tốc độ"), antiheal: NR_T("Đòn của Gai giảm hồi máu địch"), summon: NR_T("Kabuto gọi Zetsu"), lifesteal: NR_T("Hút máu"), crit: NR_T("Tỷ lệ chí mạng"), normpow: NR_T("Đòn đánh thường"), normdrain: NR_T("Đòn đánh thường"), healsec: NR_T("Hồi máu"), kungfu: NR_T("Đồng đội tử trận: nhận"), normseal: NR_T("Đòn đánh thường"), regenfix: NR_T("Hồi chakra/giây"), mdeffix: NR_T("Thủ chak"), rebirth: NR_T("Chiyo còn sống: Gaara tử trận được tái sinh 1 lần với") },
+    PCT_KEYS: ["atk", "def", "mp", "mp_def", "mainatk", "hp", "dmg", "vuln", "red", "regen", "drain", "defsec", "atksec", "power", "spd", "antiheal", "summon", "lifesteal", "crit", "normpow", "normdrain", "noskill", "healsec", "kungfu", "normseal", "regenfix", "mdeffix", "rebirth", "surge", "critdmg"],
+    PCT_LABEL: { mainatk: NR_T("Công phys hoặc Công chak (loại cao hơn)"), vuln: NR_T("ST nhận vào"), noskill: NR_T("Gengetsu mất chiêu 4 Kijounoroukaku"), mp: NR_T("Công chak"), mp_def: NR_T("Thủ chak"), atk: NR_T("Công phys"), def: NR_T("Thủ phys"), hp: NR_T("Máu"), dmg: NR_T("ST gây ra"), red: "GST", regen: NR_T("Hồi chakra/giây"), drain: NR_T("Chakra toàn bộ địch/giây"), defsec: NR_T("Thủ phys, Thủ chak/giây"), atksec: NR_T("Công phys, Công chak/giây"), power: NR_T("Chakra đầu trận"), spd: NR_T("Tốc độ"), antiheal: NR_T("Đòn của Gai giảm hồi máu địch"), summon: NR_T("Kabuto gọi Zetsu"), lifesteal: NR_T("Hút máu"), crit: NR_T("Tỷ lệ chí mạng"), critdmg: NR_T("Sát thương chí mạng"), surge: NR_T("Công"), normpow: NR_T("Đòn đánh thường"), normdrain: NR_T("Đòn đánh thường"), healsec: NR_T("Hồi máu"), kungfu: NR_T("Đồng đội tử trận: nhận"), normseal: NR_T("Đòn đánh thường"), regenfix: NR_T("Hồi chakra/giây"), mdeffix: NR_T("Thủ chak"), rebirth: NR_T("Chiyo còn sống: Gaara tử trận được tái sinh 1 lần với") },
     RAID_BOSS: { 17000: 1, 17001: 1 },             // Kaguya của Raid: dựng từ hero thường nên không có cờ isboss (events.json raid.bosses)
     RED_MAX: 80,                                   // GST cộng dồn tối đa 80%
     // Tái sinh (1052, ADR 0107 sửa 2026-12-19): `from` (Chiyo) còn sống, `to` (Gaara) cùng phe tử trận -> tái sinh 1 lần mỗi trận
@@ -49610,6 +53239,30 @@ var NRDuyen = {
         EventDispatcher.shared().dispatchEvent(BattleEvent.onHeal, tp, unit, Math.floor(lose));
         if (bmg.replaydata) bmg.replaydata.pushAction(tp, BattleEvent.onHeal, [tp, unit, Math.floor(lose)]);
         if (bmg.openlog) cc.log("[" + tp + "] >> Duyên Tái sinh: " + g.hero.config.name + " hồi sinh " + g.getHp() + " máu, " + unit.hero.config.name + " mất " + lose);
+    },
+    // Đội Taka (1014, ADR 0119): mỗi chu kỳ (every − dec × (cấp − 1)) ms thành viên còn sống +atk% Công, −def% Thủ (vật lý + chakra, % theo chỉ số
+    // lúc vào trận), cộng dồn không giới hạn tới hết trận; Thủ không xuống dưới 0. Mỗi người tự đếm; reset (qua đợt / hồi sinh) về 0. Không random.
+    SURGE: { 1014: { every: 26000, dec: 1000, atk: 5, def: 5 } },
+    surgeEvery: function(c, lv) { return Math.max(1000, c.every - c.dec * (lv - 1)); },
+    surgeTick: function(unit, processSplit) {
+        var d = unit._nrDuyen, r = d && d.surge;
+        if (!r || unit.getHp() <= 0) return;
+        r.acc += processSplit;
+        var h = unit.hero || {};
+        while (r.acc >= r.every) {
+            r.acc -= r.every;
+            var n = r.n++;
+            var part = function(f, pct) { var v = Number(h[f]) || 0; return Math.floor(v * pct * (n + 1) / 100) - Math.floor(v * pct * n / 100); };
+            unit.physicDmg += part("physicDmg", r.atk);
+            unit.magicDmg += part("magicDmg", r.atk);
+            unit.physicDef -= Math.max(0, Math.min(unit.physicDef, part("physicDef", r.def)));
+            unit.magicDef -= Math.max(0, Math.min(unit.magicDef, part("magicDef", r.def)));
+        }
+    },
+    /** Hệ số đòn chí mạng: gốc 2, ANBU (1017, ADR 0119) nhân thêm (1 + critdmg%). */
+    critFactor: function(actor) {
+        var d = actor && actor._nrDuyen;
+        return d && d.critdmg ? 2 * (1 + d.critdmg / 100) : 2;
     },
     DEFSEC_MAX: 30,                                // ADR 0057: Thủ cộng dồn mỗi giây tối đa 30%
     // Thầy (1015): đòn gây sát thương của Gai (10400) -> mục tiêu hồi máu ×0.7 trong 10s (trúng lại thì làm mới, không cộng dồn); healHp bọc ở dưới
@@ -49793,6 +53446,7 @@ var NRDuyen = {
             if (k == "normseal") { var sb = p.base && p.base[k] || 0; out.push(NR_T(this.PCT_LABEL[k]) + " " + (lv > 0 ? Math.round(this.pv(p, k, lv) * 10) / 10 + "%" : Math.round((sb + p[k]) * 10) / 10 + "% (+" + p[k] + "%" + NR_T("/cấp") + ")") + " " + NR_T("phong ấn chakra mục tiêu") + " " + this.NORMSEAL_DUR / 1000 + " " + NR_T("giây")); continue; }
             if (k == "regenfix") { out.push(NR_T(this.PCT_LABEL[k]) + " +" + p[k]); continue; }   // cố định, không theo cấp
             if (k == "rebirth") { var rbb = p.base && p.base[k] || 0; out.push(NR_T(this.PCT_LABEL[k]) + " " + (lv > 0 ? this.pv(p, k, lv) + "%" : (rbb + p[k]) + "% (+" + p[k] + "%" + NR_T("/cấp") + ")") + " " + NR_T("máu tối đa của Chiyo") + ", " + NR_T("Chiyo mất") + " " + this.REBIRTH[fid].cost + "% " + NR_T("máu hiện tại")); continue; }
+            if (k == "surge") { var sg0 = this.SURGE[fid]; out.push(NR_T("Công") + " +" + sg0.atk + "%, " + NR_T("Thủ") + " -" + sg0.def + "% " + NR_T("mỗi") + " " + this.surgeEvery(sg0, lv > 0 ? lv : 1) / 1000 + " " + NR_T("giây") + (lv > 0 ? "" : " (-" + sg0.dec / 1000 + " " + NR_T("giây") + NR_T("/cấp") + ")")); continue; }
             if (k == "antiheal") { var ah = this.ANTIHEAL[fid]; out.push(NR_T(this.PCT_LABEL[k]) + " " + Math.round((1 - ah.mult) * 100) + "% (" + ah.dur / 1000 + " " + NR_T("giây") + ")"); continue; }   // cố định
             if (k == "atksec") { out.push(NR_T(this.PCT_LABEL[k]) + " +" + (lv > 0 ? p[k] * lv : p[k] + NR_T("/cấp")) + " (" + NR_T("tối đa") + " " + this.ATKSEC_MAX + " " + NR_T("giây") + ")"); continue; }   // điểm, theo cấp
             if (k == "normpow") { out.push(NR_T(this.PCT_LABEL[k]) + " " + (lv > 0 ? Math.round(this.pv(p, k, lv) * 10) / 10 + "%" : p[k] + "%" + NR_T("/cấp")) + " " + NR_T("hồi") + " " + this.NORMPOW[fid].power + " chakra"); continue; }   // tỷ lệ theo cấp, lượng cố định
@@ -49873,6 +53527,7 @@ var NRDuyen = {
      *  Mỗi người tự đếm (C1); reset() — qua đợt, chết, hồi sinh, giả chết — đặt lại chỉ số và đưa về 0 (D2, BU.resetToDefaultProperty). */
     defTick: function(unit, processSplit) {
         this.atkTick(unit, processSplit);
+        this.surgeTick(unit, processSplit);    // Đội Taka (1014, ADR 0119)
         this.summonTick(unit, processSplit);   // ADR 0061
         this.kungfuTick(unit);                 // KungFu (1048, ADR 0081)
         this.rebirthTick(unit);                // Tái sinh (1052, ADR 0107)
@@ -49985,6 +53640,7 @@ var NRDuyen = {
                     d.spd += this.pv(pct, "spd", lv);       // tốc độ (điểm; hồi lượt = 4000 - tốc độ × 150 ms)
                     d.lifesteal += this.pv(pct, "lifesteal", lv);   // % sát thương gây ra hồi thành máu
                     d.crit += this.pv(pct, "crit", lv);
+                    d.critdmg += this.pv(pct, "critdmg", lv);   // ANBU: % sát thương đòn chí mạng (critFactor)
                     d.mp_def += this.pv(pct, "mdeffix", lv);    // Tái sinh: Thủ chak cộng số cố định (apply cộng d.mp_def)
                     if (pct.normdrain) { d.normdrain += this.pv(pct, "normdrain", lv); d.normdrainAdd = this.NORMDRAIN[f.id].power; }   // % mỗi đòn đánh thường trúng / chakra trừ
                     if (pct.normpow) { d.normpow += this.pv(pct, "normpow", lv); d.normpowAdd = this.NORMPOW[f.id].power; }   // % mỗi đòn đánh thường / chakra hồi     // % tỷ lệ chí mạng (cộng vào physicCirt + magicCirt)
@@ -50017,12 +53673,13 @@ var NRDuyen = {
             if (pct && pct.atksec) for (var q2 = 0; q2 < members.length; q2++) this.of(members[q2]).atksec = { value: pct.atksec * lv, acc: 0, n: 0 };
             if (pct && pct.kungfu) for (var q8 = 0; q8 < members.length; q8++) this.of(members[q8]).kungfu = { value: this.pv(pct, "kungfu", lv), ids: gs[g].ids, done: false, atk: 0, from: 0 };
             if (pct && pct.healsec) for (var q7 = 0; q7 < members.length; q7++) this.of(members[q7]).healsec = { value: this.pv(pct, "healsec", lv), acc: 0, n: 0 };
+            if (pct && pct.surge) for (var q10 = 0; q10 < members.length; q10++) this.of(members[q10]).surge = { every: this.surgeEvery(this.SURGE[f.id], lv), atk: this.SURGE[f.id].atk, def: this.SURGE[f.id].def, acc: 0, n: 0 };
             if (pct && pct.defsec) for (var q = 0; q < members.length; q++) this.of(members[q]).defsec = { value: pct.defsec, acc: 0, stack: 0 };
         }
     },
     of: function(u) {
         return u._nrDuyen || (u._nrDuyen = { hp: 0, atk: 0, def: 0, mp: 0, mp_def: 0,
-            pct: { hp: 0, atk: 0, def: 0, mp: 0, mp_def: 0 }, mainatk: 0, dmg: 0, red: 0, regen: 0, regenAcc: 0, power: 0, spd: 0, lifesteal: 0, crit: 0, normpow: 0, normdrain: 0, normseal: 0, names: [] });
+            pct: { hp: 0, atk: 0, def: 0, mp: 0, mp_def: 0 }, mainatk: 0, dmg: 0, red: 0, regen: 0, regenAcc: 0, power: 0, spd: 0, lifesteal: 0, crit: 0, critdmg: 0, normpow: 0, normdrain: 0, normseal: 0, names: [] });
     },
     // [home] Hanzo chiêu 4 Thuật Thuấn Thân (20484, người dùng chọn A, 2026-11-08 — ADR 0052): Hanzo đã mở chiêu 4 (status 0)
     // -> mỗi Jiraiya / Orochimaru / Tsunade phía đối thủ vào trận chỉ còn 85% máu (không cần đủ 3).
@@ -50129,7 +53786,7 @@ var NRDuyen = {
         }
         if (d.kungfu && d.kungfu.done) { unit.physicDmg += d.kungfu.atk; unit.attackSpeed += this.KUNGFU_SPD; }   // KungFu: đã nhận -> áp lại sau reset
         if (d.spd) unit.attackSpeed += d.spd;   // Sannin: tốc độ — resetToDefaultProperty đặt lại attackSpeed rồi duyên áp lại (_nrDuyenOn) -> không cộng dồn
-        if (d.crit) {   // ANBU: tỷ lệ chí mạng (physicCirt / magicCirt là 0.xx) — resetToDefaultProperty đặt lại từ hero rồi duyên áp lại -> không cộng dồn
+        if (d.crit) {   // tỷ lệ chí mạng (physicCirt / magicCirt là 0.xx) — resetToDefaultProperty đặt lại từ hero rồi duyên áp lại -> không cộng dồn
             unit.physicCirt += d.crit / 100;
             unit.magicCirt += d.crit / 100;
         }
@@ -50228,6 +53885,8 @@ var NRDuyen = {
         this._nrDuyenOn = false;
         var ds = this._nrDuyen && this._nrDuyen.defsec;
         if (ds) { ds.stack = 0; ds.acc = 0; }
+        var sg = this._nrDuyen && this._nrDuyen.surge;
+        if (sg) { sg.n = 0; sg.acc = 0; }   // Đội Taka: chỉ số vừa đặt lại -> đếm lại từ đầu
         this._nrAntiHeal = null;   // reset (chết / hồi sinh / qua đợt): bỏ giảm hồi máu
         this._nrSealUntil = 0;     // Hyuga Clan: bỏ phong ấn chakra
         var as = this._nrDuyen && this._nrDuyen.atksec;
